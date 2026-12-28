@@ -1,0 +1,86 @@
+{
+  "at": "2026-12-28T07:18:23.370Z",
+  "wasmHash": "f76011e90917459fb93de80d09ee5be50836f129fb55852feb2d125f826521b9",
+  "treasury": "CDWUJFHBIEMVUMU73GDZ3TG7BA5X7633LQQLNPSYL6FULW6RTGS6YH2A",
+  "facilitator": "https://x402.org/facilitator",
+  "log": [
+    {
+      "step": "Create the treasury",
+      "ok": true,
+      "result": "CDWUJFHBIEMVUMU73GDZ3TG7BA5X7633LQQLNPSYL6FULW6RTGS6YH2A",
+      "tx": "e99a3a277bf14d3695f162a5ddee75fc6b747169cdda48f701eecbe7ce519a9b"
+    },
+    {
+      "step": "The owner approves the service once",
+      "ok": true,
+      "result": "GCGTSAHPZ232LYAFZA54P6TOATHMCFBUADI5HKQDWA27EPPGKFKER34D",
+      "tx": "d9a832f831741621a542778e1a01a54db337ab2d7f8b803cce5e32e381e74143"
+    },
+    {
+      "step": "The agent puts the idle money to work",
+      "ok": true,
+      "result": "Best allowed rate: Blend v2.1 at 14.02%",
+      "tx": "07b8812cb96f586de74265f025af49463dbdcdc662e0327cd723c42feb4cf185"
+    },
+    {
+      "step": "It brings back only what the service costs",
+      "ok": true,
+      "result": "0.25",
+      "tx": "ca990d9403031c1032daba9e0f59225d9c8db22ccd0fc05544ced6585f770d46"
+    },
+    {
+      "step": "The treasury pays the service with x402",
+      "ok": true,
+      "result": "0.25 dollars, answer {\"usdc\":0.9996}",
+      "tx": "a386b806e2c9acf6694ceff5bf15bf0047b645a53d4b06686a08ab646d378dd7"
+    },
+    {
+      "step": "It counts toward the daily limit and is not a loss",
+      "ok": true,
+      "result": "used 450 -> 450.25"
+    },
+    {
+      "step": "The agent's key never held the money",
+      "ok": true,
+      "result": "0 dollars"
+    },
+    {
+      "step": "A service nobody approved",
+      "ok": true,
+      "result": "The owner never approved that recipient"
+    },
+    {
+      "step": "A stolen key signs a payment to it anyway",
+      "ok": true,
+      "result": "refused, PayeeNotApproved",
+      "tx": "bdca62b18d822d07f74a266d6f0e8c18735d1c17f671488849cb7ee28e94b6b4"
+    },
+    {
+      "step": "Or a big one to the approved service",
+      "ok": true,
+      "result": "refused, OverMaxPayment",
+      "tx": "16c4a068e65a34d8b2deff55b0f6e9c5c0ef1151bb4acd5351ad0005b97d724f"
+    },
+    {
+      "step": "The agent pays a bill on Stellar, without x402",
+      "ok": true,
+      "result": "Bill INV-001 from Market data",
+      "tx": "77e9796c2b5caaa3a36337e7e1c33f9a0ba8e61f9593aed882394d89a14f284e"
+    },
+    {
+      "step": "The network refuses to pay the same bill again",
+      "ok": true,
+      "result": "HostError: Error(Auth, InvalidAction)"
+    },
+    {
+      "step": "And the agent knows it",
+      "ok": true,
+      "result": "Bill INV-001 is already paid"
+    },
+    {
+      "step": "Both payments are in the public record",
+      "ok": true,
+      "result": "2 payments"
+    }
+  ]
+}

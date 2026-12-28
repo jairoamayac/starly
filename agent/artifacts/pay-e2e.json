@@ -1,135 +1,135 @@
 {
-  "at": "2026-12-28T06:56:56.595Z",
-  "wasmHash": "40613d0bf2a7f065fb30185e5c036e2fc9a7391c5845175884949d7e283aba55",
+  "at": "2026-12-28T07:19:27.450Z",
+  "wasmHash": "f76011e90917459fb93de80d09ee5be50836f129fb55852feb2d125f826521b9",
   "exchange": "CAD5VD5ICJTGDJRW632QPGS7B47LBE4L5VZQIFNQ6W43YPBLYJV7NVBP",
   "payments": {
-    "treasury": "CDSDJUOQTETT5A6E2NYY4NFVECVBISGKM47RBI6NE3LZI3UZR6Z47JO3",
+    "treasury": "CBHRQFQBLCT6FGNHPYUW4A755KA634YADFDZ54RLLA2Y3ENO4PCJRGAL",
     "log": [
       {
         "step": "Create the treasury",
         "ok": true,
         "signer": "owner",
-        "result": "CDSDJUOQTETT5A6E2NYY4NFVECVBISGKM47RBI6NE3LZI3UZR6Z47JO3",
-        "tx": "f7b35b8da0d3a7451659ba26929d9cbe1e1236a2b3cc87b5cc1236dcb088436d"
+        "result": "CBHRQFQBLCT6FGNHPYUW4A755KA634YADFDZ54RLLA2Y3ENO4PCJRGAL",
+        "tx": "2656370c15b44e0467645d4c19818e53b967625397de80e59f53467ac55980a5"
       },
       {
         "step": "Deposit",
         "ok": true,
         "signer": "owner",
         "result": "500",
-        "tx": "304f1f31181e2a328156ab32b1b60eb79886ef1e9e69e986dcd577d54b734715"
+        "tx": "813612824283ca1c66bc86e969e97c7848c872483dec7ddd1254cee31078c43b"
       },
       {
         "step": "Approve a payee on Base",
         "ok": true,
         "signer": "owner",
-        "result": "0x46f4561b6c46e6cf78acc9a472ad602cea348303",
-        "tx": "984d949dfe95cba0397274936a199e07746727c45634dee745cdb78eab5b85f3"
+        "result": "0x464e45aaff70160d46e4065bca52323b77cec834",
+        "tx": "38ad04e06419d32f9d41646fef8f8f5c3b37bf77c81c31dcd8c8593c612cb3b9"
       },
       {
         "step": "Approve a payee on Solana",
         "ok": true,
         "signer": "owner",
-        "result": "3V8fPnsdTu3WbuuLMVWrxe8Vjc7d2eZD4oWBhDNLc7f1",
-        "tx": "0fd0bb5765b3885565a264bb77082d1622a8ce3bc3611ae5f47cf350577a911b"
+        "result": "Gzq8SzbX8hjgknnztTKbAS2PFDkfdVCV3zXbBB1qqViw",
+        "tx": "8273f34d4ec045ad6fa1fb25a506cec1c14a5dd279b36438b52a688c174ab413"
       },
       {
         "step": "Approve a payee on Arc",
         "ok": true,
         "signer": "owner",
-        "result": "0x8e78b9cc6f66530e47cd6bdba1a13a045f3d457b",
-        "tx": "8db767fd42a706e632c1ec760db063c91bf158ef4242c36bc47c9a541e6b5644"
+        "result": "0x4400a4a178c11a41311a98717404cad8e1fe496c",
+        "tx": "c2768435edef25b1536a92616362539a32371761e83eaef281dead36fdd795a9"
       },
       {
         "step": "Approve a payee on Arbitrum",
         "ok": true,
         "signer": "owner",
-        "result": "0xd16d464f49f14fc6c6da74bd5c398228e2bc104a",
-        "tx": "28e35beb42536d1f913dfce69f6719f491184ee9203a6d4f61c5e9598bb0f64a"
+        "result": "0xd623c2050a99962dc2767fdec602790ed8ce13c5",
+        "tx": "a784c717fd53cc4971b0d38fd119987e2331ae4735c8d7fc494b6acb9b8fcb82"
       },
       {
         "step": "Approve a payee on Avalanche",
         "ok": true,
         "signer": "owner",
-        "result": "0x564224bb9dd39d2973a2f6abd9e29e1861da1533",
-        "tx": "097076038d413a8442e2c3d798b3da6d67075efda58ce5e025fb1d13da1ec7de"
+        "result": "0x4aadafd07f9c425463b4c2402ae8359f64aa408d",
+        "tx": "e06b41cac818d95123a18ef11ffa060a7c8c966fe54afce0eeccbe3daf58c381"
       },
       {
         "step": "Put the idle money to work",
         "ok": true,
         "signer": "agent",
-        "result": "Best allowed rate: Blend v2.1 at 16.23%",
-        "tx": "786535a825659552eb6e0c8bd707c5ed2e335a578f92860100bed8b335298a23"
+        "result": "Best allowed rate: Blend v2.1 at 13.74%",
+        "tx": "3b5bb648030a038119ce353736922f86576975d159b48f7c250fec906d21e0be"
       },
       {
         "step": "Bring back only what the Base bill needs",
         "ok": true,
         "signer": "agent",
         "result": "20 from Blend v2.1",
-        "tx": "03681c33f5dea89dc8669332558c939707b7efc080b8d26f6623c2fbce422ea0"
+        "tx": "7ed4ded46b58500c63d0ba33104ffa06e23b769f026c29e0356fb6e5a2208660"
       },
       {
         "step": "Pay 20 on Base",
         "ok": true,
         "signer": "agent",
         "result": "Bill INV-001 from Base supplier",
-        "tx": "f4f83d05879d0746af810c1636e2a51d34f847356326d14dd807400319bfd710"
+        "tx": "00ad40b6c2232325504b434e04506df1209e70cec3cf5ec76e6911a3b045cd04"
       },
       {
         "step": "Bring back only what the Solana bill needs",
         "ok": true,
         "signer": "agent",
         "result": "5 from Blend v2.1",
-        "tx": "7bd9c0237cf4b7c607b7f4f3cbe904cf3480629fae29068c1151ea2086d7af00"
+        "tx": "3573167acbf27b21a5281cd9786b7c647b2e92d533f536a40afe5d58c9d49210"
       },
       {
         "step": "Pay 5 on Solana",
         "ok": true,
         "signer": "agent",
         "result": "Bill INV-002 from Solana supplier",
-        "tx": "492624b9a51ae0d3b490a135311b49cd2ffe44c7467643403dfb3c4c85d5c7d4"
+        "tx": "edbe8b425bf6e3ec366e31bda87223a7b9d468ab6dc3cb375d676b1f77a9a4fd"
       },
       {
         "step": "Bring back only what the Arc bill needs",
         "ok": true,
         "signer": "agent",
         "result": "5 from Blend v2.1",
-        "tx": "8130332562b9c482763a5bcf0926aaf6fc10bf01abb645c82243036ea557c6ce"
+        "tx": "96745d85bc0f4cfbd841ebb330df77e4248fc0a2e181d94aaa9c675b90f7a282"
       },
       {
         "step": "Pay 5 on Arc",
         "ok": true,
         "signer": "agent",
         "result": "Bill INV-003 from Arc supplier",
-        "tx": "000d44abb48ea841c8c368ddb43e7d1b42414efe274072e70f46e799c2c8d2e4"
+        "tx": "8615c9e59ffcfb66e30b1d1a03f025ed848c82c1954c92f7ecf49d0af70bdb31"
       },
       {
         "step": "Bring back only what the Arbitrum bill needs",
         "ok": true,
         "signer": "agent",
         "result": "5 from Blend v2.1",
-        "tx": "19df79c0596ddf7bfff82024dddf5e96802af1acafeb130f553a8d91eb0ce610"
+        "tx": "346d01c8a11902e65a6937eb0d403fd8b9ecebb13cf5e47f6bdce1fbbbf615aa"
       },
       {
         "step": "Pay 5 on Arbitrum",
         "ok": true,
         "signer": "agent",
         "result": "Bill INV-004 from Arbitrum supplier",
-        "tx": "65d3fb7787d66f252a1a69d685020f3caf68f0cabbdd2df8a44c6d23e5814ad6"
+        "tx": "8b690342051932b13624c2a6d1646cdcf25bc9d31e24a7369791cc06eca9880e"
       },
       {
         "step": "Bring back only what the Avalanche bill needs",
         "ok": true,
         "signer": "agent",
         "result": "5 from Blend v2.1",
-        "tx": "8b3d4ca536729980d0a9367bf5ee88d144b57e3bf64924243381b1ff30cb98bc"
+        "tx": "99198ba73e33af9d712e1d443eaab405bb90253301e082422335d717c646f586"
       },
       {
         "step": "Pay 5 on Avalanche",
         "ok": true,
         "signer": "agent",
         "result": "Bill INV-005 from Avalanche supplier",
-        "tx": "dfa137c1a4da84c3932856de5164382df7194bf885e8f728ead397cd0682930b"
+        "tx": "e4ac7a08873d960489d682cba18681bb15531eac9b434bdb27b414dadd436d1c"
       },
       {
         "step": "The books add up",
@@ -138,44 +138,44 @@
         "result": "total 460.0001, limit used 490, ready 50"
       },
       {
-        "step": "Delivered on Solana",
-        "ok": true,
-        "signer": "agent",
-        "result": "3V8fPnsdTu3WbuuLMVWrxe8Vjc7d2eZD4oWBhDNLc7f1",
-        "tx": "492624b9a51ae0d3b490a135311b49cd2ffe44c7467643403dfb3c4c85d5c7d4",
-        "arrival": "https://explorer.solana.com/tx/3ik3K7wh6eLrfAVfoxoD3oXnJz45HsRQfnbnQewz76pizfgUZkHXEFty9JVUPte7URNCwZWXrQnQzdmCwzk6ARbY?cluster=devnet"
-      },
-      {
         "step": "Delivered on Arc",
         "ok": true,
         "signer": "agent",
-        "result": "0x8e78b9cc6f66530e47cd6bdba1a13a045f3d457b",
-        "tx": "000d44abb48ea841c8c368ddb43e7d1b42414efe274072e70f46e799c2c8d2e4",
-        "arrival": "https://testnet.arcscan.app/tx/0xf55bee52181cc707626f18de83d8b2117541b86c65825809b519c4cebbd1f0e9"
+        "result": "0x4400a4a178c11a41311a98717404cad8e1fe496c",
+        "tx": "8615c9e59ffcfb66e30b1d1a03f025ed848c82c1954c92f7ecf49d0af70bdb31",
+        "arrival": "https://testnet.arcscan.app/tx/0x7f32ffbebdff8dd1dd70b01854a77d22f4b5f93bad08e0aa8bf49c9eb3874522"
       },
       {
         "step": "Delivered on Base",
         "ok": true,
         "signer": "agent",
-        "result": "0x46f4561b6c46e6cf78acc9a472ad602cea348303",
-        "tx": "f4f83d05879d0746af810c1636e2a51d34f847356326d14dd807400319bfd710",
-        "arrival": "https://sepolia.basescan.org/tx/0x5455e1b3937ca2158089bf76978f4b6b82188cd4562cfaa363dd47ef34dbfb20"
+        "result": "0x464e45aaff70160d46e4065bca52323b77cec834",
+        "tx": "00ad40b6c2232325504b434e04506df1209e70cec3cf5ec76e6911a3b045cd04",
+        "arrival": "https://sepolia.basescan.org/tx/0xc6ed943a01db108b8cc83d57f8fd3acf9d580f48b674d66ae1f2dbedd8b9ca7e"
       },
       {
         "step": "Delivered on Arbitrum",
         "ok": true,
         "signer": "agent",
-        "result": "0xd16d464f49f14fc6c6da74bd5c398228e2bc104a",
-        "tx": "65d3fb7787d66f252a1a69d685020f3caf68f0cabbdd2df8a44c6d23e5814ad6",
-        "arrival": "https://sepolia.arbiscan.io/tx/0x7a3065cc22601b8ac008d449e282c8e2be9c337ab5eeecfa9cb1ca4b09ff0867"
+        "result": "0xd623c2050a99962dc2767fdec602790ed8ce13c5",
+        "tx": "8b690342051932b13624c2a6d1646cdcf25bc9d31e24a7369791cc06eca9880e",
+        "arrival": "https://sepolia.arbiscan.io/tx/0xae8f8d3e8edf1da3aaee9c640a4f654367d5402531e2abc32983fca1efc3d889"
+      },
+      {
+        "step": "Delivered on Solana",
+        "ok": true,
+        "signer": "agent",
+        "result": "Gzq8SzbX8hjgknnztTKbAS2PFDkfdVCV3zXbBB1qqViw",
+        "tx": "edbe8b425bf6e3ec366e31bda87223a7b9d468ab6dc3cb375d676b1f77a9a4fd",
+        "arrival": "https://explorer.solana.com/tx/3Kk6zdZPQPpBm8BkNcH5rozD91e1uSmFL7GQnk6bDzeXa2uMZxjehUmnYd2k9E8cDnFnLEKX77W5HP4vH5TDdu5p?cluster=devnet"
       },
       {
         "step": "Delivered on Avalanche",
         "ok": true,
         "signer": "agent",
-        "result": "0x564224bb9dd39d2973a2f6abd9e29e1861da1533",
-        "tx": "dfa137c1a4da84c3932856de5164382df7194bf885e8f728ead397cd0682930b",
-        "arrival": "https://testnet.snowtrace.io/tx/0x0a5455c1794d3ac7a5a01deab6f2aa1ac68ceda200ce9ae21038a01322f74ebe"
+        "result": "0x4aadafd07f9c425463b4c2402ae8359f64aa408d",
+        "tx": "e4ac7a08873d960489d682cba18681bb15531eac9b434bdb27b414dadd436d1c",
+        "arrival": "https://testnet.snowtrace.io/tx/0x851fcf0474656d12b37a609ef9f7d1028832873509174097fe5d6a29f79cb40e"
       },
       {
         "step": "Every payment is in the public record with its reason",
@@ -186,98 +186,98 @@
     ]
   },
   "refusals": {
-    "treasury": "CAQP7GTFHZ3TGUMK6DQLSDCIBNRFWLGJFLQ6GZ6XONJM2WUHQQOULEQN",
+    "treasury": "CAWY4IWLHYIQPBKY4C3EADJZ47LQSIX24YJDENRF3XPIAXKWX5DFSPDN",
     "log": [
       {
         "step": "Create the treasury",
         "ok": true,
         "signer": "owner",
-        "result": "CAQP7GTFHZ3TGUMK6DQLSDCIBNRFWLGJFLQ6GZ6XONJM2WUHQQOULEQN",
-        "tx": "d4d04da9a85c09c2b19f5651688747c5c5ffda6d5197b527b86080cbe04efb25"
+        "result": "CAWY4IWLHYIQPBKY4C3EADJZ47LQSIX24YJDENRF3XPIAXKWX5DFSPDN",
+        "tx": "49a0ba1f7c83c5ad4fab78b0a1c056600c1d99e885996d49ffdca11b204193b9"
       },
       {
         "step": "Deposit",
         "ok": true,
         "signer": "owner",
         "result": "500",
-        "tx": "88692e0d55f6dfeedf44a046e1f409c5f77f776eb9997d609dec92b0f4431db3"
+        "tx": "338156b11b15795d055e56f01f14f4e5305d07dda7abdfc2bbe227001886c515"
       },
       {
         "step": "Approve a payee on Base",
         "ok": true,
         "signer": "owner",
-        "result": "0xef78b6529697034fd75822e7c6c6e874d7b5bf42",
-        "tx": "1934fd6a8b6ee53c0555e2967ef900ecf2be86de32b42b7cc6900963955e04ca"
+        "result": "0x9009eb233ef053ac4fbe856e471fdc6a09c5e0a2",
+        "tx": "4612e711b9f2cd78f1b79a98889830a1ef8c16bdaa40af6de4e9bffc8d265a63"
       },
       {
         "step": "Approve a payee on Solana",
         "ok": true,
         "signer": "owner",
-        "result": "32WazVDNmjzKrLWUBszpxYn2kEneJETCzgQWQfNteiuu",
-        "tx": "d64c3f52ab590c1e36745158a15025d0ebb76b9102b1614b5e200527e60f0cf3"
+        "result": "ALNdAx8VENEWEYcyJyt4ZEMsmPb2pDE7iRcnKg5fXkNC",
+        "tx": "a3307cd72415d00105414e8da84f1a869ceaab53c97c63159ad2743caa1c9645"
       },
       {
         "step": "Pay 5 on Base",
         "ok": true,
         "signer": "agent",
         "result": "Bill INV-001 from Base supplier",
-        "tx": "7d4e0a25860fb56f2364ef409371a1ad85b69f80c510d54dec9c5c02a081d5af"
+        "tx": "87169bc902348ec9a76c0f9bca09c6ce0d43bd9b9bdc5f3706f77fa03797e942"
       },
       {
         "step": "Pay a wallet the owner never approved",
         "ok": true,
         "signer": "agent",
         "result": "refused, PayeeNotApproved",
-        "tx": "32fd1a531b33a1d051bdcc5c583e8d7e08796bc63cc891ef23bbff792948c0b0"
+        "tx": "e1970fdde97febefac9c9ba408daa451cd1dc1f60f316653480c65a981ff335e"
       },
       {
         "step": "Pay an approved wallet, on another network",
         "ok": true,
         "signer": "agent",
         "result": "refused, PayeeNotApproved",
-        "tx": "b4e726f3c0db702fb27511857656cb8f13b9ecf7f9b4655ad2daa868fcc13f24"
+        "tx": "0c4d94a27899f3a4cc9df65443b3556b081b49a42f367f06211e12a06f09f5be"
       },
       {
         "step": "Approve a wallet by itself",
         "ok": true,
         "signer": "agent",
         "result": "refused, NotOwner",
-        "tx": "3d7ef3e66957c7789e86918630a84dc7016a63dfa53e30b970ab45b029442e0d"
+        "tx": "d45bf832513272ab46a426ec56dde01d60081b64ec1e39a9973b8178b886012d"
       },
       {
         "step": "Pay more than one payment allows",
         "ok": true,
         "signer": "agent",
         "result": "refused, OverMaxPayment",
-        "tx": "e96e7e35428e8d6200195f805bba1c57863f98e0a2ad6067a68a0ecbf551f8a6"
+        "tx": "96ec50f3b8eed0e6eab037513984c1f55c55083c39ebd657fe0caf35f8bb750a"
       },
       {
         "step": "Offer Circle more than the fee limit",
         "ok": true,
         "signer": "agent",
         "result": "refused, FeeTooHigh",
-        "tx": "1dfff5d76efe705d82eccd8fd391f703396a25d14c66d5d49b97b484a1d925db"
+        "tx": "8e5d2cb3533ca655283ed4a39f07d237d430c214a7e600bed399542cc95afdf2"
       },
       {
         "step": "Pay the same invoice twice",
         "ok": true,
         "signer": "agent",
         "result": "refused, AlreadyPaid",
-        "tx": "a86fcc2c6799f81a3510331ce6cad4f49e40ac487086309c3fefdefbdc7dab41"
+        "tx": "256b366efd474df076dccce87c575474104ba57018fe519e249690315fbe3518"
       },
       {
         "step": "Leave less than must stay ready",
         "ok": true,
         "signer": "agent",
         "result": "refused, BelowMinIdle",
-        "tx": "c7ec6748837373af1c72706a0edac4d9fe7f553487df1a9bffb0a735264df86c"
+        "tx": "5c294e07fa3198f2884b5e7faeca1d2b876257705b39f3dda1c4140b9a295e06"
       },
       {
         "step": "Pass the daily limit shared with places",
         "ok": true,
         "signer": "agent",
         "result": "refused, OverCap",
-        "tx": "5074c615164e2921a9eaf175fec6659418d758ee2af01d1a43414d948970a9b1"
+        "tx": "41bbe97e7f0bd4afb8a6a04ac16581ccd0d4435a3f3c00bbd958159bb2ec4649"
       },
       {
         "step": "The agent waits and explains it",
@@ -290,27 +290,27 @@
         "ok": true,
         "signer": "agent",
         "result": "refused, PriceTooLow",
-        "tx": "2e255f5e2b90563f6bea252438bfe89c14ca3d1f597e04c9d164042b58644602"
+        "tx": "61aab73a39403e73be2762e8ea2a394d01f4e36e1a83221eb50f677f5937659e"
       },
       {
         "step": "The agent waits and explains it",
         "ok": true,
         "signer": "agent",
-        "result": "The dollar is worth $0.9996, below the floor of $1.5"
+        "result": "The dollar is worth $0.9997, below the floor of $1.5"
       },
       {
         "step": "Pay someone the owner switched off",
         "ok": true,
         "signer": "agent",
         "result": "refused, PayeeNotApproved",
-        "tx": "9844c9fa89481b785d2fd8030a257bebd28fe6ec95c5bd24337e2525f7644f20"
+        "tx": "6510481e13223db99f81add2644142c53cfbf5a70e576e66141538ff89fd0e13"
       },
       {
         "step": "Pay while paused",
         "ok": true,
         "signer": "agent",
         "result": "refused, Paused",
-        "tx": "3264c028dcf36286a82b2b26bd8090f7db4028bfbcab649afa7686c46210ae46"
+        "tx": "1e2f4cca5aeed753af01040b407c83c04efe4c65e7105d0bd6c819957c6252be"
       }
     ]
   }

@@ -65,3 +65,14 @@ test("addresses survive the trip to the contract and back", () => {
   }
   assert.ok(!validAddress(networkOf("solana"), StrKey.encodeContract(new Uint8Array(32).fill(1) as any)));
 });
+test("a Stellar account is paid directly, with no delivery fee", () => {
+  const net = networkOf("stellar"), to = throwaway(net), b = { ...bill, domain: 27, wallet: toHex(walletBytes(net, to)) };
+  assert.equal(addressOf(b), to);
+  assert.equal(validAddress(net, to), true);
+  assert.equal(validAddress(net, to.slice(0, -1) + (to.endsWith("A") ? "B" : "A")), false); // a typo
+  assert.equal(NETWORKS.includes(net), false); // it is not a trip through Circle
+  const p = decidePay(state({ payees: [{ domain: 27, wallet: b.wallet, name: "Accountant", allowed: true }] }), b, 0);
+  assert.deepEqual([p.do, p.do === "pay" && p.fee], ["pay", 0]);
+  // The same key on another network is someone else.
+  assert.equal(code(state({ payees: [{ domain: 5, wallet: b.wallet, name: "Accountant", allowed: true }] }), b, 0), "not_approved");
+});

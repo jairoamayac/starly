@@ -19,8 +19,10 @@ const MESSENGER = "CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP";
 const USDC = new Asset("USDC", "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5");
 export const CIRCLE_USDC = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
 
-export type NetworkId = "base" | "solana" | "arc" | "arbitrum" | "avalanche";
-export type Network = { id: NetworkId; name: string; domain: number; kind: "evm" | "solana"; tx: (hash: string) => string };
+export type NetworkId = "stellar" | "base" | "solana" | "arc" | "arbitrum" | "avalanche";
+export type Network = { id: NetworkId; name: string; domain: number; kind: "evm" | "solana" | "stellar"; tx: (hash: string) => string };
+/** Stellar itself: the agent pays there without Circle, and the money arrives at once. */
+export const STELLAR: Network = { id: "stellar", name: "Stellar", domain: STELLAR_DOMAIN, kind: "stellar", tx: (h) => `https://stellar.expert/explorer/testnet/tx/${h}` };
 /** BNB Chain is not here on purpose: Circle's CCTP does not carry USDC to it. */
 export const NETWORKS: Network[] = [
   { id: "base", name: "Base", domain: 6, kind: "evm", tx: (h) => `https://sepolia.basescan.org/tx/${h}` },
@@ -29,8 +31,10 @@ export const NETWORKS: Network[] = [
   { id: "arbitrum", name: "Arbitrum", domain: 3, kind: "evm", tx: (h) => `https://sepolia.arbiscan.io/tx/${h}` },
   { id: "avalanche", name: "Avalanche", domain: 1, kind: "evm", tx: (h) => `https://testnet.snowtrace.io/tx/${h}` },
 ];
-export const networkOf = (id: string) => NETWORKS.find((n) => n.id === id)!;
-export const networkByDomain = (domain: number) => NETWORKS.find((n) => n.domain === domain);
+/** Where the agent can pay. */
+export const PAY_NETWORKS = [STELLAR, ...NETWORKS];
+export const networkOf = (id: string) => PAY_NETWORKS.find((n) => n.id === id)!;
+export const networkByDomain = (domain: number) => PAY_NETWORKS.find((n) => n.domain === domain);
 
 // ------------------------------------------------------------------ addresses
 
@@ -58,6 +62,7 @@ const join = (...parts: Uint8Array[]) => Uint8Array.from(parts.flatMap((p) => [.
 const onCurve = (b: Uint8Array) => { try { Point.fromBytes(b); return true; } catch { return false; } };
 
 export function validAddress(net: Network, a: string): boolean {
+  if (net.kind === "stellar") return StrKey.isValidEd25519PublicKey(a);
   if (net.kind === "evm") return /^0x[0-9a-fA-F]{40}$/.test(a) && !/^0x0{40}$/.test(a);
   const b = a.length >= 32 && a.length <= 44 ? unbase58(a) : null;
   // A person's Solana address is a point on the curve; programs and token accounts are not.
@@ -65,7 +70,7 @@ export function validAddress(net: Network, a: string): boolean {
 }
 /** An address for trying it out. Its key is thrown away, so what lands there stays there. */
 export const throwaway = (net: Network) =>
-  net.kind === "solana" ? base58(StrKey.decodeEd25519PublicKey(Keypair.random().publicKey())) : `0x${hex(crypto.getRandomValues(new Uint8Array(20)))}`;
+  net.kind === "stellar" ? Keypair.random().publicKey() : net.kind === "solana" ? base58(StrKey.decodeEd25519PublicKey(Keypair.random().publicKey())) : `0x${hex(crypto.getRandomValues(new Uint8Array(20)))}`;
 
 const TOKEN_PROGRAM = unbase58("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA")!;
 const ATA_PROGRAM = unbase58("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL")!;
@@ -80,12 +85,14 @@ async function solanaAccount(owner: Uint8Array): Promise<Uint8Array> {
   throw new Error("Could not work out the Solana account");
 }
 /** An address as the contract keeps it: 32 bytes, with zeros first on EVM networks. */
-export const walletBytes = (net: Network, a: string) => (net.kind === "evm" ? unhex(a.slice(2).toLowerCase().padStart(64, "0")) : unbase58(a)!);
+export const walletBytes = (net: Network, a: string) => (net.kind === "evm" ? unhex(a.slice(2).toLowerCase().padStart(64, "0")) : net.kind === "stellar" ? Uint8Array.from(StrKey.decodeEd25519PublicKey(a)) : unbase58(a)!);
 /** The other way around, to show it. */
-export const addressOf = (p: { domain: number; wallet: string }) =>
-  networkByDomain(p.domain)?.kind === "solana" ? base58(unhex(p.wallet)) : `0x${p.wallet.slice(24)}`;
+export const addressOf = (p: { domain: number; wallet: string }) => {
+  const kind = networkByDomain(p.domain)?.kind;
+  return kind === "stellar" ? StrKey.encodeEd25519PublicKey(unhex(p.wallet) as any) : kind === "solana" ? base58(unhex(p.wallet)) : `0x${p.wallet.slice(24)}`;
+};
 export const payeeKey = (p: { domain: number; wallet: string }) => `${p.domain}:${p.wallet}`;
-export const accountBytes = async (net: Network, a: string) => (net.kind === "evm" ? walletBytes(net, a) : solanaAccount(walletBytes(net, a)));
+export const accountBytes = async (net: Network, a: string) => (net.kind === "solana" ? solanaAccount(walletBytes(net, a)) : walletBytes(net, a));
 
 const HOOK = unhex("636374702d666f7277617264000000000000000000000000"); // "cctp-forward"
 async function destination(net: Network, to: string): Promise<{ recipient: Uint8Array; hook: Uint8Array }> {
@@ -108,6 +115,7 @@ export function createCrosschain(t: Treasury) {
 
   /** Circle's delivery fee, in dollars. It comes out of the amount sent. */
   async function fee(net: Network): Promise<number> {
+    if (net.kind === "stellar") return 0;
     const r = await fetch(`${CIRCLE}/burn/USDC/fees/${STELLAR_DOMAIN}/${net.domain}?forward=true${net.kind === "solana" ? "&includeRecipientSetup=true" : ""}`);
     const list = await r.json().catch(() => null);
     const q = Array.isArray(list) && list.find((x: any) => x.finalityThreshold === 2000);

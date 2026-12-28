@@ -1,37 +1,37 @@
 {
-  "at": "2026-12-28T06:56:23.211Z",
-  "treasury": "CA3UEVQLM636Y4FS4XBRUPE5JJGRCBLUNTZWKQEJRIMVVMMYFFS4ASM5",
-  "wasmHash": "40613d0bf2a7f065fb30185e5c036e2fc9a7391c5845175884949d7e283aba55",
+  "at": "2026-12-28T07:18:18.454Z",
+  "treasury": "CAZITLNFF37JFRNFKWNE4FX5SEJSODDAW4GPGGUXRWGGZPVKOQBVAHHT",
+  "wasmHash": "f76011e90917459fb93de80d09ee5be50836f129fb55852feb2d125f826521b9",
   "log": [
     {
       "step": "The treasury on Stellar",
-      "result": "CA3UEVQLM636Y4FS4XBRUPE5JJGRCBLUNTZWKQEJRIMVVMMYFFS4ASM5",
-      "link": "https://stellar.expert/explorer/testnet/contract/CA3UEVQLM636Y4FS4XBRUPE5JJGRCBLUNTZWKQEJRIMVVMMYFFS4ASM5"
+      "result": "CAZITLNFF37JFRNFKWNE4FX5SEJSODDAW4GPGGUXRWGGZPVKOQBVAHHT",
+      "link": "https://stellar.expert/explorer/testnet/contract/CAZITLNFF37JFRNFKWNE4FX5SEJSODDAW4GPGGUXRWGGZPVKOQBVAHHT"
     },
     {
       "step": "The agent pays 10 on Arc",
       "result": "Bill ARC-1 from Our office on Arc",
-      "link": "https://stellar.expert/explorer/testnet/tx/399f5e37a8716c487a7eaad525117544767ebf50c8efc9e6ea1e36b4ee962f65"
+      "link": "https://stellar.expert/explorer/testnet/tx/3b226c39d5445221c52b6e0d46a86ba4e733614f9f972d865f5db42dc2a0dfbb"
     },
     {
       "step": "It arrives on Arc",
-      "result": "9.79225",
-      "link": "https://testnet.arcscan.app/tx/0x1e97ce7c41ee99c69749fab5ba2abe17b16d8667fb3ceba0a797600bdeaeef55"
+      "result": "9.957182",
+      "link": "https://testnet.arcscan.app/tx/0xb6973aa99638ae315ce0aa7aba02aaa93c7affc57e131d34bc388eac5a5b884b"
     },
     {
       "step": "The office sends 8 back",
       "result": "to the treasury contract",
-      "link": "https://testnet.arcscan.app/tx/0x43ffb6cec7d23661e7e4d1a8b920146e9c35b9dcebe729291b81472bf6c385a7"
+      "link": "https://testnet.arcscan.app/tx/0x4c1bd96d938ef8411b962dce6ee7f04b5ba884b4b3051963ee72e2debc924bac"
     },
     {
       "step": "The agent submits the arrival on Stellar",
       "result": "Circle mints to the treasury",
-      "link": "https://stellar.expert/explorer/testnet/tx/3c4a95f9fff1bfe87ace483d150126311d7ffda854228c49531303f5084572a5"
+      "link": "https://stellar.expert/explorer/testnet/tx/b8a781fa1b98f2948529b1f52a2870823e09a37f4097ca8af6cb51c23ba7e0a4"
     },
     {
       "step": "The treasury books it",
       "result": "ready 490 -> 498, and it does not count as interest",
-      "link": "https://stellar.expert/explorer/testnet/tx/99b99af20fb32b6525f3bee40d4a9dd07fd2c8a9b9a4b782d6c2d446b7441cc1"
+      "link": "https://stellar.expert/explorer/testnet/tx/24ab5990e52fb02d12489e9ecea27bb57a1e79347e4bb1608511c3a6a7232cba"
     }
   ]
 }

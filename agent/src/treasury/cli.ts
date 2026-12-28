@@ -11,11 +11,12 @@
  *   npm run treasury -- upload         publish the built contracts and point treasury.json at them
  *   npm run treasury:e2e               full cycle against the real Blend and DeFindex contracts
  *   npm run pay:e2e                    the agent pays on other networks, and is refused (pay-e2e.ts)
+ *   npm run x402:e2e                   the treasury buys from a paid service (x402-e2e.ts)
  */
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { Horizon, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import { createTreasury, decide, toHex } from "./core.ts";
-import { NETWORKS, addressOf, createCrosschain, networkByDomain, payeeKey, validAddress } from "./crosschain.ts";
+import { PAY_NETWORKS, addressOf, createCrosschain, networkByDomain, payeeKey, validAddress } from "./crosschain.ts";
 import { createPayer, held, type Bill } from "./pay.ts";
 
 const ENV = ".env.treasury";
@@ -171,8 +172,8 @@ if (cmd === "create") {
     for (const m of await t.history(id)) console.log(m.at, m.kind.padEnd(11), (m.venue ?? "").padEnd(10), usd(m.amount ?? 0), m.reason ?? "", t.link(m.tx));
   } else if (cmd === "approve") {
     const [address = "", name = ""] = rest;
-    const net = NETWORKS.find((n) => n.id === arg);
-    if (!net || !validAddress(net, address) || !name) throw new Error(`usage: approve ${NETWORKS.map((n) => n.id).join("|")} ADDRESS "NAME"`);
+    const net = PAY_NETWORKS.find((n) => n.id === arg);
+    if (!net || !validAddress(net, address) || !name) throw new Error(`usage: approve ${PAY_NETWORKS.map((n) => n.id).join("|")} ADDRESS "NAME"`);
     console.log(t.link((await payer.approve(key("TREASURY_OWNER_SECRET"), id, net, address, name)).hash));
   } else if (cmd === "bill") {
     const [amount, reference] = [Number(rest[0]), rest[1]];

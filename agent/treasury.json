@@ -3,7 +3,7 @@
   "passphrase": "Test SDF Network ; September 2015",
   "explorer": "https://stellar.expert/explorer/testnet",
   "friendbot": "https://friendbot.stellar.org",
-  "wasmHash": "40613d0bf2a7f065fb30185e5c036e2fc9a7391c5845175884949d7e283aba55",
+  "wasmHash": "f76011e90917459fb93de80d09ee5be50836f129fb55852feb2d125f826521b9",
   "asset": {
     "code": "USDC",
     "issuer": "GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56",
@@ -50,65 +50,81 @@
     "minPrice": 0.98
   },
   "showcase": {
-    "id": "CCYS5KXAJQAOQVKYWENUWZWC2MRQJKMCK4FE7VINWR6XXTWHNNOJOQXI",
-    "fromLedger": 6483555,
+    "id": "CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K",
+    "fromLedger": 6483756,
     "refusals": [
       {
         "rule": "PayeeNotApproved",
-        "at": "2026-12-28T07:05:47.226Z",
-        "tx": "dc5640a32001325599e0683523c43846beb30a6871add377b67ef60cffda9bf8"
+        "at": "2026-12-28T07:22:46.747Z",
+        "tx": "9c634f68a3b4c05d056f17a9c41f322474ac5fdc4c3503ccdb38160747e74bcf"
       },
       {
         "rule": "AlreadyPaid",
-        "at": "2026-12-28T07:05:41.467Z",
-        "tx": "88b0359fa97e70e3c64b44720520baeb0bfc9595e43b2506e4912ae5422eccec"
+        "at": "2026-12-28T07:22:41.585Z",
+        "tx": "dadf5bf5f71d19ac4e99b2bc982610cc9edf3f79d533dfc66996c5907a6e020c"
       },
       {
         "rule": "NotOwner",
-        "at": "2026-12-28T07:05:36.667Z",
-        "tx": "a662e7075ed2d8f51c9677aa83781550192df6a8d7a3636174b22576d63bdf83"
+        "at": "2026-12-28T07:22:36.975Z",
+        "tx": "2afb06b1452226447320d0bfb3814a962ddf4b0bd99b5c0ecb8fc86b368c9862"
       },
       {
         "rule": "VenueNotAllowed",
-        "at": "2026-12-28T07:05:32.363Z",
-        "tx": "041636751eccda7e29283102459c6f3466d655ebe181914c61d360bd106db3ed"
+        "at": "2026-12-28T07:22:31.645Z",
+        "tx": "7a2ca6d6b09cff5a6bd7a99457361b3826dacc7bbe13427cd99a0ff64d2401c5"
       },
       {
         "rule": "OverCap",
-        "at": "2026-12-28T07:05:17.613Z",
-        "tx": "241838fa27ab85d7306380675aff408d5bb0e16291fa2197166483cb85c2fde1"
+        "at": "2026-12-28T07:22:27.452Z",
+        "tx": "50678177887c73e9b2a38fc8eaa70fa60e7e1447ee7c972f2893b6fd548e18e8"
       }
     ],
     "transfers": [
       {
-        "id": "b1a3c35da52b41fec69faa06ac765f47781b2299231e7d3fba574013da075e5f",
-        "at": "2026-12-28T07:05:02.401Z",
-        "net": "solana",
-        "to": "2ojGgZGQ9HZPNA1dkcfYu1fPCY9xi5LLe5adDUVBdfSH",
-        "amount": 25,
-        "fee": 0.119646,
+        "id": "35b96bd53b1432cf34b37e9b87004fc17123dba0f09525f0ff07905086827d7a",
+        "at": "2026-12-28T07:22:22.114Z",
+        "net": "stellar",
+        "to": "GDJP5N3HPAAN4WHCPFXOD7Q65RXS2CJ4CJWELAKDJGVED25OJLW3FZMG",
+        "amount": 10,
+        "fee": 0,
         "stage": "arrived",
-        "outTx": "b1a3c35da52b41fec69faa06ac765f47781b2299231e7d3fba574013da075e5f",
-        "tx": "b1a3c35da52b41fec69faa06ac765f47781b2299231e7d3fba574013da075e5f",
-        "landed": "2WwPE1G1GQ9Yxy8HRdx4NRPjz3LdxHGMGAMSQpDG1hui2yrpanYi7yUCcrWV2hVSZcdaaFeqU1smEzk6JDaSnDtM",
-        "seconds": 9,
+        "outTx": "35b96bd53b1432cf34b37e9b87004fc17123dba0f09525f0ff07905086827d7a",
+        "tx": "35b96bd53b1432cf34b37e9b87004fc17123dba0f09525f0ff07905086827d7a",
+        "seconds": 0,
+        "agent": {
+          "name": "Accountant",
+          "reference": "INV-003"
+        }
+      },
+      {
+        "id": "44fc9a2e654d4a0f8f416274ce2dcd35a56f1abbfb10df14eed133929a14197b",
+        "at": "2026-12-28T07:22:02.369Z",
+        "net": "solana",
+        "to": "81L8FY8NnMeUpy1R5e5s91SftVEJhJYkHMQUQGvu16g1",
+        "amount": 25,
+        "fee": 0.118966,
+        "stage": "arrived",
+        "outTx": "44fc9a2e654d4a0f8f416274ce2dcd35a56f1abbfb10df14eed133929a14197b",
+        "tx": "44fc9a2e654d4a0f8f416274ce2dcd35a56f1abbfb10df14eed133929a14197b",
+        "landed": "fNzDrBrE65xczAmt3Zx7ZRb5ywmQd2Hg4TN1kLqsEGsQxGFWGnJUaKHaDVcMPVT1b7Q8vReRDeYxKx7xxwGtsTm",
+        "seconds": 11,
         "agent": {
           "name": "Developer",
           "reference": "INV-002"
         }
       },
       {
-        "id": "30b6a11cafce71272ad1cebde011a9b6adafe70b9dde203ce7f2407b9fcbdbfd",
-        "at": "2026-12-28T07:04:42.263Z",
+        "id": "8ba17d1c7c53bbd8bf8855b9203cb7ba61cbb876de78fe5d54437e48204350d4",
+        "at": "2026-12-28T07:21:42.502Z",
         "net": "base",
-        "to": "0x7d1c036509e73dec8cbfc401dff7c8a2489334d7",
+        "to": "0x0afe24b2d9213d6d78e156d0bbccc58ad86cea7d",
         "amount": 60,
-        "fee": 0.052633,
+        "fee": 0.052598,
         "stage": "arrived",
-        "outTx": "30b6a11cafce71272ad1cebde011a9b6adafe70b9dde203ce7f2407b9fcbdbfd",
-        "tx": "30b6a11cafce71272ad1cebde011a9b6adafe70b9dde203ce7f2407b9fcbdbfd",
-        "landed": "0xed8920599165cd3e699ec56426402c75d8187e1f34aab46bec5865798944bbe3",
-        "seconds": 7,
+        "outTx": "8ba17d1c7c53bbd8bf8855b9203cb7ba61cbb876de78fe5d54437e48204350d4",
+        "tx": "8ba17d1c7c53bbd8bf8855b9203cb7ba61cbb876de78fe5d54437e48204350d4",
+        "landed": "0x2ec6b3a865760bd0cb51d4e54754c69d5777c7c84a7a8f93390bf098a65aacaf",
+        "seconds": 11,
         "agent": {
           "name": "Design studio",
           "reference": "INV-001"

@@ -8,7 +8,7 @@
  */
 import { Contract, Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { fromHex, priceProblem, toUnits, type Plan, type Sent, type Treasury, type TreasuryState } from "./core.ts";
-import { accountBytes, networkByDomain, payeeKey, walletBytes, type Crosschain, type Network } from "./crosschain.ts";
+import { STELLAR, accountBytes, addressOf, networkByDomain, payeeKey, walletBytes, type Crosschain, type Network } from "./crosschain.ts";
 
 /** Something to pay. The reference (an invoice number) is what stops it being paid twice. */
 export type Bill = { domain: number; wallet: string; amount: number; reference: string };
@@ -63,7 +63,7 @@ export function createPayer(t: Treasury, x: Crosschain) {
     t.call(owner, id, "approve_payee", u32(net.domain), bytes(walletBytes(net, address)), bytes(await accountBytes(net, address)), str(name));
   const setPayee = (owner: Keypair, id: string, p: { domain: number; wallet: string }, allowed: boolean) =>
     t.call(owner, id, "set_payee", ...to(p), xdr.ScVal.scvBool(allowed));
-  const isPaid = (id: string, b: Bill): Promise<boolean> => t.read(id, "is_paid", ...to(b), str(b.reference));
+  const isPaid = (id: string, b: Bill): Promise<boolean> => b.domain === STELLAR.domain ? t.paidDirect(id, addressOf(b), b.reference) : t.read(id, "is_paid", ...to(b), str(b.reference));
   const feeFor = (b: Bill) => x.fee(networkByDomain(b.domain)!);
 
   /** One review of one bill: at most one move. */
@@ -73,6 +73,7 @@ export function createPayer(t: Treasury, x: Crosschain) {
     const plan = decidePay(s, b, fee);
     if (plan.do === "wait") return { plan, done: false };
     if (plan.do === "pay") {
+      if (b.domain === STELLAR.domain) return { plan, hash: (await t.payDirect(agent, id, addressOf(b), b.amount, b.reference)).hash, done: true };
       if (t.cfg.cctp.exchange) await x.stock(agent, b.amount); // testnet only
       return { plan, hash: (await t.call(agent, id, "pay", ...args(b, plan.fee, plan.reason))).hash, done: true };
     }
@@ -90,6 +91,7 @@ export function createPayer(t: Treasury, x: Crosschain) {
 
   /** Orders a payment the rules forbid and really sends it, so the refusal is public. */
   async function attemptPay(agent: Keypair, id: string, b: Bill, fee = 0.2) {
+    if (b.domain === STELLAR.domain) return t.attemptDirect(agent, id, addressOf(b), b.amount);
     return t.attempt(agent, id, "pay", args(b, fee, "Attempt outside the rules"), [new Contract(id).call("is_paid", ...to(b), str(b.reference)), t.readsPrice(t.cfg.oracle)]);
   }
 

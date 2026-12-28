@@ -34,7 +34,7 @@ jobs:
       - run: stellar contract build
 
   agent:
-    name: Agent typecheck
+    name: Agent typecheck and tests
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -48,6 +48,7 @@ jobs:
           cache-dependency-path: agent/package-lock.json
       - run: npm ci
       - run: npx tsc
+      - run: npm test
 
   app:
     name: App build

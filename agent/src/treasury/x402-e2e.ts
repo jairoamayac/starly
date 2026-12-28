@@ -1,0 +1,98 @@
+/**
+ * The treasury buys from a paid service, on the real testnet: npm run x402:e2e
+ *
+ * Two x402 services run on this computer, made with the official server library and settled by
+ * the public facilitator at x402.org, which knows nothing about us. The owner approved one of
+ * them. Results are saved in artifacts/x402-e2e.json.
+ */
+import { createServer } from "node:http";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import type { AddressInfo } from "node:net";
+import { Asset, Keypair, Operation } from "@stellar/stellar-sdk";
+import { HTTPFacilitatorClient, x402ResourceServer } from "@x402/core/server";
+import { x402HTTPResourceServer } from "@x402/core/http";
+import { ExactStellarScheme } from "@x402/stellar/exact/server";
+import { createTreasury, toHex, toUnits } from "./core.ts";
+import { STELLAR, createCrosschain, walletBytes } from "./crosschain.ts";
+import { createPayer } from "./pay.ts";
+import { buy } from "./x402.ts";
+
+const FACILITATOR = "https://x402.org/facilitator";
+const cfg = JSON.parse(readFileSync("treasury.json", "utf8"));
+const t = createTreasury(cfg), x = createCrosschain(t), payer = createPayer(t, x);
+const began = Date.now();
+let failed = 0;
+const log: { step: string; ok: boolean; result: string; tx?: string }[] = [];
+const note = (step: string, ok: boolean, result: string, tx?: string) => { if (!ok) failed++; log.push({ step, ok, result, tx }); console.log(`${ok ? "ok  " : "FAIL"} ${step}: ${result}${tx ? `  ${t.link(tx)}` : ""}`); };
+
+/** A paid API: one price, one answer. */
+async function service(payTo: string, price: number, answer: object) {
+  const server = new x402ResourceServer(new HTTPFacilitatorClient({ url: FACILITATOR })).register("stellar:testnet", new ExactStellarScheme());
+  const gate = new x402HTTPResourceServer(server, {
+    "GET /rates": { accepts: { scheme: "exact", network: "stellar:testnet", payTo, price: { amount: toUnits(price).toString(), asset: cfg.asset.contract } }, description: "Rates", mimeType: "application/json" },
+  });
+  await gate.initialize();
+  const http = createServer(async (q, r) => {
+    const url = `http://${q.headers.host}${q.url}`;
+    const header = (n: string) => { const v = q.headers[n.toLowerCase()]; return Array.isArray(v) ? v[0] : v; };
+    const adapter = { getHeader: header, getMethod: () => q.method!, getPath: () => q.url!, getUrl: () => url, getAcceptHeader: () => "application/json", getUserAgent: () => header("user-agent") ?? "" };
+    const reply = (status: number, headers: Record<string, string>, body: unknown) => { r.writeHead(status, { "content-type": "application/json", ...headers }); r.end(JSON.stringify(body ?? {})); };
+    try {
+      const context = { adapter, path: q.url!, method: q.method!, paymentHeader: header("payment-signature") ?? header("x-payment") };
+      const seen = await gate.processHTTPRequest(context);
+      if (seen.type === "payment-error") return reply(seen.response.status, seen.response.headers, seen.response.body);
+      if (seen.type !== "payment-verified") return reply(404, {}, {});
+      const done = await gate.processSettlement(seen.paymentPayload, seen.paymentRequirements, seen.declaredExtensions, { request: context });
+      return done.success ? reply(200, done.headers, answer) : reply(402, done.headers, { error: done.errorReason, message: done.errorMessage });
+    } catch (e) { reply(500, {}, { error: String(e) }); }
+  });
+  await new Promise<void>((f) => http.listen(0, "127.0.0.1", f));
+  return { url: `http://127.0.0.1:${(http.address() as AddressInfo).port}/rates`, close: () => http.close() };
+}
+
+const owner = Keypair.random(), agent = Keypair.random(), good = Keypair.random(), unknown = Keypair.random();
+await Promise.all([owner, agent, good, unknown].map((k) => t.fund(k.publicKey())));
+const dollar = new Asset(cfg.asset.code, cfg.asset.issuer);
+const [cash, { id, hash }] = await Promise.all([
+  t.getTestDollars(owner, 5000), t.deploy(agent, owner.publicKey(), agent.publicKey(), { ...cfg.policy, cap: 1000 }),
+  ...[good, unknown].map((k) => t.send(k, Operation.changeTrust({ asset: dollar }))),
+]) as any;
+note("Create the treasury", true, id, hash);
+await t.deposit(owner, id, cash.amount);
+note("The owner approves the service once", true, good.publicKey(), (await payer.approve(owner, id, STELLAR, good.publicKey(), "Market data")).hash);
+const put = await t.step(agent, id);
+note("The agent puts the idle money to work", put.plan.do === "allocate", put.plan.reason, put.hash);
+
+const [api, stranger] = await Promise.all([service(good.publicKey(), 0.25, { usdc: 0.9996 }), service(unknown.publicKey(), 0.25, { usdc: 0 })]);
+const before = await t.state(id);
+const got = await buy(t, agent, id, api.url, (p, h) => note("It brings back only what the service costs", p.do === "recall" && p.amount <= 0.27, `${p.do === "recall" ? p.amount : ""}`, h));
+note("The treasury pays the service with x402", got.paid, `${got.price} dollars, answer ${JSON.stringify(got.body)}`, got.tx);
+const after = await t.state(id);
+note("It counts toward the daily limit and is not a loss", Math.abs(after.used - before.used - 0.25) < 1e-6 && after.earned >= 0, `used ${before.used} -> ${after.used}`);
+const agentHolds = await t.dollarsOf(agent.publicKey()).catch(() => 0);
+note("The agent's key never held the money", agentHolds === 0, `${agentHolds} dollars`);
+
+const no = await buy(t, agent, id, stranger.url);
+note("A service nobody approved", !no.paid && no.plan.do === "wait" && no.plan.code === "not_approved", no.plan.reason);
+for (const [step, code, to, amount] of [
+  ["A stolen key signs a payment to it anyway", "PayeeNotApproved", unknown.publicKey(), 0.25],
+  ["Or a big one to the approved service", "OverMaxPayment", good.publicKey(), 100.01],
+] as const) {
+  const r = await t.attemptDirect(agent, id, to, amount), seen = await t.refusedWith(r.hash);
+  note(step, r.refused && seen === code, `refused, ${seen}`, r.hash);
+}
+const direct = { domain: STELLAR.domain, wallet: toHex(walletBytes(STELLAR, good.publicKey())), amount: 5, reference: "INV-001" };
+const paid = await payer.settle(agent, id, direct);
+note("The agent pays a bill on Stellar, without x402", paid.done && !!paid.hash, paid.plan.reason, paid.hash);
+const twice = await t.payDirect(agent, id, good.publicKey(), 5, "INV-001").then(() => "it went through", (e) => String(e.message));
+note("The network refuses to pay the same bill again", twice !== "it went through", twice.slice(0, 80));
+const again = await payer.settle(agent, id, direct);
+note("And the agent knows it", again.done && !again.hash, again.plan.reason);
+const h = (await t.history(id, (await t.server.getLatestLedger()).sequence - 300)).filter((m) => m.kind === "paid");
+note("Both payments are in the public record", h.length === 2 && h.every((m) => m.domain === STELLAR.domain), `${h.length} payments`);
+
+api.close(); stranger.close();
+mkdirSync("artifacts", { recursive: true });
+writeFileSync("artifacts/x402-e2e.json", `${JSON.stringify({ at: new Date().toISOString(), wasmHash: cfg.wasmHash, treasury: id, facilitator: FACILITATOR, log }, null, 2)}\n`);
+console.log(`${failed ? `${failed} checks failed` : "all checks passed"} in ${Math.round((Date.now() - began) / 1000)} s`);
+process.exit(failed ? 1 : 0);

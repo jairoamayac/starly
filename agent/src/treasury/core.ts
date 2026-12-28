@@ -6,7 +6,7 @@
  */
 import {
   Account, Address, Asset, Contract, Keypair, Operation, StrKey, TransactionBuilder,
-  nativeToScVal, rpc, scValToNative, xdr,
+  authorizeEntry, nativeToScVal, rpc, scValToNative, xdr,
 } from "@stellar/stellar-sdk";
 
 export type VenueKind = "Blend" | "Defindex";
@@ -119,7 +119,7 @@ export const REFUSALS: Record<number, string> = {
   1: "BadAmount", 2: "BadPolicy", 3: "Paused", 4: "VenueNotAllowed", 5: "OverCap", 6: "BelowMinIdle",
   7: "UnknownVenue", 8: "VenueAddressFixed", 9: "TooManyVenues", 10: "NotEnough", 11: "ReasonTooLong", 12: "VenueMismatch",
   20: "PayeeNotApproved", 21: "OverMaxPayment", 22: "FeeTooHigh", 23: "AlreadyPaid", 24: "PayeeFixed", 25: "BadPayee",
-  26: "TooManyPayees", 27: "BurnMismatch", 28: "BadText", 29: "PriceTooLow", 30: "NoFreshPrice",
+  26: "TooManyPayees", 27: "BurnMismatch", 28: "BadText", 29: "PriceTooLow", 30: "NoFreshPrice", 31: "NotAPayment",
   202: "ExchangeEmpty", 203: "UnknownToken", // the testnet exchange (contracts/test-exchange)
 };
 export class Refused extends Error {
@@ -363,11 +363,21 @@ export function createTreasury(cfg: TreasuryConfig) {
     const start = Math.max(fromLedger ?? 0, sequence - 100_000, 1);
     const starts: number[] = [];
     for (let l = start; l <= sequence; l += 10_000) starts.push(l);
+    // What it pays on Stellar is recorded by the dollar itself, not by the treasury (see payDirect).
+    const out = [sym("transfer").toXDR("base64"), addr(id).toXDR("base64"), "*", "*"];
+    const filters = [{ type: "contract", contractIds: [id] }, { type: "contract", contractIds: [cfg.asset.contract], topics: [out] }];
     const pages = await Promise.all(starts.map((l) =>
-      server.getEvents({ startLedger: l, endLedger: Math.min(l + 10_000, sequence + 1), filters: [{ type: "contract", contractIds: [id] }], limit: 200 } as any)
+      server.getEvents({ startLedger: l, endLedger: Math.min(l + 10_000, sequence + 1), filters, limit: 1000 } as any)
         .then((r) => r.events, () => [])));
     const seen = new Set<string>();
-    return pages.flat().filter((e) => !seen.has(e.id) && !!seen.add(e.id)).map((e): Move => {
+    const all = pages.flat().filter((e) => !seen.has(e.id) && !!seen.add(e.id));
+    const ours = new Set(all.filter((e) => String(e.contractId) === id).map((e) => e.txHash));
+    return all.filter((e) => String(e.contractId) === id || !ours.has(e.txHash)).map((e): Move => {
+      if (String(e.contractId) !== id) {
+        const [, , to] = e.topic.map((t) => scValToNative(t));
+        const v = scValToNative(e.value);
+        return { kind: "paid", at: e.ledgerClosedAt, tx: e.txHash, amount: fromUnits(v?.amount ?? v), domain: 27, wallet: toHex(StrKey.decodeEd25519PublicKey(to)), maxFee: 0 };
+      }
       const [kind, topic, second] = e.topic.map((t) => scValToNative(t));
       const abroad = kind === "paid" || kind === "payee_set";
       const v = scValToNative(e.value) ?? {};
@@ -416,10 +426,12 @@ export function createTreasury(cfg: TreasuryConfig) {
         function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(invocation), subInvocations: [],
       }),
     });
+    return land(agent, id, Operation.invokeHostFunction({ func: xdr.HostFunction.hostFunctionTypeInvokeContract(invocation), auth: [auth] }), also);
+  }
+  async function land(agent: Keypair, id: string, op: xdr.Operation, also: xdr.Operation[], writes: xdr.LedgerKey[] = []) {
     const build = async (op: xdr.Operation) =>
       new TransactionBuilder(await again(() => server.getAccount(agent.publicKey())), { fee: "1000000", networkPassphrase: cfg.passphrase }).addOperation(op).setTimeout(60);
     // Why it is refused, from simulation; what it may read, from calls that read the same things.
-    const op = Operation.invokeHostFunction({ func: xdr.HostFunction.hostFunctionTypeInvokeContract(invocation), auth: [auth] });
     const [why, base, ...more] = await Promise.all([
       again(async () => server.simulateTransaction((await build(op)).build())),
       ...[new Contract(id).call("state"), ...also].map((o) => again(async () => server.simulateTransaction((await build(o)).build()))),
@@ -430,7 +442,7 @@ export function createTreasury(cfg: TreasuryConfig) {
     if (!rpc.Api.isSimulationSuccess(base)) throw new Error("Could not prepare the attempt");
     const seen = new Set(base.transactionData.getReadOnly().map((k) => k.toXDR("base64")));
     const reads = more.flatMap((m) => (rpc.Api.isSimulationSuccess(m) ? m.transactionData.getReadOnly() : [])).filter((k) => { const x = k.toXDR("base64"); return !seen.has(x) && !!seen.add(x); });
-    const data = base.transactionData.appendFootprint(reads, []).setResources(40_000_000, 100_000, 0).setResourceFee("5000000").build();
+    const data = base.transactionData.appendFootprint(reads, writes).setResources(40_000_000, 100_000, writes.length ? 5_000 : 0).setResourceFee("5000000").build();
     const tx = (await build(op)).setSorobanData(data).build();
     tx.sign(agent);
     const h = await submit(tx);
@@ -447,6 +459,43 @@ export function createTreasury(cfg: TreasuryConfig) {
     return events.length ? "NotOwner" : null;
   }
   const readsPrice = (oracle: string) => new Contract(oracle).call("lastprice", usdcPrice);
+
+  // ---------------------------------------------------- paying on Stellar itself
+
+  /**
+   * The treasury signs a transfer of its own dollars, with the agent's key. The token asks the
+   * treasury contract, which only agrees inside the rules (`__check_auth`). The nonce comes from
+   * the bill, and the network accepts it once: a retry the same day cannot pay twice.
+   */
+  async function nonceOf(id: string, to: string, bill: string) {
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${id}:${to}:${bill}`)));
+    const nonce = new DataView(digest.buffer).getBigInt64(0);
+    const used = xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
+      contract: new Address(id).toScAddress(), key: xdr.ScVal.scvLedgerKeyNonce(new xdr.ScNonceKey({ nonce })), durability: xdr.ContractDataDurability.temporary,
+    }));
+    return { nonce, used };
+  }
+  /** Whether the network has already seen this bill today. */
+  const paidDirect = async (id: string, to: string, bill: string) =>
+    (await server.getLedgerEntries((await nonceOf(id, to, bill)).used)).entries.length > 0;
+  async function transferOf(agent: Keypair, id: string, to: string, amount: number, bill: string) {
+    const { nonce, used } = await nonceOf(id, to, bill);
+    const call = new xdr.InvokeContractArgs({ contractAddress: new Address(cfg.asset.contract).toScAddress(), functionName: "transfer", args: [addr(id), addr(to), i128(toUnits(amount))] });
+    const { sequence } = await again(() => server.getLatestLedger());
+    const entry = new xdr.SorobanAuthorizationEntry({
+      credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(new xdr.SorobanAddressCredentials({ address: new Address(id).toScAddress(), nonce, signatureExpirationLedger: sequence, signature: xdr.ScVal.scvVoid() })),
+      rootInvocation: new xdr.SorobanAuthorizedInvocation({ function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(call), subInvocations: [] }),
+    });
+    const signed = await authorizeEntry(entry, async (_, payload) => ({ signature: agent.sign(payload as any), publicKey: agent.publicKey() }), sequence + 17_280, cfg.passphrase);
+    return { op: Operation.invokeHostFunction({ func: xdr.HostFunction.hostFunctionTypeInvokeContract(call), auth: [signed] }), used };
+  }
+  const payDirect = async (agent: Keypair, id: string, to: string, amount: number, bill: string) => send(agent, (await transferOf(agent, id, to, amount, bill)).op);
+  /** The same, outside the rules and really sent, so that the refusal is public. */
+  async function attemptDirect(agent: Keypair, id: string, to: string, amount: number) {
+    const { op, used } = await transferOf(agent, id, to, amount, `attempt ${Date.now()}`);
+    return land(agent, id, op, [readsPrice(cfg.oracle)], [used]);
+  }
+
   const attemptAllocate = (agent: Keypair, id: string, venue: string, amount: number) =>
     attempt(agent, id, "allocate", [sym(venue), i128(toUnits(amount)), str("Attempt outside the rules")]);
   const attemptTake = (agent: Keypair, id: string, amount: number) =>
@@ -501,7 +550,7 @@ export function createTreasury(cfg: TreasuryConfig) {
 
   return {
     cfg, server, link, read, send, call, attempt, refusedWith, priceOf, readsPrice, state, history, rate, step, agentMove, deposit, withdraw, setPaused, setPolicy, setVenue, ownerRecall,
-    attemptAllocate, attemptTake, fund, getTestDollars, give, dollarsOf, deploy, deployContract,
+    attemptAllocate, attemptTake, attemptDirect, payDirect, paidDirect, fund, getTestDollars, give, dollarsOf, deploy, deployContract,
   };
 }
 export type Treasury = ReturnType<typeof createTreasury>;
