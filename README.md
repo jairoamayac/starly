@@ -97,7 +97,7 @@ The path, none of it built yet:
 You need Node.js 22 or later. Nothing else: no wallet, no account, no API key.
 
 ```bash
-git clone -b feat/policy-treasury https://github.com/truway-xyz/confluence.git
+git clone https://github.com/truway-xyz/confluence.git
 cd confluence/app && npm install && npm run dev     # http://localhost:5173
 ```
 
