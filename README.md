@@ -205,7 +205,7 @@ Tests: `cargo test` in `contracts/` (36 for the treasury, at least one per rule)
 - For payments on Stellar, the same bill is blocked for about one day. For other networks, forever.
 - The dollar price stops new moves. It does not protect money that is already lent out, and Blend can only return what is not lent at that moment.
 - BNB Chain is missing because CCTP does not carry USDC there.
-- The code and the contract match: `stellar contract build` gives the hash below (Rust 1.96, Stellar CLI 27.1), and [CI](.github/workflows/ci.yml) fails if it does not. Next: publish that match where explorers show it.
+- The code and the contract match: on a Mac with an Apple chip, `stellar contract build` gives the hash below (Rust 1.96, Stellar CLI 27.1), and [CI](.github/workflows/ci.yml) fails if it does not. On Linux the same source gives different bytes. Next: a build that is identical everywhere, published where explorers show it.
 
 **What is new.** Everything here was written during the hackathon, from 14 December 2026: a first module for cash in and out (20 December, now at `#bridge`, [docs](docs/bridge.md)) and the treasury, agent, payments and app (28 December). The treasury is what we present.
 
