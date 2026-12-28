@@ -13,6 +13,7 @@ export function Welcome({ lang, has, onOpen, onWatch, onSignIn, onConsole, mine 
       <Story lang={lang} end={<div className="ub-row"><button className="ub-btn gold" onClick={() => onOpen()}>{label}</button></div>}
         first={<><div className="ub-row">{open}{onWatch && <button className="ub-btn line" onClick={onWatch}>{c.watch}</button>}</div><small>{c.openNote}{onSignIn && <span className="ub-again"> {c.or} <button className="ub-inline" onClick={onSignIn}>{c.signin.go}</button></span>}</small></>} />
 
+      <Versus lang={lang} />
       <Control lang={lang} mine={mine} onEnter={onConsole} />
       <div className="ub-cols wide">
         <Planner lang={lang} onUse={onOpen} />
@@ -28,6 +29,20 @@ export function Welcome({ lang, has, onOpen, onWatch, onSignIn, onConsole, mine 
         <img src={file("art/beat.webp")} alt="" width="720" height="720" loading="lazy" decoding="async" />
       </section>
     </main>
+  );
+}
+
+/** Who it is for, and what changes against the two ways a company does it today. */
+function Versus({ lang }: { lang: Lang }) {
+  const c = COPY[lang].versus;
+  return (
+    <section className="ub-card ub-versus">
+      <h2>{c.h}</h2><p>{c.lead}</p>
+      <table>
+        <thead><tr><td />{c.cols.map((x) => <th key={x} scope="col">{x}</th>)}</tr></thead>
+        <tbody>{c.rows.map(([what, cells]) => <tr key={what}><th scope="row">{what}</th>{cells.map((x, i) => <td key={i} data-of={c.cols[i]}>{x}</td>)}</tr>)}</tbody>
+      </table>
+    </section>
   );
 }
 

@@ -11,7 +11,7 @@ import { Ai, Api, OnChain, Sdk, Try } from "./Build";
 import { DEV } from "./copy";
 import { Keys, Usage } from "./Keys";
 import { Networks, Overview, Protocols, Risk } from "./Manage";
-import { ask, home, listProjects, onServer, seen, session, signHere, type Listed } from "./service";
+import { agentOf, ask, home, listProjects, onServer, seen, session, signHere, type Listed } from "./service";
 import { Code, Copier, Field, Head, ICONS, Icon, Spin, useJob, useRead, type Copy, type Ctx } from "./ui";
 import type { View } from "../../../agent/src/treasury/sdk";
 import "./console.css";
@@ -73,8 +73,9 @@ function Inside({ lang, onNew, onUse, onSite, onApp, onSignIn, onLeave, onOut }:
     seen.set(to); setId(to); location.hash = `console/${next}`;
   };
   const start = () => { location.hash = "console"; };
+  const away = useMemo(() => !!demo && view?.id === id && agentOf(demo) !== view.agent, [demo?.agent, view, id]);
   const nameOf = (p?: Listed) => (p?.id === EXAMPLE && !p.canMove ? c.example : !p?.name || p.name === "My project" ? c.unnamed : p.name);
-  const ctx: Ctx = { c, lang, usd, id, demo, refresh, name: nameOf(mine), view: view?.id === id ? view : null, canMove: !!demo || (onServer && !!mine?.canMove), reload, act, onNew: start };
+  const ctx: Ctx = { c, lang, usd, id, demo, refresh, name: nameOf(mine), view: view?.id === id ? view : null, canMove: !!demo || (onServer && !!mine?.canMove), away, reload, act, onNew: start };
   const Show = page && PAGES[page];
   const link = (p: Page) => <a key={p} href={`#console/${p}`} aria-current={page === p ? "page" : undefined}><Icon d={ICONS[p]} />{c.nav[p]}</a>;
 
@@ -93,7 +94,7 @@ function Inside({ lang, onNew, onUse, onSite, onApp, onSignIn, onLeave, onOut }:
       )}
       <div className="ub-dev-page" key={`${page}${id}`}>
         {(error || down) && <p className="ub-err" role="alert">{c.offline}</p>}
-        {Show ? <>{!ctx.canMove && list && !MENU.build.includes(page as never) && <p className="ub-look"><span>{c.exampleNote}</span><button className="ub-btn small" onClick={start}>{c.open}</button></p>}<Show {...ctx} /></>
+        {Show ? <>{!ctx.canMove && list && !MENU.build.includes(page as never) && <p className="ub-look"><span>{c.exampleNote}</span><button className="ub-btn small" onClick={start}>{c.open}</button></p>}{away && page !== "ai" && <p className="ub-look"><span>{c.away}</span><button className="ub-btn small" onClick={onApp}>{c.bring}</button></p>}<Show {...ctx} /></>
           : <Projects c={c} list={list} usd={usd} nameOf={nameOf} onPick={pick} onNew={onNew} onSite={onSite} onSignIn={onSignIn} />}
       </div>
       {paper && <Paper c={c} {...paper} />}

@@ -7,7 +7,7 @@
  * unusual). About a minute. With SHOTS=folder it leaves pictures of what it saw.
  */
 import { execFileSync, spawn } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
@@ -16,6 +16,7 @@ import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
 const here = new URL(".", import.meta.url).pathname, dir = mkdtempSync(join(tmpdir(), "upbeat-walk-"));
 const CHROME = process.env.CHROME_PATH ?? ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser", "C:/Program Files/Google/Chrome/Application/chrome.exe"].find(existsSync);
 if (!CHROME) throw new Error("Chrome was not found. Say where it is with CHROME_PATH");
+if (process.env.SHOTS) mkdirSync(process.env.SHOTS, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** The page with email, where the walk's own door.js stands in for Privy, and the page without it. */
@@ -106,6 +107,12 @@ async function walk(device, { lang, width, height, theme }, part) {
       await see("location.hash = 'console/risk'");
       await until("the console opens the same treasury", `document.querySelector('.ub-dev-pick select')?.value === "${demo.id}" && document.querySelector('.ub-dev input[type=range]')`, 30);
       await see("location.hash = 'console/ai'"); await until("the console says how to connect an AI", "document.querySelector('.ub-dev pre')?.innerText.includes('git clone')", 10); await shot("ai");
+      say(await see(`document.querySelector('.ub-dev pre').innerText.includes("treasury -- join ${demo.id}")`), "with the commands for this same treasury");
+      // What "join" prints on somebody's server: the address of its agent.
+      await type(".ub-dev form input", Keypair.random().publicKey()); await press(".ub-dev form .gold"); await until("the owner lets their server's agent move it", "document.querySelector('.ub-dev .ub-said')", 60);
+      await see("location.hash = 'console/try'"); await until("the console says another agent moves it", "document.querySelector('.ub-look') && document.querySelector('.ub-try .gold')", 15);
+      await press(".ub-try .gold"); await until("and a payment from here gets a no, in words", `document.querySelector('.ub-said.no')?.innerText.includes("${T("Another agent works", "Ahora trabaja otro agente")}")`, 30); await shot("away");
+      await press(".ub-look .ub-btn"); await press(".ub-note .ub-btn.gold"); await until("and the work comes back to this browser", "document.querySelector('.ub-balance') && !document.querySelector('.ub-note .ub-btn.gold')", 60);
       await fits("in the console");
     } else if (part === "email") {
       // Someone who wants to come back.

@@ -3,14 +3,14 @@ import type { Lang } from "../treasury/copy";
 /** Words of the console. It loads only there, so it does not weigh on the first page. */
 const en = {
   title: "Console", site: "Home page", app: "Open the treasury", projects: "Projects", project: "Project", build: "Build", groups: { keys: "Your APIs", money: "The treasury", build: "Build" },
-  enter: { h: "Sign in", lead: "With Gmail or any other email, or with your wallet. Your treasuries and their limits open on any computer.", leadWallet: "With your wallet. Your treasuries and their limits open on any computer.", go: "Sign in with your email", goWallet: "Sign in with your wallet", note: "The API keys you make stay in this browser.", out: "Sign out" },
+  enter: { h: "Sign in", lead: "With a code to your email, Gmail or any other, or with your wallet. Your treasuries and their limits open on any computer.", leadWallet: "With your wallet. Your treasuries and their limits open on any computer.", go: "Sign in with your email", goWallet: "Sign in with your wallet", note: "The API keys you make stay in this browser.", out: "Sign out" },
   nav: { home: "Overview", keys: "API keys", usage: "Usage", risk: "Risk and yield", networks: "Networks", protocols: "Protocols", try: "Playground", ai: "Connect an AI", sdk: "SDK", api: "HTTP API", contract: "Contract" },
   example: "Public example", unnamed: "My treasury", readOnly: "Read only",
-  exampleNote: "This is a public example, so you can look but not change it.", open: "Open your own", copy: "Copy", copied: "Copied", never: "Never", now: "Just now", ago: (t: string) => `${t} ago`,
+  exampleNote: "This is a public example, so you can look but not change it.", away: "Another agent moves this treasury now, such as the one of your server. Here you can look and change what belongs to the owner.", bring: "Bring it back here", open: "Open your own", copy: "Copy", copied: "Copied", never: "Never", now: "Just now", ago: (t: string) => `${t} ago`,
   save: "Save", cancel: "Cancel", back: "Back", offline: "The network did not answer. Try again in a moment.", retry: "Try again",
   by: { contract: "Contract", api: "API", contractWhy: "The contract on Stellar enforces it. Nobody can skip it, not even with the agent's key.", apiWhy: "Your API checks it on every call made with a key. The contract's limits still apply underneath." },
   login: { h: "Your server's console", lead: "Paste the admin key. It is UPBEAT_ADMIN_KEY in agent/.env.treasury, and it stays in this tab.", key: "Admin key", go: "Enter", wrong: "That is not the admin key of this server.", out: "Sign out" },
-  sign: { h: "The owner has to sign", lead: "This server does not have the owner's key. Sign this in the owner's wallet, or in a terminal, and paste the result. It is valid for 5 minutes.", copy: "Copy the transaction", signed: "Signed transaction", send: "Send", terminal: "In a terminal, from agent/" },
+  sign: { h: "The owner has to sign", lead: "This server does not have the owner's key. Sign this in the owner's wallet, or in a terminal, which shows you what it is first, and paste the result. It is valid for 5 minutes.", copy: "Copy the transaction", signed: "Signed transaction", send: "Send", terminal: "In a terminal, from agent/" },
   list: { h: "Projects", lead: "Each project is a treasury with its own contract, limits and API keys.", new: "New project", name: "Name", placeholder: "Treasury of my company", create: "Create", note: "About half a minute. You get 500 test dollars and test keys that stay in this browser.", keys: (n: number) => (n === 1 ? "1 key on" : `${n} keys on`) },
   home: {
     lead: "What this treasury has, what it earns and what could go wrong.", total: "Total balance", working: "working", yearly: "Earns in a year", yearlyNote: (r: string) => `At today's test rate, ${r}`, stolen: "Could leave if the key is stolen", stolenNote: "Only to people you approved",
@@ -67,9 +67,10 @@ const en = {
   },
   ai: {
     h: "Connect an AI", lead: "Claude, or any assistant that speaks MCP, can read a bill, check it and pay it from this treasury. It works with a key of its own, never with the agent's or the owner's.",
-    start: "1. Start your server", startLead: "It runs on your computer or next to your backend, and it is what the AI talks to.",
-    key: "2. Give it a key", keyLead: "Create one just for the AI, with the least it needs: what it may do, where, and how much a day.", keyGo: "Create a key", keyReady: (n: string) => `The commands below already carry the key "${n}".`,
-    connect: "3. Connect it", connectLead: "Paste this in a terminal, or in your assistant's settings.", others: "Other assistants",
+    start: "Start your server", startLead: "It runs on your computer or next to your backend, and it is what the AI talks to.", startNew: "These steps open a new treasury with test dollars. To connect one of yours, open it first.",
+    join: "Let it move this treasury", joinLead: "That command shows an address that starts with G, and waits. Paste it here and approve it as the owner. From then on your server moves this treasury and this browser stops. No secret key travels.", address: "Address of your server's agent", approve: "Approve it", bad: "That is not an address of Stellar (G...).", joined: "Approved. Your server moves this treasury now, and its API is starting.",
+    key: "Give it a key", keyLead: "Create one just for the AI, with the least it needs: what it may do, where, and how much a day.", keyGo: "Create a key", keyThere: "This opens your server's own console, once it is running. It asks for UPBEAT_ADMIN_KEY, which is in agent/.env.treasury.", keyReady: (n: string) => `The commands below already carry the key "${n}".`,
+    connect: "Connect it", connectLead: "Paste this in a terminal, or in your assistant's settings.", others: "Other assistants",
     ask: "Then just ask", asks: ["\"Pay this bill from our treasury and send me the proof.\"", "\"Can we pay $80 to Design studio today? Why?\"", "\"What did we pay this week, and what is still earning?\""],
     safe: "What if someone tricks it?", why: [
       ["A bill with hidden orders", "It can only pay people the owner approved. A new address inside a bill gets nothing."],
@@ -92,8 +93,8 @@ const en = {
     notes: ["Testnet only, and not audited.", "Repeat a payment with the same reference if you get no answer. On other networks it is blocked forever; on Stellar, for about a day.", "The owner needs a classic Stellar account (G...) to sign what you prepare."],
   },
   api: {
-    h: "HTTP API", lead: "You run it next to your backend, with this same console to manage it. It holds the agent's key, never the owner's, and the contract keeps its limits even if someone takes the server.",
-    start: "Start it", startLead: "The first run saves two keys in agent/.env.treasury: one for the console and one for your code.", call: "Call it", endpoints: "To use the treasury", manage: "To manage the project", spec: "Download the OpenAPI file",
+    h: "HTTP API", lead: "You run it next to your backend, with this same console to manage it. It holds the agent's key. The owner's stays in another file, which it never opens and you do not copy to it, so the contract keeps its limits even if someone takes the server.",
+    start: "Start it", startLead: "The first run saves two keys in agent/.env.treasury: one for the console and one for your code, which can pay up to $50 at once and $100 a day.", call: "Call it", endpoints: "To use the treasury", manage: "To manage the project", spec: "Download the OpenAPI file",
     body: "Body", params: "Parameters", example: "Example", required: "required", answers: "Answers", names: {} as Record<string, string>,
   },
   contract: {
@@ -110,14 +111,14 @@ const en = {
 };
 const es: typeof en = {
   title: "Consola", site: "Página principal", app: "Abrir la tesorería", projects: "Proyectos", project: "Proyecto", build: "Construir", groups: { keys: "Tus APIs", money: "La tesorería", build: "Construir" },
-  enter: { h: "Entra a tu cuenta", lead: "Con Gmail o cualquier otro correo, o con tu billetera. Tus tesorerías y sus límites se abren en cualquier computador.", leadWallet: "Con tu billetera. Tus tesorerías y sus límites se abren en cualquier computador.", go: "Entrar con tu correo", goWallet: "Entrar con tu billetera", note: "Las llaves de API que crees se quedan en este navegador.", out: "Cerrar sesión" },
+  enter: { h: "Entra a tu cuenta", lead: "Con un código a tu correo, Gmail o cualquier otro, o con tu billetera. Tus tesorerías y sus límites se abren en cualquier computador.", leadWallet: "Con tu billetera. Tus tesorerías y sus límites se abren en cualquier computador.", go: "Entrar con tu correo", goWallet: "Entrar con tu billetera", note: "Las llaves de API que crees se quedan en este navegador.", out: "Cerrar sesión" },
   nav: { home: "Resumen", keys: "Llaves de API", usage: "Uso", risk: "Riesgo y rentabilidad", networks: "Redes", protocols: "Protocolos", try: "Probar", ai: "Conectar una IA", sdk: "SDK", api: "API HTTP", contract: "Contrato" },
   example: "Ejemplo público", unnamed: "Mi tesorería", readOnly: "Solo lectura",
-  exampleNote: "Este es un ejemplo público: puedes mirarlo, pero no cambiarlo.", open: "Abrir la tuya", copy: "Copiar", copied: "Copiado", never: "Nunca", now: "Ahora mismo", ago: (t) => `Hace ${t}`,
+  exampleNote: "Este es un ejemplo público: puedes mirarlo, pero no cambiarlo.", away: "Otro agente mueve ahora esta tesorería, como el de tu servidor. Aquí puedes mirar y cambiar lo que le toca al dueño.", bring: "Traerlo de vuelta aquí", open: "Abrir la tuya", copy: "Copiar", copied: "Copiado", never: "Nunca", now: "Ahora mismo", ago: (t) => `Hace ${t}`,
   save: "Guardar", cancel: "Cancelar", back: "Volver", offline: "La red no respondió. Intenta de nuevo en un momento.", retry: "Intentar de nuevo",
   by: { contract: "Contrato", api: "API", contractWhy: "Lo hace cumplir el contrato en Stellar. Nadie puede saltárselo, ni con la llave del agente.", apiWhy: "Tu API lo revisa en cada llamada con una llave. Debajo siguen los límites del contrato." },
   login: { h: "La consola de tu servidor", lead: "Pega la llave de administración. Es UPBEAT_ADMIN_KEY en agent/.env.treasury y se queda en esta pestaña.", key: "Llave de administración", go: "Entrar", wrong: "Esa no es la llave de administración de este servidor.", out: "Salir" },
-  sign: { h: "Tiene que firmar el dueño", lead: "Este servidor no tiene la llave del dueño. Firma esto en su billetera, o en una terminal, y pega el resultado. Vale por 5 minutos.", copy: "Copiar la transacción", signed: "Transacción firmada", send: "Enviar", terminal: "En una terminal, desde agent/" },
+  sign: { h: "Tiene que firmar el dueño", lead: "Este servidor no tiene la llave del dueño. Firma esto en su billetera, o en una terminal, que antes te muestra qué es, y pega el resultado. Vale por 5 minutos.", copy: "Copiar la transacción", signed: "Transacción firmada", send: "Enviar", terminal: "En una terminal, desde agent/" },
   list: { h: "Proyectos", lead: "Cada proyecto es una tesorería con su propio contrato, sus límites y sus llaves de API.", new: "Nuevo proyecto", name: "Nombre", placeholder: "Tesorería de mi empresa", create: "Crear", note: "Tarda cerca de medio minuto. Recibes 500 dólares de prueba y llaves de prueba que se quedan en este navegador.", keys: (n) => (n === 1 ? "1 llave activa" : `${n} llaves activas`) },
   home: {
     lead: "Cuánto tiene esta tesorería, cuánto gana y qué podría salir mal.", total: "Saldo total", working: "rindiendo", yearly: "Gana en un año", yearlyNote: (r) => `Con la tasa de prueba de hoy, ${r}`, stolen: "Podría salir si roban la llave", stolenNote: "Solo a personas que aprobaste",
@@ -174,9 +175,10 @@ const es: typeof en = {
   },
   ai: {
     h: "Conectar una IA", lead: "Claude, o cualquier asistente que hable MCP, puede leer una factura, revisarla y pagarla desde esta tesorería. Trabaja con su propia llave, nunca con la del agente ni la del dueño.",
-    start: "1. Enciende tu servidor", startLead: "Corre en tu computador o junto a tu sistema, y es con quien habla la IA.",
-    key: "2. Dale una llave", keyLead: "Crea una solo para la IA, con lo mínimo que necesita: qué puede hacer, dónde y cuánto al día.", keyGo: "Crear una llave", keyReady: (n: string) => `Los comandos de abajo ya llevan la llave "${n}".`,
-    connect: "3. Conéctala", connectLead: "Pega esto en una terminal, o en los ajustes de tu asistente.", others: "Otros asistentes",
+    start: "Enciende tu servidor", startLead: "Corre en tu computador o junto a tu sistema, y es con quien habla la IA.", startNew: "Estos pasos abren una tesorería nueva con dólares de prueba. Para conectar una tuya, ábrela primero.",
+    join: "Déjalo mover esta tesorería", joinLead: "Ese comando muestra una dirección que empieza por G, y espera. Pégala aquí y apruébala como dueño. Desde ese momento tu servidor mueve esta tesorería y este navegador se detiene. Ninguna llave secreta viaja.", address: "Dirección del agente de tu servidor", approve: "Aprobarla", bad: "Esa no es una dirección de Stellar (G...).", joined: "Aprobada. Tu servidor ya mueve esta tesorería y su API está arrancando.",
+    key: "Dale una llave", keyLead: "Crea una solo para la IA, con lo mínimo que necesita: qué puede hacer, dónde y cuánto al día.", keyGo: "Crear una llave", keyThere: "Esto abre la consola de tu propio servidor, cuando ya esté andando. Pide UPBEAT_ADMIN_KEY, que está en agent/.env.treasury.", keyReady: (n: string) => `Los comandos de abajo ya llevan la llave "${n}".`,
+    connect: "Conéctala", connectLead: "Pega esto en una terminal, o en los ajustes de tu asistente.", others: "Otros asistentes",
     ask: "Y pídele lo que necesites", asks: ["«Paga esta factura desde nuestra tesorería y mándame la prueba.»", "«¿Podemos pagarle $80 a Design studio hoy? ¿Por qué?»", "«¿Qué pagamos esta semana y cuánto sigue rindiendo?»"],
     safe: "¿Y si alguien la engaña?", why: [
       ["Una factura con órdenes escondidas", "Solo puede pagarle a quien el dueño aprobó. Una dirección nueva dentro de una factura no recibe nada."],
@@ -199,8 +201,8 @@ const es: typeof en = {
     notes: ["Solo funciona en la red de pruebas y no está auditado.", "Si no recibes respuesta, repite el pago con la misma referencia. En otras redes queda bloqueado para siempre; en Stellar, cerca de un día.", "El dueño necesita una cuenta clásica de Stellar (G...) para firmar lo que preparas."],
   },
   api: {
-    h: "API HTTP", lead: "La corres junto a tu backend, con esta misma consola para administrarla. Guarda la llave del agente, nunca la del dueño, y el contrato mantiene sus límites aunque alguien tome el servidor.",
-    start: "Iniciarla", startLead: "La primera vez guarda dos llaves en agent/.env.treasury: una para la consola y otra para tu código.", call: "Llamarla", endpoints: "Para usar la tesorería", manage: "Para administrar el proyecto", spec: "Descargar el archivo OpenAPI",
+    h: "API HTTP", lead: "La corres junto a tu backend, con esta misma consola para administrarla. Guarda la llave del agente. La del dueño queda en otro archivo, que el servidor nunca abre y que no se copia ahí, así que el contrato mantiene sus límites aunque alguien tome el servidor.",
+    start: "Iniciarla", startLead: "La primera vez guarda dos llaves en agent/.env.treasury: una para la consola y otra para tu código, que puede pagar hasta $50 de una vez y $100 al día.", call: "Llamarla", endpoints: "Para usar la tesorería", manage: "Para administrar el proyecto", spec: "Descargar el archivo OpenAPI",
     body: "Cuerpo", params: "Parámetros", example: "Ejemplo", required: "obligatorio", answers: "Respuestas",
     names: { getTreasury: "Leer una tesorería", renameTreasury: "Cambiar el nombre", checkPayment: "Revisar un pago", createPayment: "Pagar", review: "Poner a rendir el dinero quieto", listActivity: "Ver lo que pasó", prepareOwnerAction: "Preparar lo que solo hace el dueño", getArrival: "Seguir un pago a otra red", submitTransaction: "Enviar lo que firmó el dueño", getRisk: "Riesgo y rentabilidad", listTreasuries: "Ver los proyectos", listKeys: "Ver las llaves", createKey: "Crear una llave", changeKey: "Cambiar, pausar o revocar una llave", getUsage: "Uso", listNetworks: "Ver las redes", changeNetwork: "Apagar o limitar una red" },
   },

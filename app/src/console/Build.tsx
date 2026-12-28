@@ -6,16 +6,17 @@
 import { useEffect, useRef, useState } from "react";
 import spec from "../../../agent/openapi.json";
 import { REFUSALS } from "../../../agent/src/treasury/core";
-import { networkOf, throwaway } from "../../../agent/src/treasury/crosschain";
+import { STELLAR, networkOf, throwaway, validAddress } from "../../../agent/src/treasury/crosschain";
 import { NETWORK_IDS, type NetworkId } from "../../../agent/src/treasury/sdk";
 import { reasonIn } from "../treasury/copy";
 import { cfg, showcase } from "../treasury/store";
 import { secrets } from "./Keys";
 import { call as request, home, onServer, session, type Key } from "./service";
-import { Code, Field, Head, Part, Spin, paintAll, useRead, type Copy, type Ctx } from "./ui";
+import { Code, Field, Head, Part, Spin, paintAll, useJob, useRead, type Copy, type Ctx } from "./ui";
 
 const SITE = "https://truway-xyz.github.io/upbeat", API = onServer ? location.origin : "http://127.0.0.1:8788";
-const START = `git clone https://github.com/truway-xyz/upbeat.git\ncd upbeat/app && npm install && npm run build   # this console\ncd ../agent && npm install\nnpm run treasury -- create                      # a treasury with test dollars\nnpm run api                                     # http://127.0.0.1:8788`;
+/** With one of yours, the server makes an agent for it and waits for your yes. Without, it opens a new treasury. */
+const start = (mine: string | null) => `git clone https://github.com/truway-xyz/upbeat.git\ncd upbeat/app && npm install && npm run build   # this console\ncd ../agent && npm install\n${mine ? `npm run treasury -- join ${mine} && npm run api` : "npm run treasury -- create                      # a treasury with test dollars\nnpm run api                                     # http://127.0.0.1:8788"}`;
 const INSTALL = `npm install ${SITE}/sdk/upbeat-sdk.tgz`;
 const first = (id: string) => `import { createUpbeat } from "upbeat-sdk";
 
@@ -137,16 +138,26 @@ export function Sdk({ c, id, view }: Ctx) {
 }
 
 /** An AI with a key of its own. If one was made in this tab, the commands already carry it. */
-export function Ai({ c, id }: Ctx) {
+export function Ai({ c, id, demo, away, act }: Ctx) {
+  const [to, setTo] = useState(""), job = useJob();
   const a = c.ai, [keys] = useRead<Key[]>(`${home(id)}/keys`), mine = onServer ? keys?.find((k) => k.state === "on" && secrets.has(k.id)) : undefined;
   const key = mine ? secrets.get(mine.id)! : "YOUR_KEY", url = `${API}/mcp`;
-  // On your own server the first step is already done.
-  const step = (title: string) => (onServer ? title.replace(/^\d/, (n) => `${+n - 1}`) : title);
+  let n = 0; // on your own server, and with an example, there are fewer steps
+  const step = (title: string) => `${++n}. ${title}`;
+  const hand = async () => { if (!validAddress(STELLAR, to)) throw new Error(a.bad); await act({ do: "agent", to }); };
   return (
     <>
       <Head h={a.h} lead={a.lead} />
-      {!onServer && <Part h={a.start} lead={a.startLead}><Code c={c} text={START} /></Part>}
-      <Part h={step(a.key)} lead={mine ? a.keyReady(mine.name) : a.keyLead}>{!mine && <div className="ub-row"><a className="ub-btn small" href={onServer ? "#console/keys" : `${API}/#console/keys`}>{a.keyGo}</a></div>}</Part>
+      {!onServer && <Part h={step(a.start)} lead={demo ? a.startLead : `${a.startLead} ${a.startNew}`}><Code c={c} text={start(demo && id)} /></Part>}
+      {demo && <Part h={step(a.join)} lead={away ? undefined : a.joinLead}>
+        {away ? <p className="ub-said" role="status">{a.joined}</p> : (
+          <form className="ub-stack" onSubmit={(e) => { e.preventDefault(); job.run("join", hand); }}>
+            <Field label={a.address} value={to} onChange={(v) => setTo(v.trim())} placeholder="G…" spellCheck={false} autoComplete="off" />
+            <div className="ub-row"><button className="ub-btn gold" disabled={!to || !!job.busy}><Spin on={!!job.busy} />{a.approve}</button></div>{job.fail("join")}
+          </form>
+        )}
+      </Part>}
+      <Part h={step(a.key)} lead={mine ? a.keyReady(mine.name) : onServer ? a.keyLead : `${a.keyLead} ${a.keyThere}`}>{!mine && <div className="ub-row"><a className="ub-btn small" href={onServer ? "#console/keys" : `${API}/#console/keys`}>{a.keyGo}</a></div>}</Part>
       <Part h={step(a.connect)} lead={a.connectLead}><Code c={c} tabs={[["Claude Code", `claude mcp add --transport http upbeat ${url} \\\n  --header "Authorization: Bearer ${key}"`], [a.others, JSON.stringify({ mcpServers: { upbeat: { type: "http", url, headers: { Authorization: `Bearer ${key}` } } } }, null, 2)]]} /></Part>
       <Part h={a.ask}><ul className="ub-notes">{a.asks.map((x) => <li key={x}>{x}</li>)}</ul></Part>
       <Part h={a.safe}><ul className="ub-uses">{a.why.map(([h, t]) => <li key={h}><b>{h}</b><span>{t}</span></li>)}</ul></Part>
@@ -158,13 +169,13 @@ type Schema = { $ref?: string; type?: string | string[]; enum?: string[]; const?
 const schemas = spec.components.schemas as unknown as Record<string, Schema>;
 const solve = (s?: Schema): Schema => (s?.$ref ? schemas[s.$ref.split("/").pop()!] : s ?? {});
 const typeOf = (s: Schema): string => s.enum ? s.enum.join(" | ") : s.items ? `${typeOf(solve(s.items))}[]` : [s.type ?? "object"].flat().join(" | ");
-export function Api({ c, id }: Ctx) {
+export function Api({ c, id, demo }: Ctx) {
   const a = c.api;
   const all = Object.entries(spec.paths).flatMap(([path, ops]) => Object.entries(ops as Record<string, any>).map(([m, o]) => ({ method: m.toUpperCase(), path, ...o })));
   return (
     <>
       <Head h={a.h} lead={a.lead} />
-      <Part h={a.start} lead={a.startLead}><Code c={c} text={START} /></Part>
+      <Part h={a.start} lead={a.startLead}><Code c={c} text={start(demo && id)} /></Part>
       <Part h={a.call}><Code c={c} text={`source .env.treasury\n${curl("GET", `/v1/treasuries/$TREASURY_ID`)}`} /></Part>
       {[false, true].map((manage) => (
         <Part key={`${manage}`} h={manage ? a.manage : a.endpoints} side={!manage && <a href={`${import.meta.env.BASE_URL}openapi.json`} download>{a.spec}</a>}>

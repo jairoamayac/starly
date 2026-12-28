@@ -12,6 +12,8 @@ export type Ctx = {
   c: Copy; lang: Lang; usd: (n: number, d?: number) => string; id: string; name: string; demo: Demo | null; view: View | null;
   /** This place has the agent's key, so it can pay and review. */
   canMove: boolean;
+  /** It is yours, and another agent moves it: the one of your server, or of another browser. */
+  away: boolean;
   reload: () => Promise<void>; refresh: () => Promise<void>; act: (...a: OwnerAction[]) => Promise<void>; onNew: () => void;
 };
 

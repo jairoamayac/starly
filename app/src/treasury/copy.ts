@@ -1,20 +1,28 @@
 import type { Plan } from "../../../agent/src/treasury/core";
 import type { NetworkId } from "../../../agent/src/treasury/crosschain";
 import { hasEmail } from "./account";
+import { reasonIn } from "./reasons";
+
+export { reasonIn };
 
 export type Lang = "en" | "es";
 const en = {
   home: "Home page", out: "Home", console: "Console", built: "Built on", goMine: "Go to my treasury",
   control: {
-    h: "Control your APIs from one place", lead: "Every app, person or AI gets a key of its own. You decide what it can do, on which networks and how much it can spend, and you switch it off whenever you like.",
+    h: "A key and a budget for every app and AI", lead: "Control your APIs from one place. You decide what each one can do, on which networks and how much it can spend, and you switch it off whenever you like.",
     points: [["Keys with limits", "Permissions, networks, a maximum per payment and per day."], ["Every call, on record", "Who asked, what for, and what the answer was."], ["Risk and yield", "Move a limit and see what you earn and what you expose."], ["Ready to build with", "SDK, HTTP API, and a connection for Claude."]] as [string, string][],
-    email: "Sign in with your email", wallet: "Sign in with your wallet", open: "Open the console", look: "Look around first", note: "Gmail or any other. You get a code, so there is no password.",
+    email: "Sign in with your email", wallet: "Sign in with your wallet", open: "Open the console", look: "Look around first", note: "Gmail or any other: you get a code, so there is no password. Keys made here are to try it. Your own server makes the real ones.",
     keys: "API keys", key: "Key", example: "Example", hint: "Switch one off and see what its next call gets.", yes: "Allowed", no: "Refused: key paused",
     rows: [["Payroll", "Can pay, up to $200 a day", "Pay $120", "stellar"], ["Claude", "Can pay, up to $50 a day", "Pay $40", "base"], ["Accounting", "Can only look", "Read the balance", ""]] as [string, string, string, NetworkId | ""][],
   },
+  versus: {
+    h: "It works while you sleep. You keep control.", lead: "For startups and remote teams that hold dollars and pay suppliers and contractors abroad.",
+    cols: ["A bank account and a person", "An agent with its own account", "Upbeat"],
+    rows: [["Bills get paid while you sleep", ["No", "Yes", "Yes, only to people you approved"]], ["Idle money earns", ["Rarely", "If someone programs it", "Yes, in the places you allow"]], ["If someone steals the agent's key", ["There is no agent", "Everything in that account can go", "A stranger gets $0, and the rest has a daily limit"]]],
+  } as { h: string; lead: string; cols: string[]; rows: [string, string[]][] },
   net: "Test money",
   chapters: [
-    ["Idle cash, now upbeat.", "An agent puts your startup's dollars to work and pays the bills, inside limits a contract enforces."],
+    ["Idle cash, now upbeat.", "An agent earns on your startup's dollars and pays suppliers on Stellar and five other networks. A contract sets the limits: if its key is stolen, a stranger gets $0."],
     ["Still money earns nothing.", "You will not need most of it for months. Today it just sleeps in the account."],
     ["It works where you say.", "The agent compares the places you allow and takes the best rate. What you need soon stays ready in the jar."],
     ["Break a rule and the door stays shut.", "The limits live in the contract, not in a promise. A forbidden order is refused, even when the agent signs it."],
@@ -24,7 +32,7 @@ const en = {
   why: [
     ["stop", "It cannot take your money", "The agent can only pay people you approved. Never itself, never a stranger."],
     ["back", "You can stop it anytime", "Pause it, bring everything back and withdraw, whenever you want."],
-    ["record", "Every move is explained", "Who signed it, why, and a public proof anyone can open."],
+    ["record", "Every move is on record", "Who signed it, who got paid, and a public proof anyone can open."],
   ] as [string, string, string][],
   last: "Try it with test money.", lastLead: "Set the rules, break them, and send some dollars to another network.",
   open: "Open a demo treasury",
@@ -38,7 +46,7 @@ const en = {
     or: "or with your wallet", get: "Get it", looking: "Looking for your wallets", waits: (w: string) => `Waiting for ${w}…`, badWallet: (w: string) => `${w} did not answer yes. Unlock it, set it to the test network and try again.`, notHere: "Do you use another one?",
     approve: "Approve it in your wallet", approveLead: (w: string) => `${w} shows you what you sign. Without your approval, nothing moves.`, openIt: (w: string) => `Open ${w}`, retry: "Try again", stopped: "You stopped it. You can go on whenever you like",
     google: "Continue with Google", badGoogle: "Google did not finish signing you in. Try again.", close: "Cancel", by: hasEmail ? "With an email, Privy keeps your key. With a wallet, you do." : "Your key never leaves your wallet.", finding: "Looking for your treasuries",
-    moved: "This treasury's agent works from another browser.", bring: "Bring it here", bringing: "Bringing it…",
+    moved: "This treasury's agent works from another place: your server, or another browser.", bring: "Bring it here", bringing: "Bringing it…",
     leave: "Sign out", leaveAsk: "Sign out on this computer? Nothing is lost: you open your treasury again with the same account.", yes: "Sign out", no: "Stay",
   },
   today: "Rates right now",
@@ -163,15 +171,20 @@ const en = {
 const es: typeof en = {
   home: "Página principal", out: "Inicio", console: "Consola", built: "Hecho sobre", goMine: "Ir a mi tesorería",
   control: {
-    h: "Controla tus APIs desde un solo lugar", lead: "Cada app, persona o IA recibe su propia llave. Tú decides qué puede hacer, en qué redes y cuánto puede gastar, y la apagas cuando quieras.",
+    h: "Una llave y un presupuesto para cada app e IA", lead: "Controla tus APIs desde un solo lugar. Tú decides qué puede hacer cada una, en qué redes y cuánto puede gastar, y la apagas cuando quieras.",
     points: [["Llaves con límites", "Permisos, redes, y un máximo por pago y por día."], ["Cada llamada, registrada", "Quién la hizo, para qué y qué respuesta recibió."], ["Riesgo y rentabilidad", "Mueve un límite y mira qué ganas y qué expones."], ["Lista para construir", "SDK, API HTTP y conexión para Claude."]],
-    email: "Entrar con tu correo", wallet: "Entrar con tu billetera", open: "Abrir la consola", look: "Mirar primero", note: "Gmail o cualquier otro. Te llega un código, así que no hay contraseña.",
+    email: "Entrar con tu correo", wallet: "Entrar con tu billetera", open: "Abrir la consola", look: "Mirar primero", note: "Gmail o cualquier otro: te llega un código, así que no hay contraseña. Las llaves que hagas aquí son para probar. Las de verdad las hace tu propio servidor.",
     keys: "Llaves de API", key: "Llave", example: "Ejemplo", hint: "Apaga una y mira qué recibe su próxima llamada.", yes: "Permitida", no: "Rechazada: llave en pausa",
     rows: [["Nómina", "Puede pagar, hasta $200 al día", "Pagar $120", "stellar"], ["Claude", "Puede pagar, hasta $50 al día", "Pagar $40", "base"], ["Contabilidad", "Solo puede mirar", "Leer el saldo", ""]],
   },
+  versus: {
+    h: "Trabaja mientras duermes. Tú sigues al mando.", lead: "Para startups y equipos remotos que tienen dólares y les pagan a proveedores y contratistas en otros países.",
+    cols: ["Una cuenta de banco y una persona", "Un agente con su propia cuenta", "Upbeat"],
+    rows: [["Las facturas se pagan mientras duermes", ["No", "Sí", "Sí, solo a quienes aprobaste"]], ["El dinero quieto rinde", ["Casi nunca", "Si alguien lo programa", "Sí, en los lugares que permites"]], ["Si alguien roba la llave del agente", ["No hay agente", "Puede irse todo lo de esa cuenta", "Un desconocido recibe $0, y el resto tiene un límite diario"]]],
+  },
   net: "Dinero de prueba",
   chapters: [
-    ["Tu dinero quieto, ahora con ritmo.", "Un agente pone a rendir tus dólares y paga tus facturas, con límites que un contrato hace cumplir."],
+    ["Tu dinero quieto, ahora con ritmo.", "Un agente pone a rendir los dólares de tu startup y les paga a tus proveedores en Stellar y cinco redes más. Un contrato pone los límites: si le roban la llave, un desconocido recibe $0."],
     ["El dinero quieto no gana nada.", "La mayor parte no la vas a necesitar en meses. Hoy solo duerme en la cuenta."],
     ["Trabaja donde tú digas.", "El agente compara los lugares que permites y toma la mejor tasa. Lo que necesitas pronto queda listo en el frasco."],
     ["Si rompe una regla, la puerta no abre.", "Los límites viven en el contrato, no en una promesa. Una orden prohibida se rechaza, aunque la firme el agente."],
@@ -181,7 +194,7 @@ const es: typeof en = {
   why: [
     ["stop", "No puede llevarse tu dinero", "El agente solo puede pagarles a quienes aprobaste. Nunca a sí mismo ni a un desconocido."],
     ["back", "Lo detienes cuando quieras", "Puedes pausarlo, traer todo de vuelta y retirar en cualquier momento."],
-    ["record", "Cada movimiento tiene su porqué", "Quién lo firmó, el motivo y un comprobante público que cualquiera puede abrir."],
+    ["record", "Cada movimiento queda registrado", "Quién lo firmó, a quién se le pagó y un comprobante público que cualquiera puede abrir."],
   ],
   last: "Pruébalo con dinero de prueba.", lastLead: "Pon las reglas, intenta romperlas y envía unos dólares a otra red.",
   open: "Abrir una tesorería de prueba",
@@ -195,7 +208,7 @@ const es: typeof en = {
     or: "o con tu billetera", get: "Obtenerla", looking: "Buscando tus billeteras", waits: (w: string) => `Esperando a ${w}…`, badWallet: (w: string) => `${w} no dijo que sí. Desbloquéala, ponla en la red de pruebas e intenta de nuevo.`, notHere: "¿Usas otra?",
     approve: "Apruébalo en tu billetera", approveLead: (w: string) => `${w} te muestra lo que firmas. Sin tu aprobación no se mueve nada.`, openIt: (w: string) => `Abrir ${w}`, retry: "Intentar de nuevo", stopped: "Lo detuviste. Puedes seguir cuando quieras",
     google: "Continuar con Google", badGoogle: "Google no terminó de abrir tu sesión. Intenta de nuevo.", close: "Cancelar", by: hasEmail ? "Con un correo, Privy guarda tu llave. Con una billetera, la guardas tú." : "Tu llave nunca sale de tu billetera.", finding: "Buscando tus tesorerías",
-    moved: "El agente de esta tesorería trabaja desde otro navegador.", bring: "Traerlo aquí", bringing: "Trayéndolo…",
+    moved: "El agente de esta tesorería trabaja desde otro lugar: tu servidor u otro navegador.", bring: "Traerlo aquí", bringing: "Trayéndolo…",
     leave: "Cerrar sesión", leaveAsk: "¿Cerrar sesión en este computador? No se pierde nada: vuelves a abrir tu tesorería con la misma cuenta.", yes: "Cerrar sesión", no: "Quedarme",
   },
   today: "Tasas en este momento",
@@ -320,36 +333,6 @@ const es: typeof en = {
 export const COPY = { en, es };
 export type Copy = typeof en;
 
-/** The agent records its reasons in English. These are its own sentences in Spanish. */
-export function reasonIn(lang: Lang, r: string): string {
-  if (lang === "en") return r;
-  const rules: [RegExp, string][] = [
-    [/^Best allowed rate: (.+) at (.+)$/, "La mejor tasa permitida: $1 al $2"],
-    [/^(.+) pays (.+%) and (.+) (\d.+%)$/, "$1 paga $2 y $3, $4"],
-    [/^(.+) is no longer allowed$/, "$1 ya no está permitido"],
-    [/^(.+) is closed or nearly out of cash$/, "$1 está cerrado o casi sin fondos disponibles"],
-    [/^Only the (.+) kept available is left$/, "Solo queda lo que siempre se mantiene listo ($1)"],
-    [/^The limit of (.+) for this period is used up$/, "Ya se usó el límite de $1 de este periodo"],
-    [/^No allowed place pays.*$/, "Ningún lugar permitido paga y deja sacar dinero ahora"],
-    [/^Paused by the owner$/, "En pausa por orden del dueño"],
-    [/^Owner brings it back$/, "El dueño lo trae de vuelta"],
-    [/^What is left of the daily limit is kept for payments$/, "Lo que queda del límite diario se guarda para pagos"],
-    [/^Bill (.+) from (.+) needs it$/, "Lo necesita la factura $1 de $2"],
-    [/^Bill (.+) from (.+)$/, "Factura $1 de $2"],
-    [/^The owner never approved that recipient$/, "El dueño nunca aprobó a ese destinatario"],
-    [/^The owner switched (.+) off$/, "El dueño apagó a $1"],
-    [/^(\S+) is over the limit of (\S+) for one payment$/, "$1 supera el límite de $2 por pago"],
-    [/^(\S+) is over the whole daily limit of (\S+)$/, "$1 supera todo el límite diario de $2"],
-    [/^Delivery costs (\S+) now and the limit is (\S+)$/, "La entrega cuesta $1 ahora y tu límite es $2"],
-    [/^Delivery costs (\S+), more than the payment itself$/, "La entrega cuesta $1, más que el propio pago"],
-    [/^Only (\S+) of the daily limit is left\. It goes out when the limit resets$/, "Solo quedan $1 del límite diario. Sale cuando el límite se renueve"],
-    [/^(\S+) is missing, counting the (\S+) that must stay ready$/, "Faltan $1, contando los $2 que siempre quedan listos"],
-    [/^There is no fresh price for the dollar$/, "No hay un precio reciente del dólar"],
-    [/^The dollar is worth (\S+), below the floor of (\S+)$/, "El dólar vale $1, por debajo de tu mínimo de $2"],
-  ];
-  for (const [re, to] of rules) if (re.test(r)) return r.replace(re, to);
-  return r;
-}
 export function planText(lang: Lang, p: Plan, usd: (n: number) => string): string {
   if (p.do === "wait") return `${reasonIn(lang, p.reason)}.`;
   const verb = lang === "es" ? (p.do === "allocate" ? "Llevar" : "Traer") : p.do === "allocate" ? "Move" : "Bring back";
