@@ -32,7 +32,7 @@ pub trait TokenMessengerMinter {
 #[allow(dead_code)]
 #[contractclient(name = "ExchangeClient")]
 pub trait Exchange {
-    fn swap(env: Env, from: Address, amount: i128);
+    fn swap(env: Env, from: Address, token_in: Address, amount: i128);
 }
 
 /// "cctp-forward" padded to 24 bytes, a version and the length of what follows. For

@@ -11,7 +11,7 @@
  */
 import { Address, Asset, Contract, Keypair, Operation, StrKey, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { Point } from "@noble/ed25519";
-import { toUnits, type Treasury } from "./core.ts";
+import { fromHex as unhex, toHex as hex, toUnits, type Treasury } from "./core.ts";
 
 const CIRCLE = "https://iris-api-sandbox.circle.com/v2";
 const STELLAR_DOMAIN = 27;
@@ -20,7 +20,7 @@ const USDC = new Asset("USDC", "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH
 export const CIRCLE_USDC = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
 
 export type NetworkId = "base" | "solana" | "arc" | "arbitrum" | "avalanche";
-type Network = { id: NetworkId; name: string; domain: number; kind: "evm" | "solana"; tx: (hash: string) => string };
+export type Network = { id: NetworkId; name: string; domain: number; kind: "evm" | "solana"; tx: (hash: string) => string };
 /** BNB Chain is not here on purpose: Circle's CCTP does not carry USDC to it. */
 export const NETWORKS: Network[] = [
   { id: "base", name: "Base", domain: 6, kind: "evm", tx: (h) => `https://sepolia.basescan.org/tx/${h}` },
@@ -30,6 +30,7 @@ export const NETWORKS: Network[] = [
   { id: "avalanche", name: "Avalanche", domain: 1, kind: "evm", tx: (h) => `https://testnet.snowtrace.io/tx/${h}` },
 ];
 export const networkOf = (id: string) => NETWORKS.find((n) => n.id === id)!;
+export const networkByDomain = (domain: number) => NETWORKS.find((n) => n.domain === domain);
 
 // ------------------------------------------------------------------ addresses
 
@@ -53,8 +54,6 @@ export function base58(b: Uint8Array): string {
   for (const x of b) { if (x) break; s = "1" + s; }
   return s;
 }
-const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
-const unhex = (h: string) => Uint8Array.from(h.match(/../g) ?? [], (b) => parseInt(b, 16));
 const join = (...parts: Uint8Array[]) => Uint8Array.from(parts.flatMap((p) => [...p]));
 const onCurve = (b: Uint8Array) => { try { Point.fromBytes(b); return true; } catch { return false; } };
 
@@ -80,9 +79,17 @@ async function solanaAccount(owner: Uint8Array): Promise<Uint8Array> {
   }
   throw new Error("Could not work out the Solana account");
 }
+/** An address as the contract keeps it: 32 bytes, with zeros first on EVM networks. */
+export const walletBytes = (net: Network, a: string) => (net.kind === "evm" ? unhex(a.slice(2).toLowerCase().padStart(64, "0")) : unbase58(a)!);
+/** The other way around, to show it. */
+export const addressOf = (p: { domain: number; wallet: string }) =>
+  networkByDomain(p.domain)?.kind === "solana" ? base58(unhex(p.wallet)) : `0x${p.wallet.slice(24)}`;
+export const payeeKey = (p: { domain: number; wallet: string }) => `${p.domain}:${p.wallet}`;
+export const accountBytes = async (net: Network, a: string) => (net.kind === "evm" ? walletBytes(net, a) : solanaAccount(walletBytes(net, a)));
+
 const HOOK = unhex("636374702d666f7277617264000000000000000000000000"); // "cctp-forward"
 async function destination(net: Network, to: string): Promise<{ recipient: Uint8Array; hook: Uint8Array }> {
-  if (net.kind === "evm") return { recipient: unhex(to.slice(2).toLowerCase().padStart(64, "0")), hook: join(HOOK, new Uint8Array(8)) };
+  if (net.kind === "evm") return { recipient: walletBytes(net, to), hook: join(HOOK, new Uint8Array(8)) };
   const owner = unbase58(to)!;
   // Asks Circle to open the token account if the wallet has none yet.
   return { recipient: await solanaAccount(owner), hook: join(HOOK, Uint8Array.of(0, 0, 0, 0, 0, 0, 0, 33, 1), owner) };
@@ -110,13 +117,25 @@ export function createCrosschain(t: Treasury) {
 
   const balance = (who: string) => t.read(CIRCLE_USDC, "balance", addr(who)).then((v) => Number(v) / 1e7, () => 0);
 
+  /** Buys Circle's test dollars with the faucet's test XLM. */
+  const buy = (kp: Keypair, amount: number) =>
+    t.send(kp, Operation.changeTrust({ asset: USDC }), Operation.pathPaymentStrictReceive({
+      sendAsset: Asset.native(), sendMax: String(Math.ceil(amount * 2 + 5)), destination: kp.publicKey(), destAsset: USDC, destAmount: amount.toFixed(7),
+    }));
+
+  /** Testnet only: make sure the exchange has the dollars that a payment needs. */
+  async function stock(kp: Keypair, amount: number): Promise<void> {
+    const short = Math.round((amount - (await balance(t.cfg.cctp.exchange))) * 1e7) / 1e7;
+    if (short <= 0) return;
+    await buy(kp, short);
+    await t.send(kp, new Contract(CIRCLE_USDC).call("transfer", addr(kp.publicKey()), addr(t.cfg.cctp.exchange), i128(toUnits(short))));
+  }
+
   /** Testnet only: swap Blend's test dollars for Circle's, one to one. Safe to repeat. */
   async function prepare(from: Keypair, amount: number): Promise<void> {
     const short = Math.round((amount - (await balance(from.publicKey()))) * 1e7) / 1e7;
     if (short <= 0) return;
-    await t.send(from, Operation.changeTrust({ asset: USDC }), Operation.pathPaymentStrictReceive({
-      sendAsset: Asset.native(), sendMax: String(Math.ceil(short * 2 + 5)), destination: from.publicKey(), destAsset: USDC, destAmount: short.toFixed(7),
-    }));
+    await buy(from, short);
     await t.give(from, t.cfg.testDollars, short);
   }
 
@@ -146,5 +165,6 @@ export function createCrosschain(t: Treasury) {
     return { state: m.status === "complete" ? "confirmed" : "sent" };
   }
 
-  return { fee, balance, prepare, burn, arrival };
+  return { fee, balance, buy, stock, prepare, burn, arrival };
 }
+export type Crosschain = ReturnType<typeof createCrosschain>;

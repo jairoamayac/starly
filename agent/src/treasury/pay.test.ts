@@ -1,0 +1,65 @@
+/** The agent's rules, one by one, without a network. The contract has its own tests. */
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { StrKey } from "@stellar/stellar-sdk";
+import { decide, toHex, type Holding, type TreasuryState } from "./core.ts";
+import { NETWORKS, addressOf, networkOf, throwaway, validAddress, walletBytes } from "./crosschain.ts";
+import { decidePay, held, type Bill } from "./pay.ts";
+
+const base = networkOf("base");
+const wallet = toHex(walletBytes(base, "0x00000000000000000000000000000000000000Aa"));
+const bill: Bill = { domain: 6, wallet, amount: 80, reference: "INV-1" };
+const place = (id: string, value: number, aprPct: number, more: Partial<Holding> = {}): Holding =>
+  ({ id, name: id, kind: "Blend", address: id, allowed: true, value, rate: { aprPct, utilizationPct: 50, available: 1e6, open: true }, ...more });
+const state = (more: Partial<TreasuryState> = {}): TreasuryState => ({
+  id: "T", owner: "O", agent: "A", cap: 250, used: 0, left: 250, periodSeconds: 86400, periodEndsAt: 0, minIdle: 50, maxPayment: 100, maxFee: 0.5, minPrice: 0.98,
+  price: { usd: 0.9996, at: Date.now() }, payees: [{ domain: 6, wallet, name: "Studio", allowed: true }], paused: false,
+  idle: 500, principal: 500, total: 500, earned: 0, venues: [place("a", 0, 5)], ...more,
+});
+const code = (s: TreasuryState, b = bill, fee = 0.06) => decidePay(s, b, fee).code;
+
+test("pays an approved payee and offers no more than the quoted fee", () => {
+  const p = decidePay(state(), bill, 0.06);
+  assert.deepEqual([p.do, p.do === "pay" && p.amount, p.do === "pay" && p.fee], ["pay", 80, 0.06]);
+});
+test("waits, and says why, for every rule it would break", () => {
+  assert.equal(code(state({ paused: true })), "paused");
+  assert.equal(code(state({ payees: [] })), "not_approved");
+  assert.equal(code(state(), { ...bill, domain: 3 }), "not_approved");
+  assert.equal(code(state({ payees: [{ domain: 6, wallet, name: "Studio", allowed: false }] })), "switched_off");
+  assert.equal(code(state(), { ...bill, amount: 100.01 }), "over_payment");
+  assert.equal(code(state({ cap: 60, left: 60 })), "over_cap");
+  assert.equal(code(state({ left: 79.99 })), "cap_used");
+  assert.equal(code(state(), bill, 0.51), "fee");
+  assert.equal(code(state(), { ...bill, amount: 0.05 }, 0.06), "small");
+  assert.equal(code(state({ price: null })), "no_price");
+  assert.equal(code(state({ price: { usd: 1, at: Date.now() - 3_700_000 } })), "no_price");
+  assert.equal(code(state({ price: { usd: 0.97, at: Date.now() } })), "low_price");
+  assert.equal(code(state({ price: null, minPrice: 0 })), "pay");
+  assert.equal(code(state({ idle: 100, venues: [place("a", 29.99, 5)] })), "short");
+});
+test("brings back only what is missing, from where it earns least", () => {
+  const s = state({ idle: 100, venues: [place("best", 200, 6), place("worst", 200, 2)] });
+  assert.deepEqual([decidePay(s, bill, 0.06)].map((p) => p.do === "recall" && [p.venue, p.amount]), [["worst", 30]]);
+  const off = state({ idle: 100, venues: [place("best", 200, 6, { allowed: false }), place("worst", 200, 2)] });
+  assert.equal((decidePay(off, bill, 0.06) as any).venue, "best");
+  // One place is not enough: it takes all of it, then goes to the next one.
+  const two = state({ idle: 100, venues: [place("best", 200, 6), place("worst", 10, 2)] });
+  assert.deepEqual([(decidePay(two, bill, 0.06) as any).venue, (decidePay(two, bill, 0.06) as any).amount], ["worst", 10]);
+});
+test("money promised to a payment is not put to work", () => {
+  const s = state({ idle: 200 });
+  assert.equal(held(s, [bill, { ...bill, amount: 1000 }, { ...bill, domain: 3 }]), 80);
+  assert.equal((decide(s) as any).amount, 150);
+  assert.equal((decide(s, 80) as any).amount, 70);
+  assert.equal(decide(state({ left: 60 }), 80).code, "held");
+  assert.equal(decide(state({ price: null })).code, "no_price");
+});
+test("addresses survive the trip to the contract and back", () => {
+  for (const n of NETWORKS) {
+    const a = throwaway(n);
+    assert.ok(validAddress(n, a));
+    assert.equal(addressOf({ domain: n.domain, wallet: toHex(walletBytes(n, a)) }), a);
+  }
+  assert.ok(!validAddress(networkOf("solana"), StrKey.encodeContract(new Uint8Array(32).fill(1) as any)));
+});

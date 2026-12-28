@@ -14,7 +14,10 @@
     "treasury": "tsx src/treasury/cli.ts",
     "treasury:e2e": "tsx src/treasury/cli.ts e2e",
     "typecheck": "tsc --noEmit",
-    "crosschain:e2e": "tsx src/treasury/crosschain-e2e.ts"
+    "crosschain:e2e": "tsx src/treasury/crosschain-e2e.ts",
+    "pay:e2e": "tsx src/treasury/pay-e2e.ts",
+    "orbit:e2e": "tsx src/treasury/orbit-e2e.ts",
+    "test": "node --import tsx --test src/treasury/*.test.ts"
   },
   "license": "Apache-2.0",
   "dependencies": {
@@ -24,6 +27,7 @@
   "devDependencies": {
     "@types/node": "^26.6.12",
     "tsx": "^4.23.16",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "viem": "2.58.14"
   }
 }

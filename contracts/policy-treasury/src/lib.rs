@@ -58,6 +58,8 @@ enum Key {
     Payees,
     /// A payment already made: network, wallet and reference.
     Paid(u32, BytesN<32>, String),
+    /// The ready money that came in through a function of this contract.
+    Booked,
     /// Deposits minus owner withdrawals and payments. Total value above it is what was earned.
     Principal,
 }
@@ -140,6 +142,8 @@ pub struct State {
     pub paused: bool,
     pub venues: Map<Symbol, Venue>,
     pub payees: Vec<Payee>,
+    pub cctp: Cctp,
+    pub oracle: Address,
     pub idle: i128,
     pub principal: i128,
 }
@@ -207,6 +211,12 @@ pub struct Recalled {
     pub by: Address,
     pub amount: i128,
     pub reason: String,
+}
+
+/// Dollars that arrived on their own are now part of the books.
+#[contractevent]
+pub struct Collected {
+    pub amount: i128,
 }
 
 /// The agent paid someone on another network. Circle delivers `amount` minus its fee.
@@ -297,6 +307,7 @@ impl PolicyTreasury {
         s.set(&Key::Oracle, &oracle);
         s.set(&Key::Payees, &Vec::<Payee>::new(&env));
         s.set(&Key::Principal, &0i128);
+        s.set(&Key::Booked, &0i128);
         keep_alive(&env);
     }
 
@@ -309,6 +320,7 @@ impl PolicyTreasury {
         let me = env.current_contract_address();
         asset(&env).transfer(&from, &me, &amount);
         add_principal(&env, amount);
+        book(&env, amount);
         keep_alive(&env);
         Deposited { from, amount }.publish(&env);
     }
@@ -322,8 +334,30 @@ impl PolicyTreasury {
         }
         asset(&env).transfer(&env.current_contract_address(), &to, &amount);
         add_principal(&env, -amount);
+        book(&env, -amount);
         keep_alive(&env);
         Withdrawn { to, amount }.publish(&env);
+    }
+
+    /// Book dollars that arrived on their own, such as a transfer from another network
+    /// that Circle delivered here. Without this they would look like interest. Anyone may
+    /// call it: the money is already in the treasury and can only be counted.
+    pub fn collect(env: Env) -> i128 {
+        let c: Cctp = get(&env, &Key::Cctp);
+        if let Some(exchange) = &c.exchange {
+            let me = env.current_contract_address();
+            let arrived = token::TokenClient::new(&env, &c.usdc).balance(&me);
+            if arrived > 0 {
+                swap(&env, exchange, &c.usdc, arrived);
+            }
+        }
+        let amount = idle(&env) - get::<i128>(&env, &Key::Booked);
+        positive(&env, amount);
+        add_principal(&env, amount);
+        book(&env, amount);
+        keep_alive(&env);
+        Collected { amount }.publish(&env);
+        amount
     }
 
     // -------------------------------------------------------------------- agent
@@ -349,6 +383,7 @@ impl PolicyTreasury {
         if before - idle(&env) != amount {
             panic_with_error!(&env, Error::VenueMismatch);
         }
+        book(&env, -amount);
         keep_alive(&env);
         Allocated { venue, amount, used, cap: policy.cap, reason }.publish(&env);
     }
@@ -398,6 +433,7 @@ impl PolicyTreasury {
         env.storage().persistent().set(&key, &true);
         env.storage().persistent().extend_ttl(&key, 30 * DAY, 90 * DAY);
         add_principal(&env, -amount);
+        book(&env, -amount);
 
         burn(&env, &payee, amount, max_fee);
         if before - idle(&env) != amount {
@@ -540,6 +576,8 @@ impl PolicyTreasury {
             paused: get(&env, &Key::Paused),
             venues: venues(&env),
             payees: payees(&env),
+            cctp: get(&env, &Key::Cctp),
+            oracle: get(&env, &Key::Oracle),
             idle: idle(&env),
             principal: get(&env, &Key::Principal),
         }
@@ -591,6 +629,11 @@ fn asset(env: &Env) -> token::TokenClient<'_> {
 
 fn idle(env: &Env) -> i128 {
     asset(env).balance(&env.current_contract_address())
+}
+
+fn book(env: &Env, delta: i128) {
+    let b: i128 = get(env, &Key::Booked);
+    env.storage().instance().set(&Key::Booked, &(b + delta));
 }
 
 fn add_principal(env: &Env, delta: i128) {
@@ -703,6 +746,12 @@ fn allow_transfer(env: &Env, usd: &Address, to: &Address, amount: i128) {
     ]);
 }
 
+/// Testnet only: the exchange takes this one transfer and gives back the same amount.
+fn swap(env: &Env, exchange: &Address, token_in: &Address, amount: i128) {
+    allow_transfer(env, token_in, exchange, amount);
+    ExchangeClient::new(env, exchange).swap(&env.current_contract_address(), token_in, &amount);
+}
+
 /// Burn on Stellar so that Circle mints for the payee. Nothing may stay half way.
 fn burn(env: &Env, payee: &Payee, amount: i128, max_fee: i128) {
     let me = env.current_contract_address();
@@ -711,9 +760,7 @@ fn burn(env: &Env, payee: &Payee, amount: i128, max_fee: i128) {
     let start = usdc.balance(&me);
     let mut left = start - amount;
     if let Some(exchange) = &c.exchange {
-        // It takes this one transfer and gives the same amount of Circle's dollar.
-        allow_transfer(env, &get(env, &Key::Asset), exchange, amount);
-        ExchangeClient::new(env, exchange).swap(&me, &amount);
+        swap(env, exchange, &get(env, &Key::Asset), amount);
         if usdc.balance(&me) - start != amount {
             panic_with_error!(env, Error::BurnMismatch);
         }
@@ -785,6 +832,7 @@ fn bring_back(env: &Env, by: Address, id: Symbol, amount: i128, reason: String) 
     if got <= 0 {
         panic_with_error!(env, Error::VenueMismatch);
     }
+    book(env, got);
     keep_alive(env);
     Recalled { venue: id, by, amount: got, reason }.publish(env);
     got

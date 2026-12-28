@@ -673,14 +673,13 @@ fn a_wallet_with_the_wrong_shape_is_not_approved() {
 fn on_testnet_the_dollar_is_exchanged_inside_the_same_payment() {
     let s = setup();
     let circle = s.env.register_stellar_asset_contract_v2(Address::generate(&s.env)).address();
-    let dispenser = Address::generate(&s.env);
     let desk = s.env.register(
         test_exchange::TestExchange,
-        (s.asset.clone(), circle.clone(), dispenser.clone()),
+        (s.asset.clone(), circle.clone()),
     );
     StellarAssetClient::new(&s.env, &circle).mint(&desk, &(100 * U));
     let rail =
-        Cctp { messenger: s.cctp.address.clone(), usdc: circle.clone(), exchange: Some(desk) };
+        Cctp { messenger: s.cctp.address.clone(), usdc: circle.clone(), exchange: Some(desk.clone()) };
     let id = s.env.register(
         PolicyTreasury,
         (s.owner.clone(), s.agent.clone(), s.asset.clone(), policy(), Map::<Symbol, Venue>::new(&s.env), rail, s.oracle.address.clone()),
@@ -699,11 +698,19 @@ fn on_testnet_the_dollar_is_exchanged_inside_the_same_payment() {
     t.pay(&BASE, &w, &(80 * U), &U, &x, &why(&s.env));
     let usd = |a: &Address, who: &Address| token::TokenClient::new(&s.env, a).balance(who);
     assert_eq!((usd(&s.asset, &id), usd(&circle, &id)), (420 * U, 0));
-    assert_eq!((usd(&circle, &s.cctp.address), usd(&s.asset, &dispenser)), (80 * U, 80 * U));
+    assert_eq!((usd(&circle, &s.cctp.address), usd(&s.asset, &desk)), (80 * U, 80 * U));
     // Only 20 are left at the desk: the whole payment is undone.
     s.env.mock_all_auths();
     assert!(t.try_pay(&BASE, &w, &(30 * U), &U, &y, &why(&s.env)).is_err());
     assert_eq!((usd(&s.asset, &id), t.state().window.used), (420 * U, 80 * U));
+
+    // And back: Circle delivers its dollar to the treasury, which books it as its own.
+    StellarAssetClient::new(&s.env, &circle).mint(&id, &(40 * U));
+    s.env.set_auths(&[]);
+    assert_eq!(t.collect(), 40 * U);
+    let st = t.state();
+    assert_eq!((st.idle, st.principal, usd(&circle, &id)), (460 * U, 460 * U, 0));
+    assert!(t.try_collect().is_err());
 }
 
 #[test]
@@ -736,4 +743,22 @@ fn an_old_or_missing_price_stops_the_agent() {
     s.oracle.set(&price(100_000, 1_000_000 - 3_600));
     pay_as(&s, 7, U * 2, "INV-1");
     refused!(s.t.try_set_policy(&Policy { min_price: 98 * U, ..policy() }), Error::BadPolicy);
+}
+
+#[test]
+fn dollars_that_arrive_on_their_own_are_booked_once_and_are_not_interest() {
+    let s = setup();
+    refused!(s.t.try_collect(), Error::BadAmount);
+    s.t.allocate(&blend(&s.env), &(300 * U), &why(&s.env));
+    StellarAssetClient::new(&s.env, &s.asset).mint(&s.t.address, &(25 * U));
+    pay_as(&s, 7, 50 * U, "INV-1");
+    s.t.recall(&blend(&s.env), &(100 * U), &why(&s.env));
+    s.t.withdraw(&s.owner, &(10 * U));
+    // Whatever moved in between, only what nobody booked counts. No signature needed.
+    s.env.set_auths(&[]);
+    assert_eq!(s.t.collect(), 25 * U);
+    refused!(s.t.try_collect(), Error::BadAmount);
+    let st = s.t.state();
+    assert_eq!(st.principal, (1_000 + 25 - 50 - 10) * U);
+    assert_eq!(st.idle + s.t.venue_value(&blend(&s.env)), st.principal);
 }

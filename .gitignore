@@ -9,3 +9,4 @@ dist/
 *.log
 .api-keys.json
 agent/deployments.local.json
+agent/.bills.json

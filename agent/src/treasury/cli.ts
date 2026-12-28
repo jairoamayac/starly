@@ -6,17 +6,29 @@
  *   npm run treasury -- history [ID]   every move with its reason
  *   npm run treasury -- agent [ID]     run the agent; one review a minute until you stop it
  *   npm run treasury -- refill [N]     top up the demo dispenser from Blend's faucet (1,000 each)
+ *   npm run treasury -- approve NETWORK ADDRESS "NAME"    the owner lets the agent pay someone
+ *   npm run treasury -- bill "NAME" AMOUNT REFERENCE      hand the agent a bill; "agent" pays it
+ *   npm run treasury -- upload         publish the built contracts and point treasury.json at them
  *   npm run treasury:e2e               full cycle against the real Blend and DeFindex contracts
+ *   npm run pay:e2e                    the agent pays on other networks, and is refused (pay-e2e.ts)
  */
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
-import { Horizon, Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
-import { createTreasury, decide } from "./core.ts";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { Horizon, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
+import { createTreasury, decide, toHex } from "./core.ts";
+import { NETWORKS, addressOf, createCrosschain, networkByDomain, payeeKey, validAddress } from "./crosschain.ts";
+import { createPayer, held, type Bill } from "./pay.ts";
 
 const ENV = ".env.treasury";
 if (existsSync(ENV)) process.loadEnvFile(ENV);
 const cfg = JSON.parse(readFileSync("treasury.json", "utf8"));
 const t = createTreasury(cfg);
-const [cmd = "status", arg] = process.argv.slice(2);
+const x = createCrosschain(t);
+const payer = createPayer(t, x);
+/** The agent's inbox: bills it has not paid yet. */
+const BILLS = ".bills.json";
+const bills = (): Bill[] => (existsSync(BILLS) ? JSON.parse(readFileSync(BILLS, "utf8")) : []);
+const keepBills = (b: Bill[]) => writeFileSync(BILLS, JSON.stringify(b, null, 2));
+const [cmd = "status", arg, ...rest] = process.argv.slice(2);
 const usd = (n: number) => n.toFixed(4).padStart(12);
 
 const key = (name: string) => {
@@ -53,6 +65,29 @@ async function refill(times: number) {
   console.log(`added ${ok * 1000}; the dispenser holds ${await t.dollarsOf(cfg.testDollars)}`);
 }
 
+/** Publishes what `stellar contract build` left in contracts/target, with a throwaway account. */
+async function upload() {
+  const wasm = (name: string) => readFileSync(`../contracts/target/wasm32v1-none/release/${name}.wasm`);
+  const put = async (name: string) => {
+    const code = wasm(name);
+    const hash = toHex(new Uint8Array(await crypto.subtle.digest("SHA-256", code)));
+    const r = await t.send(kp, Operation.uploadContractWasm({ wasm: code }));
+    console.log(`${name} ${hash}  ${t.link(r.hash)}`);
+    return hash;
+  };
+  const kp = Keypair.random();
+  await t.fund(kp.publicKey());
+  cfg.wasmHash = await put("policy_treasury");
+  if (!cfg.cctp.exchange) {
+    const d = await t.deployContract(kp, await put("test_exchange"), [cfg.asset.contract, cfg.cctp.usdc]);
+    cfg.cctp.exchange = d.id;
+    console.log(`exchange ${d.id}  ${t.link(d.hash)}`);
+  }
+  await x.stock(kp, 1000);
+  console.log(`the exchange holds ${await x.balance(cfg.cctp.exchange)} of Circle's test dollars`);
+  writeFileSync("treasury.json", `${JSON.stringify(cfg, null, 2)}\n`);
+}
+
 async function e2e() {
   let failed = 0;
   const check = (name: string, ok: boolean, extra = "") => {
@@ -84,7 +119,7 @@ async function e2e() {
   }
 
   // Both kinds of place, there and back, in a fresh allowance.
-  await t.setPolicy(c.owner, c.id, { cap: 10_000, periodSeconds: 86_400, minIdle: 0 });
+  await t.setPolicy(c.owner, c.id, { ...cfg.policy, cap: 10_000, minIdle: 0 });
   const go = { do: "allocate", code: "test", reason: "End to end check", name: "DeFindex", venue: "defindex", amount: 20 } as const;
   const put = await t.agentMove(c.agent, c.id, go);
   const s2 = await t.state(c.id);
@@ -117,23 +152,44 @@ if (cmd === "create") {
   console.log(`treasury ${c.id} with ${c.amount} test dollars. Keys saved in agent/${ENV} (git-ignored).`);
 } else if (cmd === "refill") {
   await refill(Number(arg ?? 5));
+} else if (cmd === "upload") {
+  await upload();
 } else if (cmd === "e2e") {
   await e2e();
 } else {
-  const id = arg ?? process.env.TREASURY_ID ?? cfg.showcase?.id;
+  const id = (["approve", "bill"].includes(cmd) ? undefined : arg) ?? process.env.TREASURY_ID ?? cfg.showcase?.id;
   if (!id) throw new Error('no treasury yet: run "npm run treasury -- create"');
   if (cmd === "status") {
     const s = await t.state(id);
     console.log(`${id}${s.paused ? "  PAUSED" : ""}\n  total  ${usd(s.total)}   earned ${s.earned.toFixed(7)}\n  ready  ${usd(s.idle)}   limit ${s.used} of ${s.cap} used`);
     for (const v of s.venues) console.log(`  ${v.name.padEnd(11)}${usd(v.value)}   ${v.rate ? `${v.rate.aprPct.toFixed(2)}%`.padStart(7) : "no rate"}  ${v.allowed ? "allowed" : "not allowed"}`);
-    console.log("  next: ", decide(s));
+    console.log(`  dollar ${s.price ? `$${s.price.usd.toFixed(4)} (floor $${s.minPrice})` : "no price"}   up to ${s.maxPayment} per payment, delivery up to ${s.maxFee}`);
+    for (const p of s.payees) console.log(`  pays ${p.name}: ${networkByDomain(p.domain)?.name ?? p.domain} ${addressOf(p)}${p.allowed ? "" : "  OFF"}`);
+    for (const b of bills()) console.log(`  bill ${b.reference}: ${b.amount}`);
+    console.log("  next: ", decide(s, held(s, bills())));
   } else if (cmd === "history") {
     for (const m of await t.history(id)) console.log(m.at, m.kind.padEnd(11), (m.venue ?? "").padEnd(10), usd(m.amount ?? 0), m.reason ?? "", t.link(m.tx));
+  } else if (cmd === "approve") {
+    const [address = "", name = ""] = rest;
+    const net = NETWORKS.find((n) => n.id === arg);
+    if (!net || !validAddress(net, address) || !name) throw new Error(`usage: approve ${NETWORKS.map((n) => n.id).join("|")} ADDRESS "NAME"`);
+    console.log(t.link((await payer.approve(key("TREASURY_OWNER_SECRET"), id, net, address, name)).hash));
+  } else if (cmd === "bill") {
+    const [amount, reference] = [Number(rest[0]), rest[1]];
+    const p = (await t.state(id)).payees.find((q) => q.name === arg);
+    if (!p || !(amount > 0) || !reference) throw new Error('usage: bill "NAME OF AN APPROVED PAYEE" AMOUNT REFERENCE');
+    keepBills([...bills(), { domain: p.domain, wallet: p.wallet, amount: Math.floor(amount * 100) / 100, reference }]);
+    console.log(`saved; "npm run treasury -- agent" pays it`);
   } else if (cmd === "agent") {
     const agent = key("TREASURY_AGENT_SECRET");
     for (;;) {
       try {
-        const { plan, hash } = await t.step(agent, id);
+        // Bills go first, and what they need is not put to work.
+        for (const b of bills()) {
+          const r = await payer.settle(agent, id, b, (p, h) => console.log(new Date().toISOString(), p.do, "amount" in p ? `${p.amount} ${p.name}` : "", p.reason, h ? t.link(h) : ""));
+          if (r.done) keepBills(bills().filter((q) => q.reference !== b.reference || payeeKey(q) !== payeeKey(b)));
+        }
+        const { plan, hash } = await t.step(agent, id, held(await t.state(id), bills()));
         console.log(new Date().toISOString(), plan.do, "venue" in plan ? `${plan.amount} ${plan.name}` : "", plan.reason, hash ? t.link(hash) : "");
       } catch (e) {
         console.error(new Date().toISOString(), (e as Error).message);

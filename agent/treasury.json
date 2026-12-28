@@ -3,7 +3,7 @@
   "passphrase": "Test SDF Network ; September 2015",
   "explorer": "https://stellar.expert/explorer/testnet",
   "friendbot": "https://friendbot.stellar.org",
-  "wasmHash": "fe59c686ffa7e3195d63622f98a36619d7e2e6c765f9a5ebb98b94fa3d655ba9",
+  "wasmHash": "40613d0bf2a7f065fb30185e5c036e2fc9a7391c5845175884949d7e283aba55",
   "asset": {
     "code": "USDC",
     "issuer": "GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56",
@@ -12,6 +12,12 @@
   "xlm": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
   "swapRouter": "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
   "testDollars": "CAIT7XCEXEHAL2MB5SRRQCMURS57APKEFKUPLKXEYGOUUEAFTJ7KEYHN",
+  "cctp": {
+    "messenger": "CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP",
+    "usdc": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "exchange": "CAD5VD5ICJTGDJRW632QPGS7B47LBE4L5VZQIFNQ6W43YPBLYJV7NVBP"
+  },
+  "oracle": "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
   "venues": [
     {
       "id": "blend_v21",
@@ -38,7 +44,10 @@
   "policy": {
     "cap": 250,
     "periodSeconds": 86400,
-    "minIdle": 50
+    "minIdle": 50,
+    "maxPayment": 100,
+    "maxFee": 0.5,
+    "minPrice": 0.98
   },
   "showcase": {
     "id": "CCBST43N6CIJDWRRHHVFDK3JBNSKTFNP7BWJBZ3KGQNW22NHSBGRLJR3",
