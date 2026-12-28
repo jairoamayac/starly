@@ -24,6 +24,10 @@ impl MockBlend {
     pub fn set_rate(env: Env, rate: i128) {
         env.storage().instance().set(&1u32, &rate);
     }
+    /// From now on it moves this much less than it was told to.
+    pub fn cheat(env: Env, by: i128) {
+        env.storage().instance().set(&2u32, &by);
+    }
     pub fn submit(
         env: Env,
         from: Address,
@@ -37,15 +41,16 @@ impl MockBlend {
         }
         let me = env.current_contract_address();
         let rate: i128 = env.storage().instance().get(&1u32).unwrap();
+        let short: i128 = env.storage().instance().get(&2u32).unwrap_or(0);
         let mut b: i128 = env.storage().persistent().get(&from).unwrap_or(0);
         for r in requests.iter() {
             let t = token::TokenClient::new(&env, &r.address);
             if r.request_type == BLEND_SUPPLY {
-                t.transfer(&spender, &me, &r.amount);
+                t.transfer(&spender, &me, &(r.amount - short));
                 b += r.amount * BLEND_RATE / rate;
             } else {
                 b -= (r.amount * BLEND_RATE + rate - 1) / rate;
-                t.transfer(&me, &to, &r.amount);
+                t.transfer(&me, &to, &(r.amount - short));
             }
         }
         env.storage().persistent().set(&from, &b);
@@ -397,6 +402,33 @@ fn a_place_name_cannot_be_pointed_elsewhere() {
     let s = setup();
     let other = Venue { kind: VenueKind::Blend, address: s.vault.clone(), allowed: true };
     refused!(s.t.try_set_venue(&blend(&s.env), &other), Error::VenueAddressFixed);
+}
+
+#[test]
+fn a_place_that_does_not_do_what_it_was_told_is_refused() {
+    let s = setup();
+    s.t.allocate(&blend(&s.env), &(100 * U), &why(&s.env));
+    let pool = MockBlendClient::new(&s.env, &s.pool);
+    pool.cheat(&U);
+    // Going out, the treasury signed for one exact amount, so the dollar itself refuses another.
+    assert!(s.t.try_allocate(&blend(&s.env), &(100 * U), &why(&s.env)).is_err());
+    pool.cheat(&(50 * U));
+    refused!(s.t.try_recall(&blend(&s.env), &(50 * U), &why(&s.env)), Error::VenueMismatch);
+    pool.cheat(&0);
+    assert_eq!(s.t.recall(&blend(&s.env), &(100 * U), &why(&s.env)), 100 * U);
+}
+
+#[test]
+fn the_list_of_places_has_an_end() {
+    let s = setup();
+    let place = Venue { kind: VenueKind::Blend, address: s.pool.clone(), allowed: true };
+    for name in ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9"] {
+        if s.t.try_set_venue(&Symbol::new(&s.env, name), &place).is_err() {
+            refused!(s.t.try_set_venue(&Symbol::new(&s.env, name), &place), Error::TooManyVenues);
+            return;
+        }
+    }
+    panic!("nine places were accepted");
 }
 
 #[test]
