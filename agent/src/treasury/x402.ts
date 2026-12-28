@@ -14,28 +14,34 @@ import { fromUnits, toHex, type Treasury } from "./core.ts";
 import { STELLAR, walletBytes } from "./crosschain.ts";
 import { decidePay, type PayPlan } from "./pay.ts";
 
+const NETWORK = "stellar:testnet" as const;
 /** After signing we wait until the signature is used or dead, so a service cannot ask for one that lives for hours. */
 const LONGEST = 300;
+type Offers = ReturnType<x402HTTPClient["getPaymentRequiredResponse"]>;
+/** The one offer we can pay. What is reviewed is what gets signed, so the rest are left out. */
+export function onlyOffer(asked: Offers, dollar: string): Offers | null {
+  const offer = asked.accepts.find((r) => r.scheme === "exact" && r.network === NETWORK && r.asset === dollar);
+  return offer ? { ...asked, accepts: [offer] } : null;
+}
+export const liveTooLong = (seconds: number) => !(seconds > 0 && seconds <= LONGEST);
 /** `paid` is what the network says, whatever the service answered. `problem` is set when it did not deliver. */
 export type Purchase = { plan: PayPlan; paid: boolean; price?: number; tx?: string; body?: unknown; problem?: string };
 
 export async function buy(t: Treasury, agent: Keypair, id: string, url: string, saw?: (p: PayPlan, hash?: string) => void): Promise<Purchase> {
-  const network = "stellar:testnet" as const;
   const { signAuthEntry } = contract.basicNodeSigner(agent, t.cfg.passphrase);
   // No limits in the client on purpose: the ones that count are in the contract.
   const core = x402Client.fromConfig({
-    schemes: [{ network, client: new ExactStellarScheme({ address: id, signAuthEntry }, { url: t.cfg.rpcUrl }) }], spendControls: false,
+    schemes: [{ network: NETWORK, client: new ExactStellarScheme({ address: id, signAuthEntry }, { url: t.cfg.rpcUrl }) }], spendControls: false,
     policies: [(_, all) => all.filter((r) => r.asset === t.cfg.asset.contract)],
   });
   const client = new x402HTTPClient(core);
 
   const first = await fetch(url);
   if (first.status !== 402) return { plan: { do: "wait", code: "free", reason: "It does not ask for payment" }, paid: false, body: await first.json() };
-  const asked = client.getPaymentRequiredResponse((n) => first.headers.get(n), await first.json().catch(() => undefined));
-  const offer = asked.accepts.find((r) => r.network === network && r.asset === t.cfg.asset.contract);
-  if (!offer) return { plan: { do: "wait", code: "other_money", reason: "It does not take the treasury's dollar" }, paid: false };
-  const price = fromUnits(BigInt(offer.amount));
-  if (!(offer.maxTimeoutSeconds <= LONGEST)) return { plan: { do: "wait", code: "too_long", reason: "It asks for a signature that would work for too long" }, paid: false, price };
+  const asked = onlyOffer(client.getPaymentRequiredResponse((n) => first.headers.get(n), await first.json().catch(() => undefined)), t.cfg.asset.contract);
+  if (!asked) return { plan: { do: "wait", code: "other_money", reason: "It does not take the treasury's dollar" }, paid: false };
+  const [offer] = asked.accepts, price = fromUnits(BigInt(offer.amount));
+  if (liveTooLong(offer.maxTimeoutSeconds)) return { plan: { do: "wait", code: "too_long", reason: "It asks for a signature that would work for too long, or for no time" }, paid: false, price };
 
   // The same review as any bill: wait with a reason, or bring back only what is missing.
   const bill = { domain: STELLAR.domain, wallet: toHex(walletBytes(STELLAR, offer.payTo)), amount: price, reference: new URL(url).pathname };

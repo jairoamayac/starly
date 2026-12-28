@@ -25,6 +25,8 @@ export type Transfer = Trip & {
   net: NetworkId; to: string; amount: number; fee: number;
   /** The arrival on the other network. */
   landed?: string; seconds?: number;
+  /** It stopped and was finished later, so how long it took says nothing. */
+  resumed?: boolean;
   /** Set when the agent paid it: who, and the invoice. */
   agent?: { name: string; reference: string };
   /** Set when the owner paid a bill the agent could not. */

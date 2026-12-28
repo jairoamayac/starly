@@ -41,7 +41,7 @@ export default function Treasury() {
   }, []);
   // The same treasury open in two tabs: what one saves, the other shows.
   useEffect(() => {
-    const on = () => setDemo((d) => { const x = demoStore.get(); return x && x.id === d?.id ? x : d; });
+    const on = () => { const x = demoStore.get(); setDemo(x); if (!x) setMode((m) => (m === "demo" ? "welcome" : m)); };
     addEventListener("storage", on);
     return () => removeEventListener("storage", on);
   }, []);
@@ -59,7 +59,8 @@ export default function Treasury() {
     scrollTo(0, 0);
     try {
       const { openDemo } = await import("./session");
-      save(await openDemo((s) => setDone((x) => [...x, s]), r));
+      const made = await openDemo((s) => setDone((x) => [...x, s]), r);
+      save(demoStore.get() ?? made); // another tab may have opened one meanwhile
       setMode("demo");
     } catch (e) {
       setError((e as Error).message);

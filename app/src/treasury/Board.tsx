@@ -33,13 +33,16 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
   const [way, setWay] = useState<"you" | "agent">("agent");
   const [now, setNow] = useState("");
   const [moving, setMoving] = useState("");
+  const opened = useRef(Date.now()); // what was sent before this page opened may have arrived long ago
   const lock = useRef(false);
   // Several saves can happen inside one operation, so each starts from the newest copy.
   const latestDemo = useRef(demo);
   latestDemo.current = demo;
   // Another tab may have saved since: what is stored wins over what this tab remembers.
   const newest = useCallback(() => { const d = demoStore.get(); return d?.id === id ? d : latestDemo.current!; }, [id]);
-  const patch = useCallback((f: (d: Demo) => Partial<Demo>) => { const now = newest(), d = { ...now, ...f(now) }; latestDemo.current = d; save!(d); }, [save, newest]);
+  // If another tab closed this treasury or opened a new one, saving here would erase the only keys to the new one.
+  const mineNow = useCallback(() => demoStore.get()?.id === id, [id]);
+  const patch = useCallback((f: (d: Demo) => Partial<Demo>) => { if (!mineNow()) return; const now = newest(), d = { ...now, ...f(now) }; latestDemo.current = d; save!(d); }, [save, newest, mineNow]);
   const track = useCallback((x: Transfer) => patch((d) => ({ transfers: [x, ...(d.transfers ?? []).filter((y) => y.id !== x.id)].sort((a, b) => b.at.localeCompare(a.at)) })), [patch]);
   const forget = useCallback((id: string) => patch((d) => ({ transfers: (d.transfers ?? []).filter((x) => x.id !== id) })), [patch]);
   const alive = useRef(true);
@@ -72,6 +75,7 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
     setError(null);
     let ok = true;
     try {
+      if (demo && !mineNow()) throw new Error(c.otherTab);
       if (!navigator.locks) await job(); // only missing on pages without https
       else await navigator.locks.request(`upbeat-${id}`, { ifAvailable: true }, (free) => { if (!free) throw new Error(c.otherTab); return job(); });
     } catch (e) {
@@ -171,7 +175,7 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
   const sendOut = (o: Order) => run("send", () => journey(o));
   const finish = (x: Transfer) => run("send", async () => {
     const at = newest().transfers?.find((y) => y.id === x.id);
-    if (at && isHalfway(at)) await journey(at, at); // otherwise another tab already finished it
+    if (at && isHalfway(at)) await journey(at, { ...at, resumed: true }); // otherwise another tab already finished it
   });
   /** A bill outside the agent's rules: the owner pays this one, and the rules stay as they are. */
   const payMine = (seen: Waiting) => { setWay("you"); return run("send", async () => {
@@ -203,7 +207,7 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
     const look = () => Promise.all((latestDemo.current?.transfers ?? []).filter((x) => waiting.includes(x.id)).map(async (x) => {
       const a = await cross.arrival(x.tx!).catch(() => null);
       if (!on || !a || a.state === x.stage) return;
-      track({ ...x, stage: a.state, landed: a.tx, seconds: a.state === "arrived" ? Math.round((Date.now() - Date.parse(x.at)) / 1000) : undefined });
+      track({ ...x, stage: a.state, landed: a.tx, seconds: a.state === "arrived" && !x.resumed && Date.parse(x.at) >= opened.current ? Math.round((Date.now() - Date.parse(x.at)) / 1000) : undefined });
     }));
     look();
     const timer = setInterval(look, 3000);
