@@ -44,3 +44,5 @@ Neither study is about companies, agents or payments. We use them to choose what
 ## What is still missing
 
 Conversations with teams that hold digital dollars and pay abroad. No survey replaces them, and we do not count any here until they happen.
+
+What we do have comes from Truway, our other product: conversations with more than 40 organizations and two pilots signed in December 2026, with no money moved yet. They show that we can reach organizations that care about controlling payments. They do not prove demand for Upbeat.
