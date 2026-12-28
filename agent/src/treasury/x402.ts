@@ -20,7 +20,9 @@ const LONGEST = 300;
 type Offers = ReturnType<x402HTTPClient["getPaymentRequiredResponse"]>;
 /** The one offer we can pay. What is reviewed is what gets signed, so the rest are left out. */
 export function onlyOffer(asked: Offers, dollar: string): Offers | null {
-  const offer = asked.accepts.find((r) => r.scheme === "exact" && r.network === NETWORK && r.asset === dollar);
+  // "authorization" is the only flow of the official client: it throws if all we leave it is another one.
+  const known = (flow: unknown) => flow == null || flow === "authorization";
+  const offer = asked.accepts.find((r) => r.scheme === "exact" && r.network === NETWORK && r.asset === dollar && known(r.extra?.paymentFlow));
   return offer ? { ...asked, accepts: [offer] } : null;
 }
 export const liveTooLong = (seconds: number) => !(seconds > 0 && seconds <= LONGEST);

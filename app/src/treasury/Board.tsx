@@ -75,7 +75,7 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
     setError(null);
     let ok = true;
     try {
-      if (demo && !mineNow()) throw new Error(c.otherTab);
+      if (demo && !mineNow()) throw new Error(c.elsewhere);
       if (!navigator.locks) await job(); // only missing on pages without https
       else await navigator.locks.request(`upbeat-${id}`, { ifAvailable: true }, (free) => { if (!free) throw new Error(c.otherTab); return job(); });
     } catch (e) {
@@ -193,7 +193,7 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
       seconds = Math.round((Date.now() - sent!.at) / 1000);
     }
     const { tx, at } = sent!;
-    const x: Transfer = { ...order, id: tx, at: new Date(at).toISOString(), fee: 0, stage: home ? "arrived" : "out", outTx: tx, ...(home && { tx, seconds }), bill: { name: s!.payees.find((p) => payeeKey(p) === payeeKey(b))?.name ?? to.name, reference: b.reference } };
+    const x: Transfer = { ...order, id: tx, at: new Date(at).toISOString(), fee: 0, stage: home ? "arrived" : "out", outTx: tx, ...(home && { tx, seconds }), ...(b.sent && { resumed: true }), bill: { name: s!.payees.find((p) => payeeKey(p) === payeeKey(b))?.name ?? to.name, reference: b.reference } };
     // One save for both: the bill is either still waiting or already on its way, never both.
     patch((d) => ({ transfers: [x, ...(d.transfers ?? [])], bills: (d.bills ?? []).filter((y) => !same(y, b)) }));
     if (!home) await journey(order, x);

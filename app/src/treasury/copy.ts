@@ -84,7 +84,7 @@ const en = {
   moves: { deposited: "Deposit", withdrawn: "Withdrawal", allocated: "Put to work in", recalled: "Brought back from", collected: "Arrived from another network", policy_set: "Rules changed", agent_set: "Agent changed" } as Record<string, string>,
   ruleChange: (a: string, b: string) => `Up to ${a} a day, ${b} kept ready`,
   pausedOn: "Agent paused", pausedOff: "Agent resumed", venueOn: "Allowed", venueOff: "Blocked",
-  otherTab: "Another tab is moving money in this treasury. Try again when it finishes.", notDone: "It did not go through", unsure: "No answer yet, so it may have gone through. Check Activity first. If it was a payment, use its button to finish: we ask the network before sending anything.", badLimit: "Enter a number from 0 to 1,000,000",
+  otherTab: "Another tab is moving money in this treasury. Try again when it finishes.", elsewhere: "This treasury was closed or changed in another tab. Reload the page.", notDone: "It did not go through", unsure: "No answer yet, so it may have gone through. Check Activity first. If it was a payment, use its button to finish: we ask the network before sending anything.", badLimit: "Enter a number from 0 to 1,000,000",
   code: "Code",
   send: {
     title: "Send to another network", lead: "It leaves your treasury on Stellar and lands on the network you pick. Only you can sign this.",
@@ -223,7 +223,7 @@ const es: typeof en = {
   moves: { deposited: "Depósito", withdrawn: "Retiro", allocated: "Puesto a rendir en", recalled: "Traído de vuelta desde", collected: "Llegó desde otra red", policy_set: "Reglas cambiadas", agent_set: "Agente cambiado" },
   ruleChange: (a, b) => `Hasta ${a} al día, ${b} siempre listos`,
   pausedOn: "Agente en pausa", pausedOff: "Agente reanudado", venueOn: "Permitido", venueOff: "Bloqueado",
-  otherTab: "Otra pestaña está moviendo dinero de esta tesorería. Intenta de nuevo cuando termine.", notDone: "No se completó", unsure: "Todavía no hay respuesta, así que pudo haber salido. Mira primero Actividad. Si era un pago, termínalo con su botón: le preguntamos a la red antes de enviar nada.", badLimit: "Escribe un número entre 0 y 1.000.000",
+  otherTab: "Otra pestaña está moviendo dinero de esta tesorería. Intenta de nuevo cuando termine.", elsewhere: "Esta tesorería se cerró o cambió en otra pestaña. Recarga la página.", notDone: "No se completó", unsure: "Todavía no hay respuesta, así que pudo haber salido. Mira primero Actividad. Si era un pago, termínalo con su botón: le preguntamos a la red antes de enviar nada.", badLimit: "Escribe un número entre 0 y 1.000.000",
   code: "Código",
   send: {
     title: "Enviar a otra red", lead: "Sale de tu tesorería en Stellar y llega a la red que elijas. Solo tú puedes firmarlo.",

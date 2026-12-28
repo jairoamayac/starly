@@ -8,7 +8,9 @@ The agent puts idle dollars to work and pays the bills, on Stellar and on five o
 
 > Stellar testnet. Not audited. Do not use it with real funds. Built for Stellar Hacks: Full Orbit; not submitted to any other hackathon.
 
-**See it without installing anything:** [the agent pays a supplier on Base](https://stellar.expert/explorer/testnet/tx/00ad40b6c2232325504b434e04506df1209e70cec3cf5ec76e6911a3b045cd04), [the contract refuses a thief who holds the agent's key](https://stellar.expert/explorer/testnet/tx/f8a600257e6635ce0e1ea1de4f0d32aae52948660fdaeb8545c15b0a767a7674), [the treasury buys from an x402 service](https://stellar.expert/explorer/testnet/tx/31230724fc04362c150cb1266d580c1d8c58990de7d143dfc9e0c6f0ba1294c6).
+**Try it in your browser: [truway-xyz.github.io/upbeat](https://truway-xyz.github.io/upbeat/).** It opens your own demo treasury with test dollars. No wallet, no account.
+
+**Or look at the proof:** [the agent pays a supplier on Base](https://stellar.expert/explorer/testnet/tx/00ad40b6c2232325504b434e04506df1209e70cec3cf5ec76e6911a3b045cd04), [the contract refuses a thief who holds the agent's key](https://stellar.expert/explorer/testnet/tx/f8a600257e6635ce0e1ea1de4f0d32aae52948660fdaeb8545c15b0a767a7674), [the treasury buys from an x402 service](https://stellar.expert/explorer/testnet/tx/31230724fc04362c150cb1266d580c1d8c58990de7d143dfc9e0c6f0ba1294c6).
 
 | If you are judging | Where to look |
 |---|---|
@@ -170,7 +172,7 @@ None of this is built yet, in this order:
 
 ## How to run
 
-You need Node.js 22 or later. Nothing else: no wallet, no account, no API key.
+Open [the page](https://truway-xyz.github.io/upbeat/), or run it yourself. You need Node.js 22 or later. Nothing else: no wallet, no account, no API key.
 
 ```bash
 git clone https://github.com/truway-xyz/upbeat.git

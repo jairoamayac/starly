@@ -24,6 +24,8 @@ test("signs only the offer it reviewed, however many the service lists", () => {
   // A cheap offer that the client cannot sign comes first: the real one is the second.
   const got = onlyOffer(asked(offer("upto", "1000"), offer("exact", "10000000"), offer("exact", "5")), "DOLLAR");
   assert.deepEqual(got?.accepts.map((o) => [o.scheme, o.amount]), [["exact", "10000000"]]);
+  const odd = onlyOffer(asked(offer("exact", "1000", { extra: { paymentFlow: "weird" } }), offer("exact", "7", { extra: { paymentFlow: "authorization" } })), "DOLLAR");
+  assert.equal(odd?.accepts[0].amount, "7");
   assert.equal(onlyOffer(asked(offer("upto", "1"), offer("exact", "1", { asset: "OTHER" }), offer("exact", "1", { network: "stellar:pubnet" })), "DOLLAR"), null);
 });
 test("refuses signatures that live for hours, or for no time", () => {
