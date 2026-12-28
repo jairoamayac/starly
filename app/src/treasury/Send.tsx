@@ -13,8 +13,8 @@ const AGENT_STAGES: Transfer["stage"][] = ["sent", "confirmed", "arrived"];
 const HOME_STAGES: Transfer["stage"][] = ["arrived"];
 export type Order = { net: NetworkId; to: string; amount: number };
 
-export function Send({ c, usd, ready, busy, working, last, error, onSend, onRetry }: {
-  c: Copy; usd: (n: number, d?: number) => string; ready: number; busy: boolean; working: boolean; last?: Transfer; error: ReactNode;
+export function Send({ c, usd, ready, busy, working, trips, moving, error, onSend, onRetry }: {
+  c: Copy; usd: (n: number, d?: number) => string; ready: number; busy: boolean; working: boolean; trips: Transfer[]; moving: string; error: ReactNode;
   onSend: (o: Order) => Promise<boolean>; onRetry: (x: Transfer) => void;
 }) {
   const [id, setId] = useState<NetworkId>("base");
@@ -69,15 +69,20 @@ export function Send({ c, usd, ready, busy, working, last, error, onSend, onRetr
         {bad && <p className="ub-err" role="alert">{bad}</p>}{error}
         <p className="ub-muted">{l.bnb}</p>
       </section>
-      <Trip c={c} usd={usd} x={last} busy={busy} working={working} onRetry={onRetry} />
+      <div className="ub-trips">
+        {trips.length ? trips.map((x) => <Trip key={x.id} c={c} usd={usd} x={x} busy={busy} working={working && x.id === moving} onRetry={onRetry} />) : <Trip c={c} usd={usd} busy={busy} working={working} onRetry={onRetry} />}
+      </div>
     </div>
   );
 }
 
+/** It left the treasury, or may have, and only its button takes it further. */
+export const isHalfway = (x: Transfer) => x.stage === "leaving" || x.stage === "out" || x.stage === "ready";
+
 export function Trip({ c, usd, x, busy, working, onRetry, idle }: { c: Copy; usd: (n: number) => string; x?: Transfer; busy: boolean; working: boolean; onRetry: (x: Transfer) => void; idle?: string }) {
   const l = c.send;
   if (!x) return <section className="ub-card dark ub-trip empty"><h2>{l.route}</h2><img src={file("art/send.webp")} alt="" width="720" height="720" /><p className="ub-muted">{idle ?? l.idle}</p></section>;
-  const to = networkOf(x.net), home = x.net === "stellar", bill = x.agent ?? x.bill, done = x.agent || home ? (home ? HOME_STAGES : AGENT_STAGES).indexOf(x.stage) + (x.stage === "failed" ? 0 : 1) : STAGES.indexOf(x.stage), halfway = (x.stage === "leaving" || x.stage === "out" || x.stage === "ready") && !working;
+  const to = networkOf(x.net), home = x.net === "stellar", bill = x.agent ?? x.bill, done = x.agent || home ? (home ? HOME_STAGES : AGENT_STAGES).indexOf(x.stage) + (x.stage === "failed" ? 0 : 1) : STAGES.indexOf(x.stage), halfway = isHalfway(x) && !working;
   return (
     <section className="ub-card dark ub-trip" aria-live="polite">
       <div className="ub-between"><h2>{usd(x.amount)}</h2><span className="ub-to"><NetworkLogo id={x.net} size={50} />{to.name}</span></div>

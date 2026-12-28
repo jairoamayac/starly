@@ -169,7 +169,7 @@ if (cmd === "create") {
     console.log(`  dollar ${s.price ? `$${s.price.usd.toFixed(4)} (floor $${s.minPrice})` : "no price"}   up to ${s.maxPayment} per payment, delivery up to ${s.maxFee}`);
     for (const p of s.payees) console.log(`  pays ${p.name}: ${networkByDomain(p.domain)?.name ?? p.domain} ${addressOf(p)}${p.allowed ? "" : "  OFF"}`);
     const w = worstCase(s);
-    console.log(`  if the agent's key were stolen now: 0 to a stranger, up to ${w.out.toFixed(2)} to ${w.people} approved, ${w.stays.toFixed(2)} stays`);
+    console.log(`  if the agent's key were stolen now: 0 to a stranger, up to ${w.out.toFixed(2)} to ${w.people} approved, ${w.stays.toFixed(2)} stays; ${w.next.toFixed(2)} more when the limit starts again`);
     for (const b of bills()) console.log(`  bill ${b.reference}: ${b.amount}`);
     console.log("  next: ", decide(s, held(s, bills())));
   } else if (cmd === "history") {

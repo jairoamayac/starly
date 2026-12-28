@@ -123,6 +123,16 @@ export function blendRate(reserve: any, bstopRate: number, status: number): Rate
   };
 }
 
+/** What `account` signed inside a transaction somebody else will send: its nonce, and the last ledger where it works. */
+export function signedBy(account: string, transaction: string, passphrase: string): { nonce: bigint; last: number } {
+  const tx = TransactionBuilder.fromXDR(transaction, passphrase), op = "innerTransaction" in tx ? tx.innerTransaction.operations[0] : tx.operations[0];
+  for (const a of op.type === "invokeHostFunction" ? op.auth ?? [] : []) {
+    const c = a.credentials, mine = "address" in c ? c.address : "addressV2" in c ? c.addressV2 : null;
+    if (mine && Address.fromScAddress(mine.address).toString() === account) return { nonce: BigInt(mine.nonce), last: Number(mine.signatureExpirationLedger) };
+  }
+  throw new Error("That payment does not carry the treasury's signature");
+}
+
 export function createTreasury(cfg: TreasuryConfig) {
   const server = new rpc.Server(cfg.rpcUrl);
   const reader = new Account(StrKey.encodeEd25519PublicKey(new Uint8Array(32) as any), "0");
@@ -384,10 +394,8 @@ export function createTreasury(cfg: TreasuryConfig) {
    * there is no doubt: the signature is used, or it is too old to be used any more.
    */
   async function signedPayment(id: string, transaction: string): Promise<"done" | "never"> {
-    const op = (TransactionBuilder.fromXDR(transaction, cfg.passphrase) as any).operations[0];
-    const mine = (op.auth ?? []).map((a: any) => a.credentials().address()).find((a: any) => Address.fromScAddress(a.address()).toString() === id);
-    if (!mine) throw new Error("That payment does not carry the treasury's signature");
-    for (const last = Number(mine.signatureExpirationLedger()), key = usedKey(id, mine.nonce()); ; await sleep(1500)) {
+    const { nonce, last } = signedBy(id, transaction, cfg.passphrase), key = usedKey(id, nonce);
+    for (; ; await sleep(1500)) {
       const { entries, latestLedger } = await again(() => server.getLedgerEntries(key));
       const v = signature(entries.length > 0, latestLedger, last);
       if (v === "done" || v === "never") return v;

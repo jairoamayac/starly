@@ -25,11 +25,13 @@ let failed = 0;
 const log: { step: string; ok: boolean; result: string; tx?: string }[] = [];
 const note = (step: string, ok: boolean, result: string, tx?: string) => { if (!ok) failed++; log.push({ step, ok, result, tx }); console.log(`${ok ? "ok  " : "FAIL"} ${step}: ${result}${tx ? `  ${t.link(tx)}` : ""}`); };
 
+/** How a service can fail: after charging, without a receipt, or before charging. */
+type Fault = "charges and breaks" | "charges without a receipt" | "breaks before charging";
 /** A paid API: one price, one answer. */
-async function service(payTo: string, price: number, answer: object) {
+async function service(payTo: string, price: number, answer: object, fault?: Fault) {
   const server = new x402ResourceServer(new HTTPFacilitatorClient({ url: FACILITATOR })).register("stellar:testnet", new ExactStellarScheme());
   const gate = new x402HTTPResourceServer(server, {
-    "GET /rates": { accepts: { scheme: "exact", network: "stellar:testnet", payTo, price: { amount: toUnits(price).toString(), asset: cfg.asset.contract } }, description: "Rates", mimeType: "application/json" },
+    "GET /rates": { accepts: { scheme: "exact", network: "stellar:testnet", payTo, price: { amount: toUnits(price).toString(), asset: cfg.asset.contract }, maxTimeoutSeconds: 60 }, description: "Rates", mimeType: "application/json" },
   });
   await gate.initialize();
   const http = createServer(async (q, r) => {
@@ -42,7 +44,9 @@ async function service(payTo: string, price: number, answer: object) {
       const seen = await gate.processHTTPRequest(context);
       if (seen.type === "payment-error") return reply(seen.response.status, seen.response.headers, seen.response.body);
       if (seen.type !== "payment-verified") return reply(404, {}, {});
+      if (fault === "breaks before charging") return reply(500, {}, {});
       const done = await gate.processSettlement(seen.paymentPayload, seen.paymentRequirements, seen.declaredExtensions, { request: context });
+      if (done.success && fault) return reply(fault === "charges and breaks" ? 500 : 200, {}, answer);
       return done.success ? reply(200, done.headers, answer) : reply(402, done.headers, { error: done.errorReason, message: done.errorMessage });
     } catch (e) { reply(500, {}, { error: String(e) }); }
   });
@@ -58,7 +62,7 @@ const [cash, { id, hash }] = await Promise.all([
   ...[good, unknown].map((k) => t.send(k, Operation.changeTrust({ asset: dollar }))),
 ]) as any;
 note("Create the treasury", true, id, hash);
-await t.deposit(owner, id, cash.amount);
+await t.deposit(owner, id, cash.amount - 5);
 note("The owner approves the service once", true, good.publicKey(), (await payer.approve(owner, id, STELLAR, good.publicKey(), "Market data")).hash);
 const put = await t.step(agent, id);
 note("The agent puts the idle money to work", put.plan.do === "allocate", put.plan.reason, put.hash);
@@ -74,6 +78,15 @@ const after = await t.state(id);
 note("It counts toward the daily limit and is not a loss", Math.abs(after.used - before.used - 0.25) < 1e-6 && after.earned >= 0, `used ${before.used} -> ${after.used}`);
 const agentHolds = await t.dollarsOf(agent.publicKey()).catch(() => 0);
 note("The agent's key never held the money", agentHolds === 0, `${agentHolds} dollars`);
+
+// A bad answer says nothing about the money. Only the network does, and the agent asks it.
+await t.deposit(owner, id, 5); // enough at hand for three purchases at once
+const faults: Fault[] = ["charges and breaks", "charges without a receipt", "breaks before charging"];
+const bad = await Promise.all(faults.map((f) => service(good.publicKey(), 0.25, { usdc: 0.9996 }, f)));
+const start = await t.state(id), told = await Promise.all(bad.map((b) => buy(t, agent, id, b.url)));
+told.forEach((g, i) => note(`A service that ${faults[i]}`, g.plan.do === "pay" && (i < 2 || !g.paid), `the agent knows it ${g.paid ? "paid" : "did not pay"}${g.problem ? `. ${g.problem}` : ""}`));
+const spent = (await t.state(id)).used - start.used, known = told.filter((g) => g.paid).length * 0.25;
+note("What it knows is what left the treasury", Math.abs(spent - known) < 1e-6, `${spent.toFixed(2)} dollars left, ${known.toFixed(2)} known`);
 
 const no = await buy(t, agent, id, stranger.url);
 note("A service nobody approved", !no.paid && no.plan.do === "wait" && no.plan.code === "not_approved", no.plan.reason);
@@ -92,9 +105,9 @@ note("The network refuses to pay the same bill again", twice !== "it went throug
 const again = await payer.settle(agent, id, direct);
 note("And the agent knows it", again.done && !again.hash, again.plan.reason);
 const h = (await t.history(id, (await t.server.getLatestLedger()).sequence - 300)).filter((m) => m.kind === "paid");
-note("Both payments are in the public record", h.length === 2 && h.every((m) => m.domain === STELLAR.domain), `${h.length} payments`);
+note("Every payment is in the public record", h.length === 2 + told.filter((g) => g.paid).length && h.every((m) => m.domain === STELLAR.domain), `${h.length} payments`);
 
-api.close(); stranger.close();
+for (const x of [api, stranger, ...bad]) x.close();
 mkdirSync("artifacts", { recursive: true });
 writeFileSync("artifacts/x402-e2e.json", `${JSON.stringify({ at: new Date().toISOString(), wasmHash: cfg.wasmHash, treasury: id, facilitator: FACILITATOR, log }, null, 2)}\n`);
 console.log(`${failed ? `${failed} checks failed` : "all checks passed"} in ${Math.round((Date.now() - began) / 1000)} s`);

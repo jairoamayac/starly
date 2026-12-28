@@ -14,6 +14,8 @@ import { fromUnits, toHex, type Treasury } from "./core.ts";
 import { STELLAR, walletBytes } from "./crosschain.ts";
 import { decidePay, type PayPlan } from "./pay.ts";
 
+/** After signing we wait until the signature is used or dead, so a service cannot ask for one that lives for hours. */
+const LONGEST = 300;
 /** `paid` is what the network says, whatever the service answered. `problem` is set when it did not deliver. */
 export type Purchase = { plan: PayPlan; paid: boolean; price?: number; tx?: string; body?: unknown; problem?: string };
 
@@ -33,6 +35,7 @@ export async function buy(t: Treasury, agent: Keypair, id: string, url: string, 
   const offer = asked.accepts.find((r) => r.network === network && r.asset === t.cfg.asset.contract);
   if (!offer) return { plan: { do: "wait", code: "other_money", reason: "It does not take the treasury's dollar" }, paid: false };
   const price = fromUnits(BigInt(offer.amount));
+  if (!(offer.maxTimeoutSeconds <= LONGEST)) return { plan: { do: "wait", code: "too_long", reason: "It asks for a signature that would work for too long" }, paid: false, price };
 
   // The same review as any bill: wait with a reason, or bring back only what is missing.
   const bill = { domain: STELLAR.domain, wallet: toHex(walletBytes(STELLAR, offer.payTo)), amount: price, reference: new URL(url).pathname };
@@ -40,17 +43,24 @@ export async function buy(t: Treasury, agent: Keypair, id: string, url: string, 
   for (let i = 0; ; i++) {
     plan = decidePay(await t.state(id), bill, 0);
     if (plan.do !== "recall" || i === 5) break;
-    saw?.(plan, (await t.agentMove(agent, id, plan)).hash);
+    const { hash } = await t.agentMove(agent, id, plan);
+    saw?.(plan, hash);
   }
   if (plan.do !== "pay") return { plan, paid: false, price };
   const payment = await client.createPaymentPayload(asked);
-  const second = await fetch(url, { headers: client.encodePaymentSignatureHeader(payment) }).catch(() => null);
-  const body = await second?.json().catch(() => null);
-  if (!second?.ok) {
-    // An error does not say whether the money left: the facilitator may have sent it already.
-    const paid = (await t.signedPayment(id, String(payment.payload.transaction))) === "done";
-    return { plan, paid, price, body, problem: `${second ? `The service answered ${second.status}` : "The service did not answer"}. ${paid ? "The payment did go through" : "Nothing was paid, and that signature no longer works, so it is safe to try again"}` };
-  }
-  const receipt = client.getPaymentSettleResponse((n) => second.headers.get(n));
-  return { plan, paid: receipt.success, price, tx: receipt.transaction, body };
+  // Whatever the service answers, or if it never does, only the network knows whether the money
+  // left. We watch from the start, because the mark it leaves is erased when the signature ends.
+  const [answer, seen] = await Promise.all([
+    fetch(url, { headers: client.encodePaymentSignatureHeader(payment), signal: AbortSignal.timeout((offer.maxTimeoutSeconds + 30) * 1000) })
+      .then(async (r) => ({ r, body: await r.json().catch(() => null) as unknown })).catch(() => null),
+    t.signedPayment(id, String(payment.payload.transaction)),
+  ]);
+  const paid = seen === "done", tx = paid && answer ? receiptOf(client, answer.r) : undefined;
+  if (answer?.r.ok) return { plan, paid, price, tx, body: answer.body };
+  return { plan, paid, price, tx, body: answer?.body, problem: `${answer ? `The service answered ${answer.r.status}` : "The service did not answer"}. ${paid ? "The payment did go through" : "Nothing was paid, and that signature no longer works, so it is safe to try again"}` };
+}
+
+/** The transaction the service says it sent. Optional: services forget it, and the client throws without it. */
+function receiptOf(client: x402HTTPClient, r: Response): string | undefined {
+  try { return client.getPaymentSettleResponse((n) => r.headers.get(n)).transaction || undefined; } catch { return undefined; }
 }

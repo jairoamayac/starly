@@ -84,7 +84,7 @@ const en = {
   moves: { deposited: "Deposit", withdrawn: "Withdrawal", allocated: "Put to work in", recalled: "Brought back from", collected: "Arrived from another network", policy_set: "Rules changed", agent_set: "Agent changed" } as Record<string, string>,
   ruleChange: (a: string, b: string) => `Up to ${a} a day, ${b} kept ready`,
   pausedOn: "Agent paused", pausedOff: "Agent resumed", venueOn: "Allowed", venueOff: "Blocked",
-  notDone: "It did not go through", unsure: "No answer yet, so it may have gone through. Check Activity first. If it was a payment, use its button to finish: we ask the network before sending anything.", badLimit: "Enter a number from 0 to 1,000,000",
+  otherTab: "Another tab is moving money in this treasury. Try again when it finishes.", notDone: "It did not go through", unsure: "No answer yet, so it may have gone through. Check Activity first. If it was a payment, use its button to finish: we ask the network before sending anything.", badLimit: "Enter a number from 0 to 1,000,000",
   code: "Code",
   send: {
     title: "Send to another network", lead: "It leaves your treasury on Stellar and lands on the network you pick. Only you can sign this.",
@@ -125,8 +125,8 @@ const en = {
   },
   worst: {
     title: "If someone stole the agent's key right now", stranger: "Could reach a stranger",
-    people: (n: number) => (n === 1 ? "Could go to the one person you approved" : `Could go to the ${n} people you approved`), upTo: (a: string) => `up to ${a}`, stays: "Would stay in the treasury",
-    note: (h: string) => `The contract sets this, not the agent. The limit starts again in ${h}, and then this amount could leave once more, until you pause the agent.`, paused: "The agent is paused, so its key cannot move anything.",
+    people: (n: number) => (n === 1 ? "Could go to the one person you approved" : `Could go to the ${n} people you approved`), upTo: (a: string) => `up to ${a}`, stays: "Would stay for now", next: (h: string) => `Could follow in ${h}, when the limit starts again`,
+    note: "The contract sets this, not the agent. It repeats each time the limit starts again, until you pause the agent.", paused: "The agent is paused, so its key cannot move anything.",
   },
   credits: "Credits",
   creditsPage: {
@@ -223,7 +223,7 @@ const es: typeof en = {
   moves: { deposited: "Depósito", withdrawn: "Retiro", allocated: "Puesto a rendir en", recalled: "Traído de vuelta desde", collected: "Llegó desde otra red", policy_set: "Reglas cambiadas", agent_set: "Agente cambiado" },
   ruleChange: (a, b) => `Hasta ${a} al día, ${b} siempre listos`,
   pausedOn: "Agente en pausa", pausedOff: "Agente reanudado", venueOn: "Permitido", venueOff: "Bloqueado",
-  notDone: "No se completó", unsure: "Todavía no hay respuesta, así que pudo haber salido. Mira primero Actividad. Si era un pago, termínalo con su botón: le preguntamos a la red antes de enviar nada.", badLimit: "Escribe un número entre 0 y 1.000.000",
+  otherTab: "Otra pestaña está moviendo dinero de esta tesorería. Intenta de nuevo cuando termine.", notDone: "No se completó", unsure: "Todavía no hay respuesta, así que pudo haber salido. Mira primero Actividad. Si era un pago, termínalo con su botón: le preguntamos a la red antes de enviar nada.", badLimit: "Escribe un número entre 0 y 1.000.000",
   code: "Código",
   send: {
     title: "Enviar a otra red", lead: "Sale de tu tesorería en Stellar y llega a la red que elijas. Solo tú puedes firmarlo.",
@@ -264,8 +264,8 @@ const es: typeof en = {
   },
   worst: {
     title: "Si alguien robara la llave del agente ahora", stranger: "Podría llegarle a un desconocido",
-    people: (n) => (n === 1 ? "Podría ir a la única persona que aprobaste" : `Podría ir a las ${n} personas que aprobaste`), upTo: (a) => `hasta ${a}`, stays: "Se quedaría en la tesorería",
-    note: (h) => `Esto lo decide el contrato, no el agente. El límite vuelve a empezar en ${h}, y entonces podría salir otra vez esta cantidad, hasta que pauses al agente.`, paused: "El agente está en pausa: su llave no puede mover nada.",
+    people: (n) => (n === 1 ? "Podría ir a la única persona que aprobaste" : `Podría ir a las ${n} personas que aprobaste`), upTo: (a) => `hasta ${a}`, stays: "Se quedaría por ahora", next: (h) => `Podría salir después, en ${h}, cuando el límite vuelve a empezar`,
+    note: "Esto lo decide el contrato, no el agente. Se repite cada vez que el límite vuelve a empezar, hasta que pauses al agente.", paused: "El agente está en pausa: su llave no puede mover nada.",
   },
   credits: "Créditos",
   creditsPage: {

@@ -41,6 +41,20 @@ for (const at of ["none", "withdraw", "prepare", "approve", "burn"]) for (const 
     assert.equal(await net.outcome(x.tx!), "done");
   });
 
+test("when the network cannot say, nothing is sent again and the trip is kept", async () => {
+  for (const at of ["withdraw", "burn"]) {
+    const net = network({ at, lost: true }), saved = new Map<string, Trip>();
+    const go = (outcome = net.outcome) => travel([...saved.values()][0] ?? null, { ...net, outcome }, (x) => saved.set(x.id, x), (id) => saved.delete(id));
+    await assert.rejects(go());
+    const before = { ...net.count };
+    await assert.rejects(go(async () => { throw new Error("unknown"); }));
+    assert.deepEqual(net.count, before);
+    assert.equal(saved.size, 1);
+    assert.equal((await go()).stage, "sent"); // and once it can say, the trip ends
+    assert.deepEqual([net.count.withdraw, net.count.burn], [1, 1]);
+  }
+});
+
 test("an order the network rejects for sure leaves nothing behind", async () => {
   const saved = new Map<string, Trip>(), net = { ...network(), withdraw: async (s: (h: string) => void) => { s("w"); throw new Error("rejected"); } };
   await assert.rejects(travel(null, net, (x) => saved.set(x.id, x), (id) => saved.delete(id)));

@@ -40,7 +40,7 @@ test("waits, and says why, for every rule it would break", () => {
 });
 test("knows the most a stolen key could move", () => {
   const out = (more: Partial<TreasuryState>) => worstCase(state(more)).out;
-  assert.deepEqual(worstCase(state()), { out: 250, stays: 250, people: 1 }); // the limit
+  assert.deepEqual(worstCase(state()), { out: 250, next: 200, stays: 250, people: 1 }); // the limit, and later all but the part kept ready
   assert.equal(out({ left: 30 }), 30);
   assert.equal(out({ idle: 120, total: 120 }), 70); // never the part that must stay ready
   assert.equal(out({ idle: 60, venues: [place("a", 100, 5)] }), 110); // it could bring money back first

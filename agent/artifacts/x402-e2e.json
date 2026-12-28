@@ -1,48 +1,68 @@
 {
-  "at": "2026-12-28T07:18:23.370Z",
+  "at": "2026-12-28T17:03:07.907Z",
   "wasmHash": "f76011e90917459fb93de80d09ee5be50836f129fb55852feb2d125f826521b9",
-  "treasury": "CDWUJFHBIEMVUMU73GDZ3TG7BA5X7633LQQLNPSYL6FULW6RTGS6YH2A",
+  "treasury": "CDEKEMAFP5TTZX6XANQ6GI4STQOPOFAVXLCUAYLB6L5K3F764CXGBQLR",
   "facilitator": "https://x402.org/facilitator",
   "log": [
     {
       "step": "Create the treasury",
       "ok": true,
-      "result": "CDWUJFHBIEMVUMU73GDZ3TG7BA5X7633LQQLNPSYL6FULW6RTGS6YH2A",
-      "tx": "e99a3a277bf14d3695f162a5ddee75fc6b747169cdda48f701eecbe7ce519a9b"
+      "result": "CDEKEMAFP5TTZX6XANQ6GI4STQOPOFAVXLCUAYLB6L5K3F764CXGBQLR",
+      "tx": "2bc7a1d7c2bf7cf726b6d340d93906302a6da4406631c83c8e98d8e138d4e217"
     },
     {
       "step": "The owner approves the service once",
       "ok": true,
-      "result": "GCGTSAHPZ232LYAFZA54P6TOATHMCFBUADI5HKQDWA27EPPGKFKER34D",
-      "tx": "d9a832f831741621a542778e1a01a54db337ab2d7f8b803cce5e32e381e74143"
+      "result": "GCJDQ4E7OLKJFCUZQHE4RIND7P4MMONR7EZ7WHBVDKOMEPJD2RCL2T6U",
+      "tx": "65007c2a527907bb2f55d6cdc8ae61fc1190e8233d3a112937ec84dc3040f7a6"
     },
     {
       "step": "The agent puts the idle money to work",
       "ok": true,
-      "result": "Best allowed rate: Blend v2.1 at 14.02%",
-      "tx": "07b8812cb96f586de74265f025af49463dbdcdc662e0327cd723c42feb4cf185"
+      "result": "Best allowed rate: Blend v2.1 at 7.98%",
+      "tx": "1d44b13a2d63289a19dd8fe4d849713fc0c92689237d703a05289442e07e63fa"
     },
     {
       "step": "It brings back only what the service costs",
       "ok": true,
       "result": "0.25",
-      "tx": "ca990d9403031c1032daba9e0f59225d9c8db22ccd0fc05544ced6585f770d46"
+      "tx": "e5d18ae937e6573bf1170e8cce7f1180d8c2c96395ce31cad63034d7fcf7a711"
     },
     {
       "step": "The treasury pays the service with x402",
       "ok": true,
       "result": "0.25 dollars, answer {\"usdc\":0.9996}",
-      "tx": "a386b806e2c9acf6694ceff5bf15bf0047b645a53d4b06686a08ab646d378dd7"
+      "tx": "31230724fc04362c150cb1266d580c1d8c58990de7d143dfc9e0c6f0ba1294c6"
     },
     {
       "step": "It counts toward the daily limit and is not a loss",
       "ok": true,
-      "result": "used 450 -> 450.25"
+      "result": "used 445 -> 445.25"
     },
     {
       "step": "The agent's key never held the money",
       "ok": true,
       "result": "0 dollars"
+    },
+    {
+      "step": "A service that charges and breaks",
+      "ok": true,
+      "result": "the agent knows it paid. The service answered 500. The payment did go through"
+    },
+    {
+      "step": "A service that charges without a receipt",
+      "ok": true,
+      "result": "the agent knows it paid"
+    },
+    {
+      "step": "A service that breaks before charging",
+      "ok": true,
+      "result": "the agent knows it did not pay. The service answered 500. Nothing was paid, and that signature no longer works, so it is safe to try again"
+    },
+    {
+      "step": "What it knows is what left the treasury",
+      "ok": true,
+      "result": "0.50 dollars left, 0.50 known"
     },
     {
       "step": "A service nobody approved",
@@ -53,19 +73,19 @@
       "step": "A stolen key signs a payment to it anyway",
       "ok": true,
       "result": "refused, PayeeNotApproved",
-      "tx": "bdca62b18d822d07f74a266d6f0e8c18735d1c17f671488849cb7ee28e94b6b4"
+      "tx": "03035b1edb53961a5650721d8dd5e911399fa725df19d65516397fd676e6997e"
     },
     {
       "step": "Or a big one to the approved service",
       "ok": true,
       "result": "refused, OverMaxPayment",
-      "tx": "16c4a068e65a34d8b2deff55b0f6e9c5c0ef1151bb4acd5351ad0005b97d724f"
+      "tx": "bf7b5d15e08e0cbbeaa5eb064696214282a571adc2692734bb1098c34ce77b26"
     },
     {
       "step": "The agent pays a bill on Stellar, without x402",
       "ok": true,
       "result": "Bill INV-001 from Market data",
-      "tx": "77e9796c2b5caaa3a36337e7e1c33f9a0ba8e61f9593aed882394d89a14f284e"
+      "tx": "d9ba28728a3433071a164638080a0d757e7a9c65e45577ead1a074e51197a0f0"
     },
     {
       "step": "The network refuses to pay the same bill again",
@@ -78,9 +98,9 @@
       "result": "Bill INV-001 is already paid"
     },
     {
-      "step": "Both payments are in the public record",
+      "step": "Every payment is in the public record",
       "ok": true,
-      "result": "2 payments"
+      "result": "4 payments"
     }
   ]
 }

@@ -5,10 +5,10 @@ import { addressOf, networkByDomain, networkOf, payeeKey, throwaway, walletBytes
 import { decidePay, held, type Bill } from "../../../agent/src/treasury/pay";
 import { Activity, record } from "./Activity";
 import { Pay, type NewPayee } from "./Pay";
-import { Send, type Order } from "./Send";
+import { Send, isHalfway, type Order } from "./Send";
 import { Hop } from "./brand";
 import { COPY, money, pct, planText, type Copy, type Lang } from "./copy";
-import { cross, file, payer, shareLink, t as net, type Demo, type Refusal, type Transfer, type Waiting } from "./session";
+import { cross, demoStore, file, payer, shareLink, t as net, type Demo, type Refusal, type Transfer, type Waiting } from "./session";
 import { travel } from "../../../agent/src/treasury/trip";
 
 export type Tab = "home" | "rules" | "send" | "activity";
@@ -32,11 +32,14 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
   const [leaving, setLeaving] = useState(false);
   const [way, setWay] = useState<"you" | "agent">("agent");
   const [now, setNow] = useState("");
+  const [moving, setMoving] = useState("");
   const lock = useRef(false);
   // Several saves can happen inside one operation, so each starts from the newest copy.
   const latestDemo = useRef(demo);
   latestDemo.current = demo;
-  const patch = useCallback((f: (d: Demo) => Partial<Demo>) => { const d = { ...latestDemo.current!, ...f(latestDemo.current!) }; latestDemo.current = d; save!(d); }, [save]);
+  // Another tab may have saved since: what is stored wins over what this tab remembers.
+  const newest = useCallback(() => { const d = demoStore.get(); return d?.id === id ? d : latestDemo.current!; }, [id]);
+  const patch = useCallback((f: (d: Demo) => Partial<Demo>) => { const now = newest(), d = { ...now, ...f(now) }; latestDemo.current = d; save!(d); }, [save, newest]);
   const track = useCallback((x: Transfer) => patch((d) => ({ transfers: [x, ...(d.transfers ?? []).filter((y) => y.id !== x.id)].sort((a, b) => b.at.localeCompare(a.at)) })), [patch]);
   const forget = useCallback((id: string) => patch((d) => ({ transfers: (d.transfers ?? []).filter((x) => x.id !== id) })), [patch]);
   const alive = useRef(true);
@@ -61,7 +64,7 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
     return () => clearInterval(timer);
   }, [loadState, loadMoves, loadMine, tab]);
 
-  /** One operation at a time: both keys sign in order. */
+  /** One operation at a time, in all the tabs together: both keys sign in order. */
   async function run(kind: Busy, job: () => Promise<unknown>): Promise<boolean> {
     if (lock.current) return false;
     lock.current = true;
@@ -69,7 +72,8 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
     setError(null);
     let ok = true;
     try {
-      await job();
+      if (!navigator.locks) await job(); // only missing on pages without https
+      else await navigator.locks.request(`upbeat-${id}`, { ifAvailable: true }, (free) => { if (!free) throw new Error(c.otherTab); return job(); });
     } catch (e) {
       ok = false;
       const text = e instanceof Refused ? c.refused[e.code] ?? e.message : (e as Error).message;
@@ -132,7 +136,7 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
   const same = (a: Bill, b: Bill) => payeeKey(a) === payeeKey(b) && a.reference === b.reference;
   const drop = (b: Bill) => patch((d) => ({ bills: (d.bills ?? []).filter((x) => !same(x, b)) }));
   /** The bill is saved first, so a closed tab never loses it, and the contract never pays it twice. */
-  const pay = (b: Bill) => { const mine = demo?.bills?.find((x) => x.sent && same(x, b)); return mine ? payMine(mine) : run("pay", async () => {
+  const pay = (b: Bill) => { const mine = demo && newest().bills?.find((x) => x.sent && same(x, b)); return mine ? payMine(mine) : run("pay", async () => {
     const keep = (why?: string) => patch((d) => ({ bills: [...(d.bills ?? []).filter((x) => !same(x, b)), { ...b, why }] }));
     keep();
     setNow("");
@@ -151,18 +155,28 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
   }); };
 
   const journey = async (o: Order, from?: Transfer) => {
-    const to = networkOf(o.net), fee = await cross.fee(to);
-    if (o.amount <= fee) throw new Error(c.send.small(usd(fee)));
+    const to = networkOf(o.net);
+    let fee = from?.fee ?? 0;
+    const quote = async () => { fee = await cross.fee(to); if (o.amount <= fee) throw new Error(c.send.small(usd(fee))); };
+    // To finish a trip, first we ask Stellar how far it got. Circle's fee only matters if it still has to leave.
+    if (!from) await quote();
+    setMoving(from?.id ?? "");
     await travel(from ?? null, {
       outcome: net.outcome,
       withdraw: (signed) => net.withdraw(owner(), id, owner().publicKey(), o.amount, signed),
-      prepare: () => cross.prepare(owner(), o.amount),
+      prepare: async () => { if (from) await quote(); await cross.prepare(owner(), o.amount); },
       burn: (signed) => cross.burn(owner(), to, o.to, o.amount, fee, signed),
-    }, (x) => track({ net: o.net, to: o.to, amount: o.amount, bill: from?.bill, ...x, fee }), forget);
+    }, (x) => { setMoving(x.id); track({ net: o.net, to: o.to, amount: o.amount, bill: from?.bill, ...x, fee }); }, forget);
   };
-  const sendOut = (o: Order, from?: Transfer) => run("send", () => journey(o, from));
+  const sendOut = (o: Order) => run("send", () => journey(o));
+  const finish = (x: Transfer) => run("send", async () => {
+    const at = newest().transfers?.find((y) => y.id === x.id);
+    if (at && isHalfway(at)) await journey(at, at); // otherwise another tab already finished it
+  });
   /** A bill outside the agent's rules: the owner pays this one, and the rules stay as they are. */
-  const payMine = (b: Waiting) => { setWay("you"); return run("send", async () => {
+  const payMine = (seen: Waiting) => { setWay("you"); return run("send", async () => {
+    const b = newest().bills?.find((x) => same(x, seen));
+    if (!b) return; // another tab already paid it or removed it
     const to = networkByDomain(b.domain)!, home = to.id === "stellar", order: Order = { net: to.id, to: addressOf(b), amount: b.amount };
     if (!home) { const fee = await cross.fee(to); if (b.amount <= fee) throw new Error(c.send.small(usd(fee))); }
     let { sent } = b, seconds: number | undefined;
@@ -180,6 +194,8 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
     patch((d) => ({ transfers: [x, ...(d.transfers ?? [])], bills: (d.bills ?? []).filter((y) => !same(y, b)) }));
     if (!home) await journey(order, x);
   }); };
+  // The last trip of the owner, the one moving now, and every one that stopped: each with its button.
+  const ownTrips = transfers.filter((x) => !x.agent).filter((x, i) => i === 0 || x.id === moving || isHalfway(x));
   const waiting = (demo?.transfers ?? []).filter((x) => x.stage === "sent" || x.stage === "confirmed").map((x) => x.id).join();
   useEffect(() => {
     if (!waiting) return;
@@ -320,14 +336,14 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
           {way === "agent" && s.pays ? <Pay c={c} lang={lang} usd={usd} s={s} busy={!!busy} working={busy === "pay" || busy === "approve" || busy === "payee_set" || busy === "payee" ? busy : null} now={now} bills={demo.bills ?? []}
             last={transfers.find((x) => x.agent)} paid={transfers.filter((x) => x.agent).length} error={err("pay", "approve", "payee_set", "payee")} refusal={last?.pay && last.code !== "ok" && checked}
             onApprove={approve} onSet={(p, on) => run("payee_set", () => payer.setPayee(owner(), id, p, on))} onPay={pay} onMine={payMine} onDrop={drop} onTry={() => attempt("payee")} />
-          : <Send c={c} usd={usd} ready={s.idle} busy={!!busy} working={busy === "send"} last={transfers.find((x) => !x.agent)} error={err("send")}
-            onSend={(o) => sendOut(o)} onRetry={(x) => sendOut(x, x)} />}
+          : <Send c={c} usd={usd} ready={s.idle} busy={!!busy} working={busy === "send"} trips={ownTrips} moving={moving} error={err("send")}
+            onSend={sendOut} onRetry={finish} />}
         </>
       )}
 
       {tab === "activity" && (
         <>
-          <Activity c={c} lang={lang} s={s} id={id} moves={moves ?? []} loading={moves === null} items={record(c, lang, s, moves ?? [], refusals, transfers)} share={<Share c={c} url={shareLink(id, fromLedger)} />} />
+          <Activity c={c} lang={lang} s={s} id={id} moves={moves ?? []} loading={moves === null} items={record(c, lang, s, moves ?? [], refusals, transfers)} share={<Share c={c} url={shareLink(id, fromLedger)} />} onFinish={demo && (() => { setWay("you"); onTab?.("send"); })} />
           {onLeave && (leaving
             ? <div className="ub-note"><span>{c.leaveAsk}</span><div className="ub-row"><button className="ub-btn" onClick={onLeave}>{c.yes}</button><button className="ub-btn gold" onClick={() => setLeaving(false)}>{c.no}</button></div></div>
             : <button className="ub-link" onClick={() => setLeaving(true)}>{c.leave}</button>)}
@@ -402,9 +418,10 @@ function Worst({ c, usd, s }: { c: Copy; usd: (n: number) => string; s: Treasury
         <div className="big"><dt>{l.stranger}</dt><dd>{usd(0)}</dd></div>
         <div><dt>{l.people(w.people)}</dt><dd>{w.out > 0 ? l.upTo(usd(w.out)) : usd(0)}</dd></div>
         <div><dt>{l.stays}</dt><dd>{usd(w.stays)}</dd></div>
+        {w.next > 0 && <div><dt>{l.next(resets(s.periodEndsAt))}</dt><dd>{l.upTo(usd(w.next))}</dd></div>}
       </dl>
       <div className="ub-share" aria-hidden><i style={{ width: `${s.total > 0 ? (w.stays / s.total) * 100 : 100}%` }} /></div>
-      <p className="ub-muted">{s.paused ? l.paused : l.note(resets(s.periodEndsAt))}</p>
+      <p className="ub-muted">{s.paused ? l.paused : l.note}</p>
     </section>
   );
 }

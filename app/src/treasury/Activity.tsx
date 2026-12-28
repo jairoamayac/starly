@@ -3,13 +3,14 @@ import { useState, type ReactNode } from "react";
 import { addressOf, networkByDomain, networkOf } from "../../../agent/src/treasury/crosschain";
 import type { Move, TreasuryState } from "../../../agent/src/treasury/core";
 import { dayOf, hour, money, reasonIn, short, type Copy, type Lang } from "./copy";
+import { isHalfway } from "./Send";
 import { file, t as net, type Refusal, type Transfer } from "./session";
 
 type Kind = "agent" | "owner" | "refused" | "sent";
 type Item = {
   by: "agent" | "owner" | "anyone";
   key: string; at: string; kind: Kind; icon: string; tone: string; title: string; amount?: number; sign?: "+" | "−"; why?: string; where?: string;
-  state?: string; ok: boolean; tx: string; landed?: { href: string; name: string }; to?: string; fee?: number;
+  state?: string; halfway?: boolean; ok: boolean; tx: string; landed?: { href: string; name: string }; to?: string; fee?: number;
 };
 const ICON: Record<string, string> = { deposited: "+", withdrawn: "−", allocated: "↗", recalled: "↙", collected: "+" };
 
@@ -35,7 +36,7 @@ export function record(c: Copy, lang: Lang, s: TreasuryState, moves: Move[], ref
     ...refusals.map((r): Item => ({ by: "agent", key: r.tx, at: r.at, tx: r.tx, ok: false, kind: "refused", icon: "✕", tone: "no", title: c.refused[r.rule] ?? r.rule, why: a.refusedWhy })),
     ...transfers.map((x): Item => {
       const n = networkOf(x.net);
-      return { by: x.agent ? "agent" : "owner", why: x.agent && reasonIn(lang, `Bill ${x.agent.reference} from ${x.agent.name}`), key: x.id, at: x.at, tx: x.tx ?? x.outTx, ok: x.stage !== "failed", kind: "sent", icon: "→", tone: "sent", title: a.sentTo(n.name), amount: x.amount, sign: "−", state: x.stage, to: x.to, fee: x.fee, landed: x.landed ? { href: n.tx(x.landed), name: n.name } : undefined };
+      return { by: x.agent ? "agent" : "owner", why: x.agent && reasonIn(lang, `Bill ${x.agent.reference} from ${x.agent.name}`), key: x.id, at: x.at, tx: x.tx ?? x.outTx, ok: x.stage !== "failed", kind: "sent", icon: "→", tone: "sent", title: a.sentTo(n.name), amount: x.amount, sign: "−", state: x.stage, halfway: isHalfway(x), to: x.to, fee: x.fee, landed: x.landed ? { href: n.tx(x.landed), name: n.name } : undefined };
     }),
   ].sort((x, y) => y.at.localeCompare(x.at));
 }
@@ -43,7 +44,7 @@ export function record(c: Copy, lang: Lang, s: TreasuryState, moves: Move[], ref
 /** A payment by the agent is both the agent's and money sent out. */
 const fits = (k: "all" | Kind, x: Item) => k === "all" || (k === "agent" ? x.by === "agent" && x.ok : k === "owner" ? x.by === "owner" : x.kind === k);
 
-export function Activity({ c, lang, s, items, moves, loading, id, share }: { c: Copy; lang: Lang; s: TreasuryState; items: Item[]; moves: Move[]; loading: boolean; id: string; share: ReactNode }) {
+export function Activity({ c, lang, s, items, moves, loading, id, share, onFinish }: { c: Copy; lang: Lang; s: TreasuryState; items: Item[]; moves: Move[]; loading: boolean; id: string; share: ReactNode; onFinish?: () => void }) {
   const usd = money(lang), a = c.activity;
   const [only, setOnly] = useState<"all" | Kind>("all");
   const count = (k: "all" | Kind) => items.filter((x) => fits(k, x)).length;
@@ -98,6 +99,7 @@ export function Activity({ c, lang, s, items, moves, loading, id, share }: { c: 
                     {x.fee !== undefined && <div><dt>{a.fee}</dt><dd>{usd(x.fee)}</dd></div>}
                     <div><dt>{a.id}</dt><dd className="mono">{short(x.tx)}</dd></div>
                   </dl>
+                  {x.halfway && onFinish && <button className="ub-btn small gold" onClick={onFinish}>{c.send.retry}</button>}
                   <p className="ub-proofs"><a href={net.link(x.tx)} target="_blank" rel="noreferrer">{x.to ? c.send.seeOut : c.proof}</a>{x.landed && <a href={x.landed.href} target="_blank" rel="noreferrer">{c.send.seeIn(x.landed.name)}</a>}</p>
                 </details></li>
               ))}

@@ -39,6 +39,12 @@ export default function Treasury() {
     addEventListener("hashchange", on);
     return () => removeEventListener("hashchange", on);
   }, []);
+  // The same treasury open in two tabs: what one saves, the other shows.
+  useEffect(() => {
+    const on = () => setDemo((d) => { const x = demoStore.get(); return x && x.id === d?.id ? x : d; });
+    addEventListener("storage", on);
+    return () => removeEventListener("storage", on);
+  }, []);
   const save = useCallback((d: Demo | null) => { demoStore.set(d); setDemo(d); }, []);
   const closeShared = () => { history.replaceState(null, "", location.pathname + location.search); setShared(null); setCredits(false); setTab("home"); };
 

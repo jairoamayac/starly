@@ -69,12 +69,14 @@ export type TreasuryState = {
  * contract's rules: a stranger gets nothing, and approved people get at most what is left of
  * the limit, counting what can be brought back and never the part that must stay ready. The
  * price and the delivery fee can only lower it. theft-e2e.ts tries it for real.
+ * `next` is what could follow when the limit starts again, if nobody pauses the agent.
  */
-export function worstCase(s: TreasuryState): { out: number; stays: number; people: number } {
+export function worstCase(s: TreasuryState): { out: number; next: number; stays: number; people: number } {
   const people = s.payees.filter((p) => p.allowed).length;
   const reach = s.idle + s.venues.reduce((n, v) => n + Math.min(v.value, v.rate?.available ?? v.value), 0);
-  const out = s.paused || !s.pays || !people || s.maxPayment <= 0 ? 0 : Math.max(0, Math.min(s.left, reach - s.minIdle));
-  return { out, stays: s.total - out, people };
+  const most = (limit: number, money: number) => (s.paused || !s.pays || !people || s.maxPayment <= 0 ? 0 : Math.max(0, Math.min(limit, money - s.minIdle)));
+  const out = most(s.left, reach), next = most(s.cap, reach - out);
+  return { out, next, stays: s.total - out, people };
 }
 export type Plan =
   | { do: "allocate" | "recall"; venue: string; name: string; amount: number; reason: string; code: string }

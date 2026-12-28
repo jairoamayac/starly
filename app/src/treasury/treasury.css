@@ -330,6 +330,7 @@ html:has(.ub) { overflow-x: clip; }
 .ub .ub-sum dd { font: 600 15px Inter, "Inter wait", sans-serif; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .ub-sum .total { padding-top: 10px; border-top: 1px solid var(--rule); font-weight: 600; }
 .ub .ub-sum .total dd { font-size: 18px; }
+.ub-trips { display: grid; gap: 16px; }
 .ub-trip > .ub-between h2 { font-size: 40px; line-height: 1; }
 .ub-to { display: flex; align-items: center; gap: 8px; padding: 7px 14px 7px 9px; border-radius: 14px; background: #fff; color: #0f0f0f; font-weight: 600; font-size: 14px; }
 .ub-trip ol { display: grid; margin: 8px 0; }

@@ -8,7 +8,7 @@ The agent puts idle dollars to work and pays the bills, on Stellar and on five o
 
 > Stellar testnet. Not audited. Do not use it with real funds. Built for Stellar Hacks: Full Orbit; not submitted to any other hackathon.
 
-**See it without installing anything:** [the agent pays a supplier on Base](https://stellar.expert/explorer/testnet/tx/00ad40b6c2232325504b434e04506df1209e70cec3cf5ec76e6911a3b045cd04), [the contract refuses a thief who holds the agent's key](https://stellar.expert/explorer/testnet/tx/f8a600257e6635ce0e1ea1de4f0d32aae52948660fdaeb8545c15b0a767a7674), [the treasury buys from an x402 service](https://stellar.expert/explorer/testnet/tx/a386b806e2c9acf6694ceff5bf15bf0047b645a53d4b06686a08ab646d378dd7).
+**See it without installing anything:** [the agent pays a supplier on Base](https://stellar.expert/explorer/testnet/tx/00ad40b6c2232325504b434e04506df1209e70cec3cf5ec76e6911a3b045cd04), [the contract refuses a thief who holds the agent's key](https://stellar.expert/explorer/testnet/tx/f8a600257e6635ce0e1ea1de4f0d32aae52948660fdaeb8545c15b0a767a7674), [the treasury buys from an x402 service](https://stellar.expert/explorer/testnet/tx/31230724fc04362c150cb1266d580c1d8c58990de7d143dfc9e0c6f0ba1294c6).
 
 | If you are judging | Where to look |
 |---|---|
@@ -66,8 +66,9 @@ Agents with limits are not a new idea on Stellar, and we did not invent it:
 - The official guide on [letting an agent spend](https://developers.stellar.org/docs/tools/cli/agent-cli/guides/delegate-spending) compares five ways to do it from the command line, and says that none of them is a policy engine.
 - OpenZeppelin has [spending limits for smart accounts](https://docs.openzeppelin.com/stellar-contracts/accounts/policies), as reusable pieces.
 - At earlier Stellar hackathons, [SentinelShield](https://dorahacks.io/buidl/42644) and [OrbitSafe](https://dorahacks.io/buidl/42616) gave agents a wallet with a cap and a list of recipients, [Shieldex](https://dorahacks.io/buidl/42800) added privacy, and [Prism](https://dorahacks.io/buidl/45981) also puts the contract, not the model, in charge.
+- In this same event, by their own descriptions: [Fisc](https://dorahacks.io/buidl/56663) pays a company's listed bills and lends spare cash with the owners' approval, [Tyche](https://dorahacks.io/buidl/57186) refills wallets on other networks inside contract limits, [Ekman](https://dorahacks.io/buidl/56542) invests what the next payouts do not need, and [OrbitVault](https://dorahacks.io/buidl/56839) joins spending caps with x402.
 
-Those protect what an agent **spends**. Upbeat is about a company's whole cash, which also has to **earn** and to **reach suppliers elsewhere**. What we add:
+Most of them protect what an agent **spends**, and each of the newest ones covers a part of the rest. Upbeat is about a company's whole cash, which has to **earn**, **pay** and **reach suppliers elsewhere** under one set of limits. What we add:
 
 1. **One limit for everything.** Yield, bills on six networks and x402 purchases share the same daily limit, the same minimum that stays ready and the same price check. There is no side door between modules.
 2. **The contract pays abroad by itself.** It burns the dollars through Circle, to a recipient read from the approved list. The agent never holds them, not even for a second.
@@ -119,7 +120,7 @@ flowchart LR
 | Approved places | Money only goes to work where the owner allowed |
 | Approved recipients | Network and address are fixed when the owner approves them. They can be switched off, never edited |
 | Most per payment | One payment cannot pass it |
-| Daily limit | One allowance shared by payments and yield. Bringing money back does not restore it. It starts again a day after the first move, all at once |
+| Daily limit | One allowance shared by payments and yield. Bringing money back does not restore it. It starts again all at once, one day after the treasury was created or after the first move of the last period |
 | Ready money | A minimum always stays in the treasury |
 | Highest fee | What Circle may keep from a payment |
 | Dollar price | The agent stops if Reflector says a dollar is worth less than the owner's floor, or has no recent price |
@@ -154,7 +155,7 @@ The contract cannot be upgraded, and has no function that lets the agent withdra
 
 **The rules said 250 of 500 could leave. Exactly 250 left, all to the approved supplier. The thief ended with 0, and the owner took out the rest.**
 
-**The honest limits of the idea.** A stolen key can still pay the wrong bill to the right person. And the number is for one period: when the daily limit starts again, the same amount could leave once more, even minutes later if the thief waits for that moment. It stops when the owner pauses the agent. This treasury had a daily limit of 250. The app starts with 500, so there a new demo says "up to $450".
+**The honest limits of the idea.** A stolen key can still pay the wrong bill to the right person. And the number is for one period. When the daily limit starts again, the whole limit can leave again, even minutes later if the thief waits for that moment, and so on each period until the owner pauses the agent. The app shows that second figure next to the first. This treasury had a daily limit of 250. The app starts with 500, so there a new demo says "up to $450".
 
 ## Where this goes
 
@@ -211,7 +212,7 @@ Tests: `cargo test` in `contracts/` (38 for the treasury, and every refusal has 
 
 **Limits today**
 
-- x402 depends on a public service, x402.org, which failed several times on 28 December. When that happens the agent waits until its signature can no longer be used, and then it knows for sure whether it paid.
+- x402 depends on a public service, x402.org, which failed several times on 28 December. The agent does not trust the answer of the service: it asks the network if its signature was used, and waits until it can no longer be used. If the network itself cannot say, the agent says so and does not try again.
 - A payment you make yourself is not marked as paid in the contract. The app takes the bill away from the agent, so do not hand it over again.
 - The daily limit renews all at once, as in [Stellar's guide](https://developers.stellar.org/docs/build/guides/contract-accounts/advanced-patterns). A limit that renews little by little is the next version of the contract.
 - Not audited, one owner key, and demo keys live in your browser. They are throwaway test keys.
@@ -269,16 +270,18 @@ These come from full runs on 28 December 2026 with that exact code, and `npm run
 | Pay someone the owner switched off | Error 20, `PayeeNotApproved` | [6510481e…](https://stellar.expert/explorer/testnet/tx/6510481e13223db99f81add2644142c53cfbf5a70e576e66141538ff89fd0e13) |
 | Pay while paused | Error 3, `Paused` | [1e2f4cca…](https://stellar.expert/explorer/testnet/tx/1e2f4cca5aeed753af01040b407c83c04efe4c65e7105d0bd6c819957c6252be) |
 
-**The treasury pays on Stellar and with x402** (treasury [`CDWUJFHBIEMVUMU73GDZ3TG7BA5X7633LQQLNPSYL6FULW6RTGS6YH2A`](https://stellar.expert/explorer/testnet/contract/CDWUJFHBIEMVUMU73GDZ3TG7BA5X7633LQQLNPSYL6FULW6RTGS6YH2A))
+**The treasury pays on Stellar and with x402** (treasury [`CDEKEMAFP5TTZX6XANQ6GI4STQOPOFAVXLCUAYLB6L5K3F764CXGBQLR`](https://stellar.expert/explorer/testnet/contract/CDEKEMAFP5TTZX6XANQ6GI4STQOPOFAVXLCUAYLB6L5K3F764CXGBQLR))
 
 | Step | Transaction |
 |---|---|
-| The owner approves the service once | [d9a832f8…](https://stellar.expert/explorer/testnet/tx/d9a832f831741621a542778e1a01a54db337ab2d7f8b803cce5e32e381e74143) |
-| The agent brings back 0.25, what the service costs | [ca990d94…](https://stellar.expert/explorer/testnet/tx/ca990d9403031c1032daba9e0f59225d9c8db22ccd0fc05544ced6585f770d46) |
-| The treasury pays it through the public facilitator | [a386b806…](https://stellar.expert/explorer/testnet/tx/a386b806e2c9acf6694ceff5bf15bf0047b645a53d4b06686a08ab646d378dd7) |
-| The agent pays a 5 dollar bill on Stellar | [77e9796c…](https://stellar.expert/explorer/testnet/tx/77e9796c2b5caaa3a36337e7e1c33f9a0ba8e61f9593aed882394d89a14f284e) |
-| Refused: a service nobody approved, `PayeeNotApproved` | [bdca62b1…](https://stellar.expert/explorer/testnet/tx/bdca62b18d822d07f74a266d6f0e8c18735d1c17f671488849cb7ee28e94b6b4) |
-| Refused: too much for one payment, `OverMaxPayment` | [16c4a068…](https://stellar.expert/explorer/testnet/tx/16c4a068e65a34d8b2deff55b0f6e9c5c0ef1151bb4acd5351ad0005b97d724f) |
+| The owner approves the service once | [65007c2a…](https://stellar.expert/explorer/testnet/tx/65007c2a527907bb2f55d6cdc8ae61fc1190e8233d3a112937ec84dc3040f7a6) |
+| The agent brings back 0.25, what the service costs | [e5d18ae9…](https://stellar.expert/explorer/testnet/tx/e5d18ae937e6573bf1170e8cce7f1180d8c2c96395ce31cad63034d7fcf7a711) |
+| The treasury pays it through the public facilitator | [31230724…](https://stellar.expert/explorer/testnet/tx/31230724fc04362c150cb1266d580c1d8c58990de7d143dfc9e0c6f0ba1294c6) |
+| The agent pays a 5 dollar bill on Stellar | [d9ba2872…](https://stellar.expert/explorer/testnet/tx/d9ba28728a3433071a164638080a0d757e7a9c65e45577ead1a074e51197a0f0) |
+| Refused: a service nobody approved, `PayeeNotApproved` | [03035b1e…](https://stellar.expert/explorer/testnet/tx/03035b1edb53961a5650721d8dd5e911399fa725df19d65516397fd676e6997e) |
+| Refused: too much for one payment, `OverMaxPayment` | [bf7b5d15…](https://stellar.expert/explorer/testnet/tx/bf7b5d15e08e0cbbeaa5eb064696214282a571adc2692734bb1098c34ce77b26) |
+
+In the same run the service also misbehaved on purpose: it charged and answered with an error, charged and gave no receipt, and failed before charging. Each time the agent asked the network and knew if it had paid, and what it knew matched what left the treasury to the cent.
 
 **There and back** (treasury [`CAZITLNFF37JFRNFKWNE4FX5SEJSODDAW4GPGGUXRWGGZPVKOQBVAHHT`](https://stellar.expert/explorer/testnet/contract/CAZITLNFF37JFRNFKWNE4FX5SEJSODDAW4GPGGUXRWGGZPVKOQBVAHHT))
 
