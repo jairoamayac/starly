@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { STRINGS, type Lang, type Strings } from "./i18n";
 import { API, api, session as store, type Session, type KeyRow, type Agent, type Corridor, type Order, type Pool, type Quote, type Ramp, type Route, type BlendTreasury, type Side, type WalletStatus, type YieldInfo } from "./api";
 import { connectWallet, signXdr } from "./wallet";
+import "./styles.css";
 
 const CORRIDORS: { code: Corridor; flag: string; name: { en: string; es: string } }[] = [
   { code: "VES", flag: "🇻🇪", name: { en: "Bolívar", es: "Bolívar" } },

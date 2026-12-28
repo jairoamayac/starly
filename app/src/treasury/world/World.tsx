@@ -2,12 +2,14 @@
  * The guided story behind the welcome page. Beat walks from island to island as the page
  * scrolls: `story.t` goes from 0 (first screen) to 4 (last), and everything follows from it.
  */
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { createRoot, extend, useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import * as T from "three";
-import { Bars, Beat, C, Coin, Coins, Gate, Jar, Puck, Tag, clay, heap, pose, seeded, stack } from "./clay";
+import { Bars, Beat, C, Coin, Coins, Gate, Jar, Puck, Tag, HEAVY, clay, heap, pose, seeded, stack } from "./clay";
 import { useStudioLight } from "./light";
 import { SKY, where, type Story } from "./path";
+
+extend({ Group: T.Group, Mesh: T.Mesh, InstancedMesh: T.InstancedMesh, Sprite: T.Sprite, Fog: T.Fog, DirectionalLight: T.DirectionalLight, OrthographicCamera: T.OrthographicCamera, PlaneGeometry: T.PlaneGeometry, SphereGeometry: T.SphereGeometry, CapsuleGeometry: T.CapsuleGeometry, MeshBasicMaterial: T.MeshBasicMaterial, SpriteMaterial: T.SpriteMaterial });
 
 const ISLAND = [[0, 0, 0], [9, -1.6, -3], [18, 0.2, 0.5], [27, -1.2, -3], [40, 3.4, 1]].map(([x, y, z]) => new T.Vector3(x, y, z));
 /** Where the camera stands, seen from each island, and the height it looks at. */
@@ -27,7 +29,7 @@ const anchors = ISLAND.slice(0, -1).map((a, i) => {
   });
 });
 
-function Traveller({ story }: { story: RefObject<Story> }) {
+function Traveller({ story, centred }: { story: RefObject<Story>; centred: boolean }) {
   const drive = useRef(pose());
   const coin = useRef<T.Mesh>(null);
   const { scene, camera } = useThree();
@@ -72,7 +74,7 @@ function Traveller({ story }: { story: RefObject<Story> }) {
     camera.position.x += Math.sin(time * 0.35) * 0.18;
     tmp.look.y += T.MathUtils.lerp(from[3], to[3], f);
     camera.lookAt(tmp.look);
-    const side = T.MathUtils.lerp(SIDE[i], SIDE[i + 1], f);
+    const side = centred ? 0 : T.MathUtils.lerp(SIDE[i], SIDE[i + 1], f);
     (camera as T.PerspectiveCamera).setViewOffset(size.width, size.height, tall ? 0 : -side * size.width * 0.21, tall ? -size.height * 0.22 : 0, size.width, size.height);
 
     const fog = scene.fog as T.Fog, far = tmp.cam.distanceTo(tmp.look);
@@ -85,13 +87,13 @@ function Traveller({ story }: { story: RefObject<Story> }) {
 /** Coins flying in arcs from one point to others. */
 function Flight({ from, to, n = 7, lift = 1.6, speed = 0.28 }: { from: [number, number, number]; to: [number, number, number][]; n?: number; lift?: number; speed?: number }) {
   const group = useRef<T.Group>(null);
-  useFrame(({ clock }) => group.current!.children.forEach((c, i) => {
+  useFrame(({ clock }) => group.current!.parent!.visible && group.current!.children.forEach((c, i) => {
     const u = (clock.elapsedTime * speed + i / n) % 1, d = to[i % to.length];
     c.position.set(T.MathUtils.lerp(from[0], d[0], u), T.MathUtils.lerp(from[1], d[1], u) + 4 * u * (1 - u) * lift, T.MathUtils.lerp(from[2], d[2], u));
     c.rotation.set(u * 7, i, 0);
     c.scale.setScalar(Math.min(1, u * 6, (1 - u) * 6) * 0.72);
   }));
-  return <group ref={group}>{Array.from({ length: n }, (_, i) => <Coin key={i} />)}</group>;
+  return <group ref={group}>{Array.from({ length: n }, (_, i) => <Coin key={i} small />)}</group>;
 }
 
 /** A network's own logo, untouched: flat, in its colours and on plain white clay. */
@@ -155,7 +157,7 @@ function Night({ story }: { story: RefObject<Story> }) {
   return (
     <group ref={g}>
       <Stars />
-      <group position={ISLAND[1]}><Snore position={[1, 2.9, 0.3]} /><mesh position={[-4.4, 5, -6]} material={clay("#fff3b8", 2, 3)}><sphereGeometry args={[1.1, 40, 30]} /></mesh></group>
+      <Island story={story} n={1}><Snore position={[1, 2.9, 0.3]} /><mesh position={[-4.4, 5, -6]} material={clay("#fff3b8", 2, 3)}><sphereGeometry args={[1.1, 40, 30]} /></mesh></Island>
     </group>
   );
 }
@@ -167,8 +169,36 @@ function Stones({ story, leg, at }: { story: RefObject<Story>; leg: number; at: 
   return <group ref={g}>{at.map((p, k) => <group key={k} position={p}><Puck r={0.85} h={0.34} color={k % 2 ? C.white : C.stone} /></group>)}</group>;
 }
 
-function Scene({ story }: { story: RefObject<Story> }) {
+/** An island is only drawn while Beat is on it or on the way. */
+function Island({ story, n, children }: { story: RefObject<Story>; n: number; children: ReactNode }) {
+  const g = useRef<T.Group>(null);
+  useFrame(() => { g.current!.visible = Math.abs(story.current.t - n) < 1.3; });
+  return <group ref={g} position={ISLAND[n]}>{children}</group>;
+}
+
+/** Compiles every material before the first frame, so scrolling never stops to do it. */
+function useWarmUp(onWarm: () => void) {
+  const { gl, scene, camera } = useThree();
+  useEffect(() => { let on = true; gl.compileAsync(scene, camera).then(() => on && onWarm(), () => on && onWarm()); return () => { on = false; }; }, []);
+}
+/** If the device cannot keep up, draws fewer pixels instead of fewer frames. */
+function useTempo() {
+  const setDpr = useThree((s) => s.setDpr);
+  const m = useRef({ sum: 0, n: 0, cuts: 0 });
+  useFrame(({ viewport }, delta) => {
+    const c = m.current;
+    if (delta > 0.25 || c.cuts > 2) return; // back from another tab, or nothing left to cut
+    c.sum += delta;
+    if (++c.n < 60) return;
+    if (c.sum / c.n > 1 / 45) { c.cuts++; setDpr(Math.max(0.7, viewport.dpr * 0.78)); }
+    c.sum = c.n = 0;
+  });
+}
+
+function Scene({ story, centred, onWarm }: { story: RefObject<Story>; centred: boolean; onWarm: () => void }) {
   useStudioLight(0.5);
+  useWarmUp(onWarm);
+  useTempo();
   const sun = useRef<T.DirectionalLight>(null);
   const pile = useMemo(() => heap(90, 2), []);
   const start = useMemo(() => [...stack(-1.6, 0.9, 5), ...stack(1.5, 1.1, 3, 4), ...stack(1.95, 0.35, 6, 9), [-0.75, 0.07, 1.7] as [number, number, number]], []);
@@ -185,30 +215,53 @@ function Scene({ story }: { story: RefObject<Story> }) {
       <fog attach="fog" args={[SKY[0], 15, 34]} />
       <directionalLight ref={sun} intensity={2.3} castShadow shadow-mapSize={[1024, 1024]} shadow-radius={6} shadow-bias={-0.0005} shadow-normalBias={0.035}><orthographicCamera attach="shadow-camera" args={[-7, 7, 7, -5, 0.1, 30]} /></directionalLight>
       <directionalLight position={[8, 3, -6]} intensity={0.9} color="#d6ceff" />
-      <Traveller story={story} />
+      <Traveller story={story} centred={centred} />
       <Night story={story} />
       {anchors.map((a, i) => <Stones key={i} story={story} leg={i} at={a.slice(1, -1)} />)}
 
-      <group position={ISLAND[0]}><Puck r={2.8} h={0.7} color="#f1eee4" soft={0.3} /><Coins at={start} /></group>
-      <group position={ISLAND[1]}><Puck r={2.8} h={0.7} color={C.lilac} soft={0.3} /><Coins at={pile} /></group>
-      <group position={ISLAND[2]}><Puck r={3.1} h={0.7} color="#f1eee4" soft={0.3} />
+      <Island story={story} n={0}><Puck r={2.8} h={0.7} color="#f1eee4" soft={0.3} /><Coins at={start} /></Island>
+      <Island story={story} n={1}><Puck r={2.8} h={0.7} color={C.lilac} soft={0.3} /><Coins at={pile} /></Island>
+      <Island story={story} n={2}><Puck r={3.1} h={0.7} color="#f1eee4" soft={0.3} />
         <Bars color={C.teal} heights={[0.9, 1.6, 2.3]} position={[1.9, 0, -0.9]} /><Bars color={C.lilac} heights={[0.6, 0.9, 0.7]} position={[0.1, 0, -2]} /><Jar position={[-1.8, 0, 0.5]} scale={0.8} />
-        <Flight from={[0.1, 2.3, 0]} to={[[1.9, 2.4, -0.9]]} n={5} lift={1.3} speed={0.36} /></group>
-      <group position={ISLAND[3]}><Puck r={3.1} h={0.7} color="#f1eee4" soft={0.3} /><Gate position={[0, 0, -0.7]} /><group position={[0, 0, -2]}><Coins at={lure} scale={1.1} /></group></group>
-      <group position={ISLAND[4]}><Puck r={1.7} h={0.6} color={C.gold} soft={0.26} /><Networks radius={2.75} center={[0, 1.75, -0.4]} /></group>
+        <Flight from={[0.1, 2.3, 0]} to={[[1.9, 2.4, -0.9]]} n={5} lift={1.3} speed={0.36} /></Island>
+      <Island story={story} n={3}><Puck r={3.1} h={0.7} color="#f1eee4" soft={0.3} /><Gate position={[0, 0, -0.7]} /><group position={[0, 0, -2]}><Coins at={lure} scale={1.1} /></group></Island>
+      <Island story={story} n={4}><Puck r={1.7} h={0.6} color={C.gold} soft={0.26} /><Networks radius={2.75} center={[0, 1.75, -0.4]} /></Island>
     </>
   );
 }
 const LIGHT = new T.Vector3(-5, 9, 6);
 
-export default function World({ story, active, onReady }: { story: RefObject<Story>; active: boolean; onReady?: () => void }) {
-  const [fonts, setFonts] = useState(false);
-  useEffect(() => { document.fonts.load('700 60px "Inter Tight"').finally(() => setFonts(true)); }, []);
-  if (!fonts) return null; // the name tags are drawn with the brand font
-  return (
-    <Canvas aria-hidden shadows="percentage" dpr={[1, 1.6]} frameloop={active ? "always" : "never"} camera={{ fov: 30, near: 0.5, far: 60, position: [0, 3, 12] }}
-      gl={{ alpha: true, antialias: true, toneMapping: T.NeutralToneMapping, powerPreference: "high-performance" }} onCreated={() => onReady?.()} style={{ pointerEvents: "none" }}>
-      <Scene story={story} />
-    </Canvas>
-  );
+const breath = () => new Promise((ok) => setTimeout(ok));
+
+/**
+ * Draws the story. It uses R3F's root and not its <Canvas>, which would bring in all of
+ * three.js: only the pieces named in `extend` end up in the download.
+ */
+export default function World({ story, active, onReady, centred = false }: { story: RefObject<Story>; active: boolean; onReady?: () => void; centred?: boolean }) {
+  const box = useRef<HTMLDivElement>(null);
+  const run = useRef<(on: boolean) => void>(null);
+  useEffect(() => {
+    const el = box.current!, canvas = document.createElement("canvas");
+    el.append(canvas);
+    const root = createRoot(canvas);
+    let on = true, shown = false, frames = active;
+    const configure = () => root.configure({
+      shadows: "percentage", dpr: [1, 1.6], frameloop: shown && frames ? "always" : "never",
+      size: { width: el.clientWidth, height: el.clientHeight, top: 0, left: 0 }, camera: { fov: 30, near: 0.5, far: 60, position: [0, 3, 12] },
+      gl: { alpha: true, antialias: true, toneMapping: T.NeutralToneMapping, powerPreference: "high-performance", preserveDrawingBuffer: centred },
+    });
+    const fit = new ResizeObserver(() => { if (on && el.clientWidth) configure(); });
+    const start = () => { if (!on) return; shown = true; configure(); requestAnimationFrame(() => requestAnimationFrame(() => on && onReady?.())); };
+    (async () => {
+      await document.fonts.load("700 60px Inter").catch(() => {}); // the name tags are drawn with it
+      for (const make of [...HEAVY, configure]) { if (!on) return; await make(); await breath(); }
+      if (!on) return;
+      root.render(<Scene story={story} centred={centred} onWarm={start} />);
+      fit.observe(el);
+    })().catch(() => {}); // no 3D here: the picture underneath stays
+    run.current = (v) => { frames = v; if (shown) configure(); };
+    return () => { on = false; run.current = null; fit.disconnect(); root.unmount(); canvas.remove(); };
+  }, []);
+  useEffect(() => { run.current?.(active); }, [active]);
+  return <div ref={box} aria-hidden style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }} />;
 }

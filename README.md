@@ -92,8 +92,8 @@ Contract tests: `cd contracts && cargo test`.
 
 | | |
 |---|---|
-| **New for Stellar Hacks: Full Orbit** (28 December 2026) | `contracts/policy-treasury`, `contracts/test-dollars`, `agent/src/treasury`, `agent/treasury.json`, `app/src/treasury` |
-| **Before that** (20 December 2026, Build Your Bridge) | The cash in and out module: router contract, routing agent and its app. It lives at `#bridge` and is described in [docs/bridge.md](docs/bridge.md) |
+| **The treasury** (28 December 2026) | `contracts/policy-treasury`, `contracts/test-dollars`, `agent/src/treasury`, `agent/treasury.json`, `app/src/treasury` |
+| **The first module** (20 December 2026) | Cash in and out: router contract, routing agent and its app. It was not submitted to any other hackathon. It lives at `#bridge` and is described in [docs/bridge.md](docs/bridge.md) |
 | **Real on testnet** | The treasury contract, every move and refusal, the Blend v2.1 and DeFindex contracts, the rates and interest read from them, and the transfers to other networks |
 | **Not real** | The money is testnet USDC. Testnet rates say nothing about mainnet rates. In the bridge module, bank transfers are simulated |
 

@@ -1,12 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Rate } from "../../../agent/src/treasury/core";
 import { COPY, money, pct, type Lang } from "./copy";
 import { Story } from "./Story";
-import { DEMO_CASH, t as net, type Rules } from "./session";
+import { DEMO_CASH, cfg, type Rules } from "./store";
 
 export function Welcome({ lang, onOpen, onWatch }: { lang: Lang; onOpen: (r?: Rules) => void; onWatch?: () => void }) {
   const c = COPY[lang];
-  const open = <button className="ub-btn ink" onClick={() => onOpen()}>{c.open}</button>;
+  const open = <button className="ub-btn ink" onPointerEnter={() => import("./session")} onClick={() => onOpen()}>{c.open}</button>;
   return (
     <main className="ub-stack">
       <Story lang={lang} end={<div className="ub-row"><button className="ub-btn gold" onClick={() => onOpen()}>{c.open}</button></div>}
@@ -18,12 +18,12 @@ export function Welcome({ lang, onOpen, onWatch }: { lang: Lang; onOpen: (r?: Ru
       </div>
       <section className="ub-why">
         {c.why.map(([img, h, p]) => (
-          <article key={img} className={img}><img src={`/art/${img}.webp`} alt="" width="720" height="720" loading="lazy" /><h2>{h}</h2><p>{p}</p></article>
+          <article key={img} className={img}><img src={`/art/${img}.webp`} alt="" width="720" height="720" loading="lazy" decoding="async" /><h2>{h}</h2><p>{p}</p></article>
         ))}
       </section>
       <section className="ub-last">
         <div><h2>{c.last}</h2><p>{c.lastLead}</p>{open}</div>
-        <img src="/art/beat.webp" alt="" width="720" height="720" loading="lazy" />
+        <img src="/art/beat.webp" alt="" width="720" height="720" loading="lazy" decoding="async" />
       </section>
     </main>
   );
@@ -86,16 +86,25 @@ function Planner({ lang, onUse }: { lang: Lang; onUse: (r: Rules) => void }) {
 function Rates({ lang }: { lang: Lang }) {
   const c = COPY[lang];
   const [rates, setRates] = useState<Record<string, Rate | null>>({});
+  const card = useRef<HTMLElement>(null);
+  // Reading the rates needs the Stellar SDK, so it waits until the reader is on the way here.
+  // That also has it ready by the time someone opens a demo.
   useEffect(() => {
     let live = true;
-    net.cfg.venues.forEach((v) => net.rate(v).then((r) => live && setRates((x) => ({ ...x, [v.id]: r }))));
-    return () => { live = false; };
+    const near = new IntersectionObserver((seen) => {
+      if (!seen.some((e) => e.isIntersecting)) return;
+      near.disconnect();
+      const none = (id: string) => live && setRates((x) => ({ ...x, [id]: null }));
+      import("./session").then(({ t }) => cfg.venues.forEach((v) => t.rate(v).then((r) => live && setRates((x) => ({ ...x, [v.id]: r })), () => none(v.id))), () => cfg.venues.forEach((v) => none(v.id)));
+    }, { rootMargin: "200% 0px" });
+    near.observe(card.current!);
+    return () => { live = false; near.disconnect(); };
   }, []);
   return (
-    <section className="ub-card dark">
+    <section ref={card} className="ub-card dark">
       <h2>{c.today}</h2>
       <ul className="ub-rates">
-        {net.cfg.venues.map((v) => {
+        {cfg.venues.map((v) => {
           const r = rates[v.id];
           return (
             <li key={v.id} className={v.allowed ? "" : "off"}>

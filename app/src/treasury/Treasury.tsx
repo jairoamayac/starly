@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
-import { Board, type Tab } from "./Board";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import type { Tab } from "./Board";
 import { Welcome } from "./Welcome";
 import { Hop, Mark, StellarLogo } from "./brand";
 import { COPY, type Lang } from "./copy";
-import { demoStore, openDemo, sharedFrom, shareLink, showcase, type Demo, type Rules, type SetupStep } from "./session";
+import { demoStore, sharedFrom, shareLink, showcase, type Demo, type Rules, type SetupStep } from "./store";
 import "./treasury.css";
+
+// The treasury screens and the Stellar SDK wait until someone opens a treasury.
+const Board = lazy(() => import("./Board").then((m) => ({ default: m.Board })));
 
 const REPO = "https://github.com/truway-xyz/confluence";
 const STEPS: SetupStep[] = ["accounts", "rules", "dollars", "deposit"];
@@ -49,6 +52,7 @@ export default function Treasury() {
     setError(null);
     scrollTo(0, 0);
     try {
+      const { openDemo } = await import("./session");
       save(await openDemo((s) => setDone((x) => [...x, s]), r));
       setMode("demo");
     } catch (e) {
@@ -86,7 +90,7 @@ export default function Treasury() {
         </div>
       </header>
 
-      {credits ? (
+      <Suspense fallback={<main className="ub-loading" aria-live="polite"><Hop />{c.loading}</main>}>{credits ? (
         <main className="ub-stack ub-credits">
           <div className="ub-head"><h1>{c.creditsPage.title}</h1><button className="ub-btn gold" onClick={closeShared}>{c.creditsPage.back}</button></div>
           <dl className="ub-card">{c.creditsPage.items.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
@@ -112,7 +116,7 @@ export default function Treasury() {
       ) : demo && (
         <Board key={demo.id} lang={lang} tab={tab} id={demo.id} fromLedger={demo.fromLedger} refusals={demo.refusals} demo={demo} save={save} onTab={(t) => { setTab(t); scrollTo(0, 0); }}
           onLeave={() => { save(null); setMode("welcome"); setTab("home"); }} />
-      )}
+      )}</Suspense>
 
       <footer className="ub-foot"><span><a href="#credits">{c.credits}</a><a href="#bridge">{c.bridge}</a><a href={REPO} target="_blank" rel="noreferrer">{c.code}</a></span>
       </footer>

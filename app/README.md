@@ -18,7 +18,16 @@ npm run art                                   # renders public/art/*.webp again
 npm run art http://localhost:5173 send work   # only some shots
 ```
 
+`poster-wide` and `poster-tall` are the opening scene as a picture. They show while the 3D loads, so render them again if that scene changes.
+
 To make a new picture or a scene for a video, add a shot in `src/treasury/world/studio.tsx`.
+
+## Keeping it fast
+
+- The page opens with text, one font file and a picture. Scrolling, 3D and texture load after that, in that order (`Story.tsx`).
+- The Stellar SDK loads when someone nears the rates or opens a treasury. Keep it out of `store.ts`, which the first screen uses; anything that needs it goes in `session.ts`.
+- `World.tsx` names the pieces of three.js it uses in `extend`. A new kind of element has to be added there or it will not draw.
+- The scene lowers its resolution on devices that cannot keep up, and stops drawing when it is off screen.
 
 ## The earlier cash in and out module (`#bridge`)
 

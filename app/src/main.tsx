@@ -1,9 +1,8 @@
 import { StrictMode, Suspense, lazy, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import Treasury from "./treasury/Treasury";
-import "./styles.css";
 
-// The treasury is the product. Cash in and out (the Build Your Bridge app) lives at #bridge.
+// The treasury is the product. Cash in and out, an earlier module, lives at #bridge.
 const Bridge = lazy(() => import("./App"));
 const isBridge = () => /^#(bridge|docs)/.test(location.hash);
 
@@ -16,6 +15,13 @@ function Root() {
   }, []);
   return bridge ? <Suspense fallback={null}><Bridge /></Suspense> : <Treasury />;
 }
+
+// After a new version is published, a page left open asks for files that are gone. Reload it, once.
+addEventListener("vite:preloadError", () => {
+  if (!navigator.onLine || sessionStorage.getItem("reloaded")) return;
+  sessionStorage.setItem("reloaded", "1");
+  location.reload();
+});
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

@@ -1,7 +1,7 @@
 # Confluence: cash in and out
 
-> This is the module built for Build Your Bridge (20 December 2026). The project's main product is now the
-> [treasury](../README.md). This app is still there, at `#bridge`. Since 28 December its idle allocation points to
+> This is the first module of the project, built on 20 December 2026 and not submitted to any other hackathon.
+> The main product is now the [treasury](../README.md). This app is still there, at `#bridge`. Since 28 December its idle allocation points to
 > Blend v2.1; the Blend transactions listed below were made in the older v2 pool.
 
 [![CI](https://github.com/truway-xyz/confluence/actions/workflows/ci.yml/badge.svg)](https://github.com/truway-xyz/confluence/actions/workflows/ci.yml)
@@ -11,11 +11,11 @@
 
 **One liquidity pool for LatAm cash-in and cash-out, one API for any app, one agent that picks the best route.**
 
-Built for **Build Your Bridge: Hackathon** (Stellar Chile, Stellar Türkiye, Rise In), track 1: Payments & Remittances and DeFi & Savings. Corridors: **Venezuela (VES), Colombia (COP), Chile (CLP) and Brazil (BRL)**, all in one product.
+Corridors: **Venezuela (VES), Colombia (COP), Chile (CLP) and Brazil (BRL)**, all in one product.
 
-> Status: hackathon build on Stellar testnet. Not audited. Do not use with real funds.
+> Status: prototype on Stellar testnet. Not audited. Do not use with real funds.
 
-## For judges: see it in 5 minutes
+## See it in 5 minutes
 
 **Live app:** https://confluence-ece.pages.dev (landing and **Documentation** open without a wallet; **Launch app** asks for a testnet wallet signature). The API behind it is the same agent as `npm start`, exposed through a Cloudflare tunnel; if it is down, run it locally with the steps below.
 
@@ -226,7 +226,7 @@ Sign in with a Stellar wallet, then create named API keys from the Developers vi
 
 ## Reused and new
 
-Written during the hackathon: the router contract, the routing agent and the app. Adapted from earlier Truway work: the share accounting of Truway's `reserve-vault` (SEP-56) and patterns from the Treasury Keeper agent runtime.
+Written on 20 December 2026: the router contract, the routing agent and the app. Adapted from earlier Truway work: the share accounting of Truway's `reserve-vault` (SEP-56) and patterns from the Treasury Keeper agent runtime.
 
 ## What is live and what is simulated
 

@@ -8,7 +8,8 @@ import { createRoot } from "react-dom/client";
 import * as T from "three";
 import { Bars, Beat, C, Coin, Coins, Gate, Jar, Puck, Receipt, heap, pose, stack, type Pose } from "./clay";
 import { useStudioLight } from "./light";
-import { Networks } from "./World";
+import "../treasury.css"; // for the brand font on the name tags
+import World, { Networks } from "./World";
 
 function Still({ p = {} }: { p?: Partial<Pose> }) { const d = useRef(pose(p)); return <Beat drive={d} />; }
 type Shot = { cam: [number, number, number]; look: [number, number, number]; el: ReactNode };
@@ -31,8 +32,11 @@ function Set({ shot }: { shot: Shot }) {
     </>
   );
 }
+// The opening scene itself, shown while the 3D loads: wide for computers, tall for phones.
+const poster = new URLSearchParams(location.search).get("shot")?.startsWith("poster");
 const shot = SHOTS[new URLSearchParams(location.search).get("shot") ?? "beat"];
 createRoot(document.getElementById("root")!).render(
+  poster ? <div style={{ position: "fixed", inset: 0 }}><World story={{ current: { t: 0 } }} active centred /></div> :
   <Canvas shadows="percentage" dpr={1} style={{ width: "100vw", height: "100vh" }} gl={{ alpha: true, antialias: true, toneMapping: T.NeutralToneMapping, preserveDrawingBuffer: true }}
     camera={{ fov: 28, position: shot.cam }} onCreated={({ camera }) => camera.lookAt(...shot.look)}>
     <Set shot={shot} />

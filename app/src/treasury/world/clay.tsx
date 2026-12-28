@@ -57,12 +57,12 @@ export function clay(color: string, repeat = 1, bump = 2.2, rough = 0.78): T.Mes
 }
 
 /** A disc with soft edges, standing on y = 0 and going down. */
-function puck(r: number, height: number, soft: number): T.LatheGeometry {
+function puck(r: number, height: number, soft: number, round = 56, edge = 8): T.LatheGeometry {
   const pts = [new T.Vector2(0, 0)];
-  for (let i = 0; i <= 8; i++) { const a = (i / 8) * (Math.PI / 2); pts.push(new T.Vector2(r - soft + Math.sin(a) * soft, -soft + Math.cos(a) * soft)); }
-  for (let i = 0; i <= 8; i++) { const a = (i / 8) * (Math.PI / 2); pts.push(new T.Vector2(r - soft + Math.cos(a) * soft, -height + soft - Math.sin(a) * soft)); }
+  for (let i = 0; i <= edge; i++) { const a = (i / edge) * (Math.PI / 2); pts.push(new T.Vector2(r - soft + Math.sin(a) * soft, -soft + Math.cos(a) * soft)); }
+  for (let i = 0; i <= edge; i++) { const a = (i / edge) * (Math.PI / 2); pts.push(new T.Vector2(r - soft + Math.cos(a) * soft, -height + soft - Math.sin(a) * soft)); }
   pts.push(new T.Vector2(0, -height));
-  const g = new T.LatheGeometry(pts.reverse(), 56);
+  const g = new T.LatheGeometry(pts.reverse(), round);
   // Flat mapping: the usual one squeezes the clay into streaks at the centre and the rim.
   const { position: p, uv } = g.attributes;
   for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) * 0.4 + p.getY(i) * 0.3, p.getZ(i) * 0.4 + p.getY(i) * 0.3);
@@ -75,26 +75,29 @@ export function Puck({ r, h, color, soft = 0.18, ...rest }: { r: number; h: numb
 
 // ----------------------------------------------------------------------- coins
 
-let coin: T.BufferGeometry | null = null;
-function coinGeometry() {
-  if (coin) return coin;
-  const disc = puck(0.36, 0.13, 0.05).rotateX(Math.PI / 2).translate(0, 0, 0.065);
+/** `small` is the same coin with a quarter of the triangles, for heaps and flights. */
+const coins: Partial<Record<"big" | "small", T.BufferGeometry>> = {};
+function coinGeometry(kind: "big" | "small") {
+  const made = coins[kind];
+  if (made) return made;
+  const fine = kind === "big";
+  const disc = puck(0.36, 0.13, 0.05, fine ? 48 : 26, fine ? 5 : 2).rotateX(Math.PI / 2).translate(0, 0, 0.065);
   const parts: T.BufferGeometry[] = [disc];
   const s = new T.CatmullRomCurve3([[0.1, 0.1], [0.02, 0.15], [-0.09, 0.11], [-0.08, 0.03], [0.05, -0.02], [0.1, -0.09], [0, -0.15], [-0.11, -0.11]].map(([x, y]) => new T.Vector3(x, y, 0)));
   for (const z of [0.068, -0.068]) {
-    parts.push(new T.TorusGeometry(0.285, 0.022, 8, 40).translate(0, 0, z));
+    parts.push(new T.TorusGeometry(0.285, 0.022, fine ? 8 : 4, fine ? 40 : 24).translate(0, 0, z));
     const flip = z < 0 ? Math.PI : 0;
-    parts.push(new T.TubeGeometry(s, 28, 0.03, 8).rotateY(flip).translate(0, 0, z), new T.CapsuleGeometry(0.022, 0.38, 4, 8).translate(0, 0, z));
+    parts.push(new T.TubeGeometry(s, fine ? 28 : 12, 0.03, fine ? 8 : 4).rotateY(flip).translate(0, 0, z), new T.CapsuleGeometry(0.022, 0.38, fine ? 4 : 1, fine ? 8 : 4).translate(0, 0, z));
   }
-  return (coin = mergeGeometries(parts)!);
+  return (coins[kind] = mergeGeometries(parts)!);
 }
 export const coinMaterial = () => {
   const m = clay(C.gold, 1, 0.8, 0.36);
   m.metalness = 0.28;
   return m;
 };
-export function Coin(props: { position?: [number, number, number]; rotation?: [number, number, number]; scale?: number; ref?: RefObject<T.Mesh | null> }) {
-  return <mesh geometry={coinGeometry()} material={coinMaterial()} castShadow {...props} />;
+export function Coin({ small, ...props }: { small?: boolean; position?: [number, number, number]; rotation?: [number, number, number]; scale?: number; ref?: RefObject<T.Mesh | null> }) {
+  return <mesh geometry={coinGeometry(small ? "small" : "big")} material={coinMaterial()} castShadow {...props} />;
 }
 export type Spot = [x: number, y: number, z: number, rx?: number, ry?: number, rz?: number];
 export function Coins({ at, scale = 1 }: { at: Spot[]; scale?: number }) {
@@ -105,7 +108,7 @@ export function Coins({ at, scale = 1 }: { at: Spot[]; scale?: number }) {
     ref.current!.instanceMatrix.needsUpdate = true;
     ref.current!.computeBoundingSphere();
   }, [at, scale]);
-  return <instancedMesh ref={ref} args={[coinGeometry(), coinMaterial(), at.length]} castShadow receiveShadow />;
+  return <instancedMesh ref={ref} args={[coinGeometry(at.length > 20 ? "small" : "big"), coinMaterial(), at.length]} castShadow receiveShadow />;
 }
 export function stack(x: number, z: number, n: number, seed = 1): Spot[] {
   const r = seeded(seed + n * 31);
@@ -189,6 +192,9 @@ export function Beat({ drive, color = C.gold }: { drive: RefObject<Pose>; color?
   );
 }
 
+/** The costly shapes, one per call, so the page can answer taps in between. */
+export const HEAVY = [clayTexture, bodyGeometry, () => coinGeometry("big"), () => coinGeometry("small")];
+
 // ---------------------------------------------------------------------- places
 
 function roundedBox(w: number, h: number, d: number, r: number) {
@@ -264,11 +270,11 @@ export function Receipt(props: { position?: [number, number, number]; rotation?:
 /** A name tag that always faces the reader. */
 export function Tag({ text, position, scale = 1 }: { text: string; position: [number, number, number]; scale?: number }) {
   const { map, w } = useMemo(() => {
-    const cv = document.createElement("canvas"), g = cv.getContext("2d")!, font = '700 60px "Inter Tight", Inter, sans-serif';
-    g.font = font;
+    const cv = document.createElement("canvas"), g = cv.getContext("2d")!, font = '700 60px Inter, sans-serif';
+    g.font = font; g.letterSpacing = "-1.8px";
     const w = Math.ceil(g.measureText(text).width) + 64;
     cv.width = w; cv.height = 104;
-    g.font = font; g.fillStyle = "#fff"; g.beginPath(); g.roundRect(0, 0, w, 104, 52); g.fill();
+    g.font = font; g.letterSpacing = "-1.8px"; g.fillStyle = "#fff"; g.beginPath(); g.roundRect(0, 0, w, 104, 52); g.fill();
     g.fillStyle = "#0f0f0f"; g.textBaseline = "middle"; g.textAlign = "center"; g.fillText(text, w / 2, 55);
     const map = new T.CanvasTexture(cv);
     map.colorSpace = T.SRGBColorSpace;
