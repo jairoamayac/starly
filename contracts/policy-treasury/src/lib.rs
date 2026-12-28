@@ -20,8 +20,9 @@
 //!   withdraw, paused or not.
 //!
 //! The rules live here and not in the agent, so a buggy, tricked or stolen agent
-//! key is held to the same limits. Every move emits an event with the agent's
-//! reason. The contract cannot be upgraded.
+//! key is held to the same limits. The contract emits an event for every move, with the
+//! agent's reason, except when it signs a transfer on Stellar: there the token's own
+//! event is the record (see `__check_auth`). The contract cannot be upgraded.
 #![no_std]
 
 mod cctp;

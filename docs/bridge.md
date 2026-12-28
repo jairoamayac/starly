@@ -1,7 +1,7 @@
 # Confluence: cash in and out
 
 > This is the first module of the project, built on 20 December 2026. Like the rest, it was not submitted to any other hackathon.
-> The main product is now the [treasury](../README.md). This app is still there, at `#bridge`. Since 28 December its idle allocation points to
+> The main product is now the [treasury](../README.md). This app needs its own server, so it opens at `#bridge` only when you run it from the source. Since 28 December its idle allocation points to
 > Blend v2.1; the Blend transactions listed below were made in the older v2 pool.
 
 [![CI](https://github.com/truway-xyz/upbeat/actions/workflows/ci.yml/badge.svg)](https://github.com/truway-xyz/upbeat/actions/workflows/ci.yml)

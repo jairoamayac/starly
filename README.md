@@ -13,9 +13,9 @@ The agent puts idle dollars to work and pays the bills, on Stellar and on five o
 | If you are judging | Where to look |
 |---|---|
 | **Working product** | [Open a demo treasury](#how-to-run) in half a minute, with no wallet or account. The agent earns, pays on six networks and is refused, in English and Spanish |
-| **Innovation** | [We stole our own agent's key](#we-stole-the-agents-key). The rules said 250 dollars could leave, only to an approved supplier. Exactly 250 left, and the thief got 0 |
+| **Innovation** | [What already exists and what we add](#what-already-exists-and-what-we-add), and [we stole our own agent's key](#we-stole-the-agents-key). The rules said 250 dollars could leave, only to an approved supplier. Exactly 250 left, and the thief got 0 |
 | **Market fit** | [Who needs it and why now](#the-problem), and a [market size](#business-model-and-market) you can redo with a calculator, evidence against us included |
-| **Code quality** | The [architecture](docs/architecture.md) and its six decisions, checked by tests. 38 contract tests, five full runs on testnet, and `npm run proofs`, which asks each network if this README tells the truth |
+| **Code quality** | The [architecture](docs/architecture.md), with tests that keep it from drifting. 38 contract tests, a payment cut at every step in [`trip.test.ts`](agent/src/treasury/trip.test.ts), five full runs on testnet, and `npm run proofs`, which asks each network if this README tells the truth |
 
 ## The problem
 
@@ -24,8 +24,6 @@ The agent puts idle dollars to work and pays the bills, on Stellar and on five o
 In a December 2026 study of 300 finance and treasury leaders in the UK and Spain, [91 % expect AI agents to raise profits, and only 3 % trust AI to work without oversight](https://ffnews.com/news/ai-in-finance-embat-research-report-972c3114). In the same study [51 % would want an agent to put a cash surplus to work at 3 in the morning](https://itbrief.co.uk/story/finance-leaders-back-ai-profits-but-trust-gap-remains). What they ask for first is a full record of each action (49 %) and a person's approval for the critical ones (47 %).
 
 The fear is reasonable. In May 2026 an attacker [tricked an agent with a hidden message](https://oecd.ai/en/incidents/2026-05-04-4a73) into sending away tokens worth 150,000 to 200,000 dollars. No contract was broken: the agent simply had the power to do it. Limits written in the agent's own code or prompt do not help once the agent is the one that fails.
-
-**On Stellar the gap is documented.** The official guide on [letting an agent spend](https://developers.stellar.org/docs/tools/cli/agent-cli/guides/delegate-spending) compares five patterns, from a funded account to an allowance, and points out what none of them has: a list of allowed recipients, or a limit that renews each period. Upbeat adds both, enforced by a contract.
 
 Meanwhile the money waits:
 
@@ -47,8 +45,8 @@ Those are laboratory studies about bets and forecasts, not about treasuries. The
 - **Idle money works.** The agent moves it to the best rate among the places you allow.
 - **Bills get paid.** You approve each recipient once. The agent pays them on Stellar, Base, Solana, Arc, Arbitrum or Avalanche, and brings back from the yield only what the bill needs.
 - **The limits are not in the agent.** They are in the contract: who, how much at once, how much a day, what must stay ready, the highest fee, the lowest dollar price.
-- **It explains itself.** Every move is public with its reason. When it cannot pay, it waits, says why, and you can pay that bill yourself.
-- **You know the worst case.** At any second you see the most that could leave if the agent failed or its key were stolen. We [tested that number for real](#we-stole-the-agents-key).
+- **It explains itself.** Every move is public. Moves between places and payments to other networks also carry the agent's reason; a payment on Stellar shows who, to whom and how much. When it cannot pay, it waits, says why, and you can pay that bill yourself.
+- **You know the worst case.** At any second you see the most that could leave, until the daily limit starts again, if the agent failed or its key were stolen. We [tested that number for real](#we-stole-the-agents-key).
 - **You can always leave.** The owner can pause the agent, bring everything back and withdraw at any time.
 
 It is for startups and remote teams that already hold digital dollars and pay suppliers and contractors abroad.
@@ -60,6 +58,22 @@ It is for startups and remote teams that already hold digital dollars and pay su
 | Agent with its own funded account | Yes | If programmed | Everything in that account can go |
 | Agent with an allowance | Yes | No, the money stays with you | Everything up to the allowance can go, to anyone |
 | **Upbeat** | Yes, to people you approved | Yes | A stranger gets 0, and there is a ceiling for the rest |
+
+## What already exists and what we add
+
+Agents with limits are not a new idea on Stellar, and we did not invent it:
+
+- The official guide on [letting an agent spend](https://developers.stellar.org/docs/tools/cli/agent-cli/guides/delegate-spending) compares five ways to do it from the command line, and says that none of them is a policy engine.
+- OpenZeppelin has [spending limits for smart accounts](https://docs.openzeppelin.com/stellar-contracts/accounts/policies), as reusable pieces.
+- At earlier Stellar hackathons, [SentinelShield](https://dorahacks.io/buidl/42644) and [OrbitSafe](https://dorahacks.io/buidl/42616) gave agents a wallet with a cap and a list of recipients, [Shieldex](https://dorahacks.io/buidl/42800) added privacy, and [Prism](https://dorahacks.io/buidl/45981) also puts the contract, not the model, in charge.
+
+Those protect what an agent **spends**. Upbeat is about a company's whole cash, which also has to **earn** and to **reach suppliers elsewhere**. What we add:
+
+1. **One limit for everything.** Yield, bills on six networks and x402 purchases share the same daily limit, the same minimum that stays ready and the same price check. There is no side door between modules.
+2. **The contract pays abroad by itself.** It burns the dollars through Circle, to a recipient read from the approved list. The agent never holds them, not even for a second.
+3. **The worst case is a number on the home screen,** and we attacked our own treasury to see if it was true.
+
+We searched the public record of Stellar hackathon projects on 28 December 2026 and did not find those three together. That is a search, not a proof.
 
 ## Business model and market
 
@@ -105,11 +119,11 @@ flowchart LR
 | Approved places | Money only goes to work where the owner allowed |
 | Approved recipients | Network and address are fixed when the owner approves them. They can be switched off, never edited |
 | Most per payment | One payment cannot pass it |
-| Daily limit | One allowance shared by payments and yield. Bringing money back does not restore it |
+| Daily limit | One allowance shared by payments and yield. Bringing money back does not restore it. It starts again a day after the first move, all at once |
 | Ready money | A minimum always stays in the treasury |
 | Highest fee | What Circle may keep from a payment |
 | Dollar price | The agent stops if Reflector says a dollar is worth less than the owner's floor, or has no recent price |
-| One bill, one payment | The same bill to the same recipient is refused the second time |
+| One bill, one payment | On other networks, the same bill to the same recipient is refused the second time. On Stellar the contract does not see bill numbers: our agent avoids the repeat, and a thief is held only by the limits |
 
 The contract cannot be upgraded, and has no function that lets the agent withdraw.
 
@@ -140,7 +154,7 @@ The contract cannot be upgraded, and has no function that lets the agent withdra
 
 **The rules said 250 of 500 could leave. Exactly 250 left, all to the approved supplier. The thief ended with 0, and the owner took out the rest.**
 
-This is also the honest limit of the idea: a stolen key can still pay the wrong bill to the right person. That is why the daily limit exists, and why you see that number all the time.
+**The honest limits of the idea.** A stolen key can still pay the wrong bill to the right person. And the number is for one period: when the daily limit starts again, the same amount could leave once more, even minutes later if the thief waits for that moment. It stops when the owner pauses the agent. This treasury had a daily limit of 250. The app starts with 500, so there a new demo says "up to $450".
 
 ## Where this goes
 
@@ -165,7 +179,7 @@ cd upbeat/app && npm install && npm run dev     # http://localhost:5173
 1. **Open a demo treasury.** In about half a minute your browser creates test accounts, deploys your own contract and deposits test dollars.
 2. **Put it to work.** The agent compares rates and moves money to the best place allowed.
 3. **Send → The agent pays.** Give it the bill. It brings back what is missing, pays on Base and you follow the trip.
-4. **Pay a wallet you never approved.** This signs an order with the agent's key, as a thief would. The network rejects it and gives you the link.
+4. **Pay someone you never approved.** This signs an order with the agent's key, as a thief would. The network rejects it and gives you the link.
 5. **Give it a bill of 120 dollars.** It is over the limit for one payment, so the agent waits and says why. Pay that one yourself, and the rules stay the same.
 6. **Home** shows the most that could leave if the agent's key were stolen. Pause the agent and it drops to zero.
 7. **Activity** shows what moved, who signed it and why.
@@ -178,7 +192,7 @@ From a terminal, in `agent/` after `npm install`. The first one takes seconds. T
 npm run proofs          # asks each network about every transaction in this README
 npm run theft:e2e       # a thief with the agent's key against the rules
 npm run pay:e2e         # pays on five networks, then tries to break each rule
-npm run x402:e2e        # buys from a paid service through the public x402.org facilitator
+npm run x402:e2e        # buys from a paid service through the public x402.org facilitator, which is not always up
 npm run orbit:e2e       # pays on Arc, and brings dollars back from Arc
 npm run treasury:e2e    # earns on Blend and DeFindex, pauses, withdraws
 npm run treasury -- create && npm run treasury -- agent     # your own, reviewed once a minute
@@ -197,8 +211,9 @@ Tests: `cargo test` in `contracts/` (38 for the treasury, and every refusal has 
 
 **Limits today**
 
-- x402 depends on a public service, x402.org. If it does not answer, the agent stops and does not try again by itself.
+- x402 depends on a public service, x402.org, which failed several times on 28 December. When that happens the agent waits until its signature can no longer be used, and then it knows for sure whether it paid.
 - A payment you make yourself is not marked as paid in the contract. The app takes the bill away from the agent, so do not hand it over again.
+- The daily limit renews all at once, as in [Stellar's guide](https://developers.stellar.org/docs/build/guides/contract-accounts/advanced-patterns). A limit that renews little by little is the next version of the contract.
 - Not audited, one owner key, and demo keys live in your browser. They are throwaway test keys.
 - In the app, the agent works while the page is open. In a terminal it runs all day.
 - For payments on Stellar, the same bill is blocked for about one day. For other networks, forever.
@@ -206,7 +221,7 @@ Tests: `cargo test` in `contracts/` (38 for the treasury, and every refusal has 
 - BNB Chain is missing because CCTP does not carry USDC there.
 - The code and the contract match on a Mac with an Apple chip: from a fresh clone, `stellar contract build` gives the hash below (Rust 1.96, Stellar CLI 27.1). On Linux the same source gives different bytes. Next: a build that is identical everywhere, published where explorers show it. [This workflow](.github/workflows/same-code.yml) will repeat the comparison on a clean machine.
 
-**What is new.** Everything here was written during the hackathon, from 14 December 2026: a first module for cash in and out (20 December, now at `#bridge`, [docs](docs/bridge.md)) and the treasury, agent, payments and app (28 December). The treasury is what we present.
+**What is new.** Everything here was written during the hackathon, from 14 December 2026: a first module for cash in and out (20 December, no longer part of the app you open, [docs](docs/bridge.md)) and the treasury, agent, payments and app (28 December). The treasury is what we present.
 
 ## Contracts and transactions
 
