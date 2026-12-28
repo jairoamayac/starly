@@ -15,7 +15,7 @@ An agent that can be talked into a payment is the problem we want to solve. The 
 
 ## Decision
 
-Option 3. A language model could later read an invoice and propose it, never approve it.
+Option 3. A language model can read an invoice and propose it, never approve it. [ADR 9](0009-an-ai-with-a-limited-key.md) is how.
 
 ## Consequences
 

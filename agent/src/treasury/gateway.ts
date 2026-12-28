@@ -134,14 +134,23 @@ export function createGateway({ upbeat, agents, adminKey, store, now = Date.now 
     return { method, ...r, name: r.can === "manage" ? "manage" : path.split("/").pop()!.replace(/\{.*\}/, path.includes("arrivals") ? "arrival" : "read"), test: new RegExp(`^${path.replace("{id}", "(C[A-Z2-7]{55})").replace("{sub}", "([A-Za-z0-9_]{1,64})")}$`) };
   });
 
+  /** Hashes are compared, never the keys, so how long this takes says nothing about them. */
+  async function whose(auth: string) {
+    const secret = auth.match(/^Bearer (\S{24,200})$/)?.[1], hash = secret && (await sha256(secret));
+    return { secret, hash, owner: hash ? store.list().find((id) => project(id).keys.some((k) => k.hash === hash)) : undefined };
+  }
+  /** The treasury a key opens and what it may do there. Nothing for the admin key, or for one that is off. */
+  async function who(auth: string): Promise<{ key: string; treasury: string; can: Can[] } | null> {
+    const { secret, hash, owner } = await whose(auth), key = owner && project(owner).keys.find((k) => k.hash === hash);
+    return key && key.state === "on" && !(key.expiresAt && Date.parse(key.expiresAt) <= now()) ? { key: secret!, treasury: owner!, can: key.can } : null;
+  }
+
   /** When each key started its calls of the last minute. Counted at the start: at the end, a hundred at once would all fit. */
   const starts = new Map<string, number[]>();
   async function handle(method: string, url: string, auth = "", text = ""): Promise<Reply> {
     const { pathname, searchParams: query } = new URL(url, "http://local"), began = now();
     if (method === "GET" && pathname === "/openapi.json") return { status: 200, body: spec };
-    const secret = auth.match(/^Bearer (\S{24,200})$/)?.[1], hash = secret && (await sha256(secret));
-    // Hashes are compared, never the keys, so how long this takes says nothing about them.
-    const boss = hash === (await admin), owner = boss || !hash ? undefined : store.list().find((id) => project(id).keys.some((k) => k.hash === hash));
+    const { hash, owner } = await whose(auth), boss = !!hash && hash === (await admin);
     if (!boss && !owner) return fail(401, "unauthorized", "Send your API key as: Authorization: Bearer KEY");
 
     const here = table.filter((r) => r.test.test(pathname)), route = here.find((r) => r.method === method);
@@ -184,7 +193,7 @@ export function createGateway({ upbeat, agents, adminKey, store, now = Date.now 
     }
     return reply;
   }
-  return { handle, routes: Object.keys(routes).map((r) => r.replace("{sub}", r.includes("arrivals") ? "{tx}" : r.includes("networks") ? "{network}" : "{key}")) };
+  return { handle, who, routes: Object.keys(routes).map((r) => r.replace("{sub}", r.includes("arrivals") ? "{tx}" : r.includes("networks") ? "{network}" : "{key}")) };
 }
 export type Gateway = ReturnType<typeof createGateway>;
 

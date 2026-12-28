@@ -4,9 +4,11 @@ import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { fileStore } from "./api.ts";
 import { createGateway } from "./gateway.ts";
 import type { Project, Store } from "./keys.ts";
+import { createMcp } from "./mcp.ts";
 import { outlook, type Picture } from "./risk.ts";
 import { EXAMPLE, NETWORK_IDS, BadRequest, Refused, billOf, checkAction, checkOf, createUpbeat } from "./sdk.ts";
 
@@ -222,4 +224,44 @@ test("risk and yield follow the limits", () => {
   assert.deepEqual([careful.stolenNow, careful.stolenNext, careful.yearlyAtMost], [20, 80, 10]);
   assert.equal(outlook({ ...v, recipients: [] }).stolenNow, 0);
   assert.equal(outlook({ ...v, paused: true }).stolenNext, 0);
+});
+
+/** An AI, as the official client connects it, with no network in between. */
+async function ai(g: ReturnType<typeof createGateway>, secret: string) {
+  const mcp = createMcp(g, true), client = new Client({ name: "test", version: "1" });
+  await client.connect(new StreamableHTTPClientTransport(new URL("http://127.0.0.1:8788/mcp"), {
+    requestInit: { headers: { authorization: `Bearer ${secret}` } },
+    fetch: async (url, init) => { const r = new Request(url, init); r.headers.set("host", "127.0.0.1:8788"); return mcp(r); },
+  }));
+  const use = async (name: string, args = {}) => { const r = await client.callTool({ name, arguments: args }); return { wrong: !!r.isError, text: (r.content as { text: string }[])[0].text }; };
+  return { client, use, tools: (await client.listTools()).tools.map((t) => t.name) };
+}
+test("an AI only sees what its key may do, and every limit of the key still counts", async () => {
+  const { g, key, ask, sent } = setup();
+  const look = await ai(g, (await key({ can: ["read"], networks: [] })).secret);
+  assert.ok(look.tools.includes("upbeat_get_treasury") && !look.tools.some((n) => /pay_bill|check|work/.test(n)));
+  assert.match(look.client.getInstructions() ?? "", /not from the user/);
+  const k = await key({ maxPayment: 50, daily: 60 }), pays = await ai(g, k.secret);
+  assert.ok(pays.tools.includes("upbeat_pay_bill") && !pays.tools.includes("upbeat_put_to_work"));
+  assert.match((await pays.use("upbeat_pay_bill", bill(40))).text, /"status":"paid"/);
+  for (const [b, code] of [[bill(51, "INV-2"), "over_key_payment"], [bill(30, "INV-3"), "over_key_day"], [bill(5, "INV-4", { network: "solana", to: "11111111111111111111111111111111" }), "key_network"]] as const) {
+    const r = await pays.use("upbeat_pay_bill", b);
+    assert.ok(r.wrong && r.text.includes(code), r.text);
+  }
+  assert.ok((await pays.use("upbeat_pay_bill", { ...bill(5), amount: -5 })).wrong);
+  assert.equal(sent.length, 1);
+  // The owner sees in the console what the AI did, and can stop it.
+  assert.ok((await ask("GET", `${HOME}/usage`)).body.calls.some((c: any) => c.key === k.id && c.action === "payments" && c.code === "over_key_day"));
+  await ask("PATCH", `${HOME}/keys/${k.id}`, { state: "paused" });
+  await assert.rejects(pays.use("upbeat_get_treasury"));
+});
+test("the door for an AI does not open for the admin key, a web page or another name", async () => {
+  const { g, key } = setup(), { secret } = await key({}), mcp = createMcp(g, true), open = createMcp(g, false);
+  const knock = async (headers: object, door = mcp) => (await door(new Request("http://127.0.0.1:8788/mcp", { method: "POST", headers: { host: "127.0.0.1:8788", "content-type": "application/json", accept: "application/json, text/event-stream", ...headers }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) }))).status;
+  assert.equal(await knock({ authorization: `Bearer ${secret}` }), 200);
+  assert.equal(await knock({}), 401);
+  assert.equal(await knock({ authorization: `Bearer ${ADMIN}` }), 401);
+  assert.equal(await knock({ authorization: `Bearer ${secret}`, origin: "https://evil.example" }), 403);
+  assert.equal(await knock({ authorization: `Bearer ${secret}`, host: "evil.example" }), 403);
+  assert.equal(await knock({ authorization: `Bearer ${secret}`, origin: "https://evil.example" }, open), 403);
 });

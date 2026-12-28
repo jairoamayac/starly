@@ -23,7 +23,9 @@ try {
   writeFileSync(join(pkg, "package.json"), JSON.stringify({
     name: "upbeat-sdk", version: agent.version, description: "Payments and yield from a Stellar treasury, inside limits a contract enforces.", license: "Apache-2.0", type: "module",
     repository: { type: "git", url: "git+https://github.com/truway-xyz/upbeat.git" }, homepage: "https://truway-xyz.github.io/upbeat/#developers",
-    exports: { ".": { types: "./lib/src/treasury/sdk.d.ts", default: "./lib/src/treasury/sdk.js" } }, sideEffects: false, engines: { node: ">=22" }, dependencies: agent.dependencies,
+    exports: { ".": { types: "./lib/src/treasury/sdk.d.ts", default: "./lib/src/treasury/sdk.js" } }, sideEffects: false, engines: { node: ">=22" },
+    // The rest is for the server, like what an AI connects to.
+    dependencies: Object.fromEntries(["@noble/ed25519", "@stellar/stellar-sdk"].map((d) => [d, agent.dependencies[d]])),
   }, null, 2));
   const [{ filename }] = JSON.parse(execFileSync("npm", ["pack", "--json", "--ignore-scripts", "--pack-destination", out], { cwd: pkg, encoding: "utf8" }));
   renameSync(join(out, filename), join(out, "upbeat-sdk.tgz"));

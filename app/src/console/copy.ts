@@ -3,7 +3,7 @@ import type { Lang } from "../treasury/copy";
 /** Words of the console. It loads only there, so it does not weigh on the first page. */
 const en = {
   title: "Console", site: "Home page", app: "Open the treasury", projects: "Projects", project: "Project", build: "Build",
-  nav: { home: "Overview", keys: "API keys", usage: "Usage", risk: "Risk and yield", networks: "Networks", protocols: "Protocols", try: "Playground", sdk: "SDK", api: "HTTP API", contract: "Contract" },
+  nav: { home: "Overview", keys: "API keys", usage: "Usage", risk: "Risk and yield", networks: "Networks", protocols: "Protocols", try: "Playground", ai: "Connect an AI", sdk: "SDK", api: "HTTP API", contract: "Contract" },
   example: "Public example", unnamed: "My treasury", readOnly: "Read only",
   exampleNote: "This is a public example, so you can look but not change it.", open: "Open your own", copy: "Copy", copied: "Copied", never: "Never", now: "Just now", ago: (t: string) => `${t} ago`,
   save: "Save", cancel: "Cancel", back: "Back", offline: "The network did not answer. Try again in a moment.", retry: "Try again",
@@ -61,6 +61,18 @@ const en = {
     log: "Requests", logEmpty: "What you send appears here. It is not saved.", when: "Time", call: "Call", result: "Result", took: "Took",
     
   },
+  ai: {
+    h: "Connect an AI", lead: "Claude, or any assistant that speaks MCP, can read a bill, check it and pay it from this treasury. It works with a key of its own, never with the agent's or the owner's.",
+    start: "1. Start your server", startLead: "It runs on your computer or next to your backend, and it is what the AI talks to.",
+    key: "2. Give it a key", keyLead: "Create one just for the AI, with the least it needs: what it may do, where, and how much a day.", keyGo: "Create a key", keyReady: (n: string) => `The commands below already carry the key "${n}".`,
+    connect: "3. Connect it", connectLead: "Paste this in a terminal, or in your assistant's settings.", others: "Other assistants",
+    ask: "Then just ask", asks: ["\"Pay this bill from our treasury and send me the proof.\"", "\"Can we pay $80 to Design studio today? Why?\"", "\"What did we pay this week, and what is still earning?\""],
+    safe: "What if someone tricks it?", why: [
+      ["A bill with hidden orders", "It can only pay people the owner approved. A new address inside a bill gets nothing."],
+      ["An AI that makes a mistake", "The same bill is never paid twice, and its key stops at the amount you set."],
+      ["A key that leaks", "Revoke it here and it stops at once. Under it, the contract still keeps your limits."],
+    ] as [string, string][],
+  },
   sdk: {
     build: "What you can build with it", uses: [
       ["Payroll and suppliers", "Send your bills with your own reference. The same one is not paid twice."],
@@ -89,7 +101,7 @@ const en = {
 };
 const es: typeof en = {
   title: "Consola", site: "Página principal", app: "Abrir la tesorería", projects: "Proyectos", project: "Proyecto", build: "Construir",
-  nav: { home: "Resumen", keys: "Llaves de API", usage: "Uso", risk: "Riesgo y rentabilidad", networks: "Redes", protocols: "Protocolos", try: "Probar", sdk: "SDK", api: "API HTTP", contract: "Contrato" },
+  nav: { home: "Resumen", keys: "Llaves de API", usage: "Uso", risk: "Riesgo y rentabilidad", networks: "Redes", protocols: "Protocolos", try: "Probar", ai: "Conectar una IA", sdk: "SDK", api: "API HTTP", contract: "Contrato" },
   example: "Ejemplo público", unnamed: "Mi tesorería", readOnly: "Solo lectura",
   exampleNote: "Este es un ejemplo público: puedes mirarlo, pero no cambiarlo.", open: "Abrir la tuya", copy: "Copiar", copied: "Copiado", never: "Nunca", now: "Ahora mismo", ago: (t) => `Hace ${t}`,
   save: "Guardar", cancel: "Cancelar", back: "Volver", offline: "La red no respondió. Intenta de nuevo en un momento.", retry: "Intentar de nuevo",
@@ -146,6 +158,18 @@ const es: typeof en = {
     response: "Respuesta", empty: "Envía una llamada para ver aquí la respuesta.", proof: "Abrir la prueba",
     log: "Llamadas", logEmpty: "Aquí aparece lo que envías. No se guarda.", when: "Hora", call: "Llamada", result: "Resultado", took: "Tardó",
     
+  },
+  ai: {
+    h: "Conectar una IA", lead: "Claude, o cualquier asistente que hable MCP, puede leer una factura, revisarla y pagarla desde esta tesorería. Trabaja con su propia llave, nunca con la del agente ni la del dueño.",
+    start: "1. Enciende tu servidor", startLead: "Corre en tu computador o junto a tu sistema, y es con quien habla la IA.",
+    key: "2. Dale una llave", keyLead: "Crea una solo para la IA, con lo mínimo que necesita: qué puede hacer, dónde y cuánto al día.", keyGo: "Crear una llave", keyReady: (n: string) => `Los comandos de abajo ya llevan la llave "${n}".`,
+    connect: "3. Conéctala", connectLead: "Pega esto en una terminal, o en los ajustes de tu asistente.", others: "Otros asistentes",
+    ask: "Y pídele lo que necesites", asks: ["«Paga esta factura desde nuestra tesorería y mándame la prueba.»", "«¿Podemos pagarle $80 a Design studio hoy? ¿Por qué?»", "«¿Qué pagamos esta semana y cuánto sigue rindiendo?»"],
+    safe: "¿Y si alguien la engaña?", why: [
+      ["Una factura con órdenes escondidas", "Solo puede pagarle a quien el dueño aprobó. Una dirección nueva dentro de una factura no recibe nada."],
+      ["Una IA que se equivoca", "La misma factura nunca se paga dos veces, y su llave se detiene en el monto que pusiste."],
+      ["Una llave que se filtra", "Revócala aquí y deja de servir al instante. Debajo, el contrato sigue cuidando tus límites."],
+    ] as [string, string][],
   },
   sdk: {
     build: "Qué puedes construir", uses: [

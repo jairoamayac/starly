@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EXAMPLE, type OwnerAction, type Unsigned } from "../../../agent/src/treasury/sdk";
 import { money, type Lang } from "../treasury/copy";
 import { projects as opened, type Demo } from "../treasury/store";
-import { Api, OnChain, Sdk, Try } from "./Build";
+import { Ai, Api, OnChain, Sdk, Try } from "./Build";
 import { DEV } from "./copy";
 import { Keys, Usage } from "./Keys";
 import { Networks, Overview, Protocols, Risk } from "./Manage";
@@ -15,13 +15,13 @@ import { Code, Copier, Field, Head, Icon, Spin, useJob, useRead, type Copy, type
 import type { View } from "../../../agent/src/treasury/sdk";
 import "./console.css";
 
-const MANAGE = ["home", "keys", "usage", "risk", "networks", "protocols"] as const, BUILD = ["try", "sdk", "api", "contract"] as const;
+const MANAGE = ["home", "keys", "usage", "risk", "networks", "protocols"] as const, BUILD = ["try", "ai", "sdk", "api", "contract"] as const;
 type Page = (typeof MANAGE)[number] | (typeof BUILD)[number];
-const PAGES: Record<Page, (x: Ctx) => React.ReactNode> = { home: Overview, keys: Keys, usage: Usage, risk: Risk, networks: Networks, protocols: Protocols, try: Try, sdk: Sdk, api: Api, contract: OnChain };
+const PAGES: Record<Page, (x: Ctx) => React.ReactNode> = { home: Overview, keys: Keys, usage: Usage, risk: Risk, networks: Networks, protocols: Protocols, try: Try, ai: Ai, sdk: Sdk, api: Api, contract: OnChain };
 const ICONS: Record<Page, string> = {
   home: "M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z", keys: "M12.5 3a4.5 4.5 0 1 1-3.6 7.2L3 16v1.5h3V15h2v-2h2l.9-1.2M13.5 6.6v.1", usage: "M3 17V9M8 17V4M13 17v-6M18 17V7",
   risk: "M10 2l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V5zM7 10l2 2 4-4", networks: "M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14M3 10h14M10 3c-5 5-5 9 0 14M10 3c5 5 5 9 0 14", protocols: "M10 2l8 4-8 4-8-4zM2 10l8 4 8-4M2 14l8 4 8-4",
-  try: "M3 4h14v12H3zM6 8l2.5 2L6 12M10.5 12.5H14", sdk: "M7 5l-5 5 5 5M13 5l5 5-5 5", api: "M3 6h14M3 10h9M3 14h6M15 11v6M12 14h6", contract: "M5 2h7l4 4v12H5zM12 2v4h4M8 11h5M8 14h3",
+  try: "M3 4h14v12H3zM6 8l2.5 2L6 12M10.5 12.5H14", ai: "M10 2.5l1.8 5.7 5.7 1.8-5.7 1.8L10 17.5l-1.8-5.7L2.5 10l5.7-1.8z", sdk: "M7 5l-5 5 5 5M13 5l5 5-5 5", api: "M3 6h14M3 10h9M3 14h6M15 11v6M12 14h6", contract: "M5 2h7l4 4v12H5zM12 2v4h4M8 11h5M8 14h3",
 };
 /** #console is the list of projects; #developers is the old address of the building part. */
 const pageOf = (hash: string): Page | null => {

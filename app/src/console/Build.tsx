@@ -14,6 +14,7 @@ import { call as request, home, onServer, session, type Key } from "./service";
 import { Code, Field, Head, Part, Spin, paintAll, useRead, type Copy, type Ctx } from "./ui";
 
 const SITE = "https://truway-xyz.github.io/upbeat", API = onServer ? location.origin : "http://127.0.0.1:8788";
+const START = `git clone https://github.com/truway-xyz/upbeat.git\ncd upbeat/app && npm install && npm run build   # this console\ncd ../agent && npm install\nnpm run treasury -- create                      # a treasury with test dollars\nnpm run api                                     # http://127.0.0.1:8788`;
 const INSTALL = `npm install ${SITE}/sdk/upbeat-sdk.tgz`;
 const first = (id: string) => `import { createUpbeat } from "upbeat-sdk";
 
@@ -131,6 +132,22 @@ export function Sdk({ c, id, view }: Ctx) {
   );
 }
 
+/** An AI with a key of its own. If one was made in this tab, the commands already carry it. */
+export function Ai({ c, id }: Ctx) {
+  const a = c.ai, [keys] = useRead<Key[]>(`${home(id)}/keys`), mine = onServer ? keys?.find((k) => k.state === "on" && secrets.has(k.id)) : undefined;
+  const key = mine ? secrets.get(mine.id)! : "YOUR_KEY", url = `${API}/mcp`;
+  return (
+    <>
+      <Head h={a.h} lead={a.lead} />
+      {!onServer && <Part h={a.start} lead={a.startLead}><Code c={c} text={START} /></Part>}
+      <Part h={a.key} lead={mine ? a.keyReady(mine.name) : a.keyLead}>{!mine && <div className="ub-row"><a className="ub-btn small" href={onServer ? "#console/keys" : `${API}/#console/keys`}>{a.keyGo}</a></div>}</Part>
+      <Part h={a.connect} lead={a.connectLead}><Code c={c} tabs={[["Claude Code", `claude mcp add --transport http upbeat ${url} \\\n  --header "Authorization: Bearer ${key}"`], [a.others, JSON.stringify({ mcpServers: { upbeat: { type: "http", url, headers: { Authorization: `Bearer ${key}` } } } }, null, 2)]]} /></Part>
+      <Part h={a.ask}><ul className="ub-notes">{a.asks.map((x) => <li key={x}>{x}</li>)}</ul></Part>
+      <Part h={a.safe}><ul className="ub-uses">{a.why.map(([h, t]) => <li key={h}><b>{h}</b><span>{t}</span></li>)}</ul></Part>
+    </>
+  );
+}
+
 type Schema = { $ref?: string; type?: string | string[]; enum?: string[]; const?: string; description?: string; properties?: Record<string, Schema>; required?: string[]; items?: Schema };
 const schemas = spec.components.schemas as unknown as Record<string, Schema>;
 const solve = (s?: Schema): Schema => (s?.$ref ? schemas[s.$ref.split("/").pop()!] : s ?? {});
@@ -141,7 +158,7 @@ export function Api({ c, id }: Ctx) {
   return (
     <>
       <Head h={a.h} lead={a.lead} />
-      <Part h={a.start} lead={a.startLead}><Code c={c} text={`git clone https://github.com/truway-xyz/upbeat.git\ncd upbeat/app && npm install && npm run build   # this console\ncd ../agent && npm install\nnpm run treasury -- create                      # a treasury with test dollars\nnpm run api                                     # http://127.0.0.1:8788`} /></Part>
+      <Part h={a.start} lead={a.startLead}><Code c={c} text={START} /></Part>
       <Part h={a.call}><Code c={c} text={`source .env.treasury\n${curl("GET", `/v1/treasuries/$TREASURY_ID`)}`} /></Part>
       {[false, true].map((manage) => (
         <Part key={`${manage}`} h={manage ? a.manage : a.endpoints} side={!manage && <a href={`${import.meta.env.BASE_URL}openapi.json`} download>{a.spec}</a>}>

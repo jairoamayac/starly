@@ -5,6 +5,7 @@
 import { writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { once } from "node:events";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { Asset, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import { serve } from "./api.ts";
 import type { Project } from "./keys.ts";
@@ -76,6 +77,19 @@ const yes = await ownerSigns(approve);
 check("the owner approves it in their own wallet", yes.status === 200, yes.body.link);
 const local = await pay({ to: shop.publicKey(), amount: 5, reference: "ORDER-7" });
 check("and it is paid on Stellar", local.body.status === "paid" && (await t.dollarsOf(shop.publicKey())) === 5, local.body.link);
+// An AI, through the official client: its own key, and the same treasury.
+const forAi = (await ask("POST", `${home}/keys`, { name: "Assistant", can: ["read", "check", "pay"], networks: ["stellar"], maxPayment: 4 }, admin)).body.secret;
+const ai = new Client({ name: "api-e2e", version: "1" });
+await ai.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`), { requestInit: { headers: { authorization: `Bearer ${forAi}` } } }));
+const use = async (name: string, args = {}) => { const r = await ai.callTool({ name, arguments: args }); return { wrong: !!r.isError, body: JSON.parse((r.content as { text: string }[])[0].text) }; };
+const tools = (await ai.listTools()).tools.map((x) => x.name), seen = (await use("upbeat_get_treasury")).body;
+check("an AI connects and sees only what its key may do", tools.includes("upbeat_pay_bill") && !tools.includes("upbeat_put_to_work"), `${tools.length} tools`);
+const its = { network: "stellar", to: seen.recipients.find((r: any) => r.name === "Another app").to, amount: 3, reference: "ORDER-AI-1" };
+const asked = (await use("upbeat_check_payment", its)).body, aiPaid = (await use("upbeat_pay_bill", its)).body, aiAgain = (await use("upbeat_pay_bill", its)).body;
+check("it checks, pays, and the same bill is not paid twice", asked.allowed && aiPaid.status === "paid" && aiAgain.status === "already_paid", aiPaid.link);
+const aiOver = await use("upbeat_pay_bill", { ...its, amount: 5, reference: "ORDER-AI-2" }), aiOther = await use("upbeat_pay_bill", { ...stranger, reference: "ORDER-AI-3", amount: 1 });
+check("its limits stop it", aiOver.wrong && aiOver.body.code === "over_key_payment" && aiOther.wrong && aiOther.body.code === "key_network", aiOver.body.message);
+await ai.close();
 const off = await ownerSigns({ do: "place", place: "blend_v21", allowed: false }), back = await ownerSigns({ do: "bring_back", place: "blend_v21" });
 const s2 = (await ask("GET", home)).body, risk = (await ask("GET", `${home}/risk?cap=50`)).body;
 check("the owner switches a place off and brings the money back", off.status === 200 && back.status === 200 && s2.balance.working < 0.01 && !s2.places.find((p: any) => p.id === "blend_v21").allowed, back.body.link);
