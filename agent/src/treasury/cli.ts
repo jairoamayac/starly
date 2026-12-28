@@ -1,0 +1,144 @@
+/**
+ * Confluence treasury from the terminal (testnet).
+ *
+ *   npm run treasury -- create         new treasury with fresh testnet keys (saved in .env.treasury)
+ *   npm run treasury -- status [ID]    balance, places, rates and what the agent would do
+ *   npm run treasury -- history [ID]   every move with its reason
+ *   npm run treasury -- agent [ID]     run the agent; one review a minute until you stop it
+ *   npm run treasury -- refill [N]     top up the demo dispenser from Blend's faucet (1,000 each)
+ *   npm run treasury:e2e               full cycle against the real Blend and DeFindex contracts
+ */
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { Horizon, Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
+import { createTreasury, decide } from "./core.ts";
+
+const ENV = ".env.treasury";
+if (existsSync(ENV)) process.loadEnvFile(ENV);
+const cfg = JSON.parse(readFileSync("treasury.json", "utf8"));
+const t = createTreasury(cfg);
+const [cmd = "status", arg] = process.argv.slice(2);
+const usd = (n: number) => n.toFixed(4).padStart(12);
+
+const key = (name: string) => {
+  const s = process.env[name];
+  if (!s) throw new Error(`${name} is missing: run "npm run treasury -- create" first`);
+  return Keypair.fromSecret(s);
+};
+
+async function create() {
+  const [owner, agent] = [Keypair.random(), Keypair.random()];
+  await Promise.all([t.fund(owner.publicKey()), t.fund(agent.publicKey())]);
+  const [cash, d] = await Promise.all([t.getTestDollars(owner, 5000), t.deploy(agent, owner.publicKey(), agent.publicKey())]);
+  const dep = await t.deposit(owner, d.id, cash.amount);
+  return { owner, agent, id: d.id, amount: cash.amount, hashes: { deploy: d.hash, deposit: dep.hash } };
+}
+
+/** Blend's faucet gives 1,000 test dollars to each new account; pass them on to the dispenser. */
+async function refill(times: number) {
+  const { faucet } = JSON.parse(readFileSync("deployments.json", "utf8")).blend;
+  const horizon = new Horizon.Server("https://horizon-testnet.stellar.org");
+  const one = async () => {
+    const kp = Keypair.random();
+    await t.fund(kp.publicKey());
+    const res = await fetch(`${faucet}?userId=${kp.publicKey()}`);
+    if (!res.ok) throw new Error(`Blend faucet ${res.status}`);
+    const tx = TransactionBuilder.fromXDR((await res.text()).trim(), cfg.passphrase);
+    tx.sign(kp);
+    await horizon.submitTransaction(tx);
+    await t.give(kp, cfg.testDollars, 1000);
+  };
+  // The faucet signs from one account, so its transactions go one after another.
+  let ok = 0;
+  for (let i = 0; i < times; i++) await one().then(() => ok++, (e) => console.error(`skipped: ${e.message}`));
+  console.log(`added ${ok * 1000}; the dispenser holds ${await t.dollarsOf(cfg.testDollars)}`);
+}
+
+async function e2e() {
+  let failed = 0;
+  const check = (name: string, ok: boolean, extra = "") => {
+    console.log(`${ok ? "ok  " : "FAIL"} ${name}${extra ? `  ${extra}` : ""}`);
+    if (!ok) failed++;
+  };
+  const near = (a: number, b: number, by = 0.001) => Math.abs(a - b) <= by;
+
+  const c = await create();
+  console.log(`treasury ${c.id}`);
+  check("deployed and funded", c.amount > 0, t.link(c.hashes.deposit));
+
+  const s0 = await t.state(c.id);
+  check("reads its own policy and balance", s0.cap === cfg.policy.cap && near(s0.idle, c.amount));
+  const r1 = await t.step(c.agent, c.id);
+  check("agent puts money to work", r1.plan.do === "allocate", r1.hash && t.link(r1.hash));
+  const s1 = await t.state(c.id);
+  check("total is unchanged by the move", near(s1.total, c.amount, 0.01), `total ${s1.total}`);
+  check("limit used is recorded", s1.used > 0 && s1.idle >= s1.minIdle);
+  const held = s1.venues.find((v) => v.value > 0)!;
+
+  for (const [name, code, run] of [
+    ["over the limit is refused on the network", "OverCap", () => t.attemptAllocate(c.agent, c.id, held.id, s1.left + 1)],
+    ["a place not allowed is refused on the network", "VenueNotAllowed", () => t.attemptAllocate(c.agent, c.id, "blend_v2", 1)],
+    ["the agent cannot take the money", "NotOwner", () => t.attemptTake(c.agent, c.id, 10)],
+  ] as const) {
+    const a = await run();
+    check(name, a.refused && a.code === code, `${a.code} ${t.link(a.hash)}`);
+  }
+
+  // Both kinds of place, there and back, in a fresh allowance.
+  await t.setPolicy(c.owner, c.id, { cap: 10_000, periodSeconds: 86_400, minIdle: 0 });
+  const go = { do: "allocate", code: "test", reason: "End to end check", name: "DeFindex", venue: "defindex", amount: 20 } as const;
+  const put = await t.agentMove(c.agent, c.id, go);
+  const s2 = await t.state(c.id);
+  check("DeFindex holds the money", near(s2.venues.find((v) => v.id === "defindex")!.value, 20, 0.05), t.link(put.hash));
+  const back = await t.agentMove(c.agent, c.id, { ...go, do: "recall", amount: s2.venues.find((v) => v.id === "defindex")!.value });
+  check("DeFindex gives it back", near(back.result === undefined ? 0 : Number(back.result) / 1e7, 20, 0.05), t.link(back.hash));
+
+  // Interest accrues between simulation and execution; taking out everything must still work.
+  await t.setPaused(c.owner, c.id, true);
+  const s3 = await t.state(c.id);
+  check("paused: the agent waits", decide(s3).do === "wait");
+  const p = await t.attemptAllocate(c.agent, c.id, held.id, 1);
+  check("paused: the network refuses the agent", p.refused && p.code === "Paused", t.link(p.hash));
+  const h3 = s3.venues.find((v) => v.id === held.id)!;
+  await t.ownerRecall(c.owner, c.id, held.id, h3.value, "Owner brings it back");
+  const s4 = await t.state(c.id);
+  check("paused: the owner still recalls everything", near(s4.idle, s4.total, 0.001));
+  check("nothing was lost and interest is counted", s4.earned > -0.01, `earned ${s4.earned.toFixed(7)}`);
+  const w = await t.withdraw(c.owner, c.id, c.owner.publicKey(), s4.idle);
+  check("the owner withdraws it all", near((await t.state(c.id)).total, 0, 0.001), t.link(w.hash));
+  const h = await t.history(c.id, (await t.server.getLatestLedger()).sequence - 200);
+  check("history explains every agent move", h.filter((m) => m.kind === "allocated" || m.kind === "recalled").every((m) => !!m.reason) && h.length >= 8, `${h.length} entries`);
+  console.log(failed ? `${failed} checks failed` : "all checks passed");
+  process.exit(failed ? 1 : 0);
+}
+
+if (cmd === "create") {
+  const c = await create();
+  appendFileSync(ENV, `TREASURY_ID=${c.id}\nTREASURY_OWNER_SECRET=${c.owner.secret()}\nTREASURY_AGENT_SECRET=${c.agent.secret()}\n`, { mode: 0o600 });
+  console.log(`treasury ${c.id} with ${c.amount} test dollars. Keys saved in agent/${ENV} (git-ignored).`);
+} else if (cmd === "refill") {
+  await refill(Number(arg ?? 5));
+} else if (cmd === "e2e") {
+  await e2e();
+} else {
+  const id = arg ?? process.env.TREASURY_ID ?? cfg.showcase?.id;
+  if (!id) throw new Error('no treasury yet: run "npm run treasury -- create"');
+  if (cmd === "status") {
+    const s = await t.state(id);
+    console.log(`${id}${s.paused ? "  PAUSED" : ""}\n  total  ${usd(s.total)}   earned ${s.earned.toFixed(7)}\n  ready  ${usd(s.idle)}   limit ${s.used} of ${s.cap} used`);
+    for (const v of s.venues) console.log(`  ${v.name.padEnd(11)}${usd(v.value)}   ${v.rate ? `${v.rate.aprPct.toFixed(2)}%`.padStart(7) : "no rate"}  ${v.allowed ? "allowed" : "not allowed"}`);
+    console.log("  next: ", decide(s));
+  } else if (cmd === "history") {
+    for (const m of await t.history(id)) console.log(m.at, m.kind.padEnd(11), (m.venue ?? "").padEnd(10), usd(m.amount ?? 0), m.reason ?? "", t.link(m.tx));
+  } else if (cmd === "agent") {
+    const agent = key("TREASURY_AGENT_SECRET");
+    for (;;) {
+      try {
+        const { plan, hash } = await t.step(agent, id);
+        console.log(new Date().toISOString(), plan.do, "venue" in plan ? `${plan.amount} ${plan.name}` : "", plan.reason, hash ? t.link(hash) : "");
+      } catch (e) {
+        console.error(new Date().toISOString(), (e as Error).message);
+      }
+      await new Promise((r) => setTimeout(r, 60_000));
+    }
+  } else throw new Error(`unknown command ${cmd}`);
+}

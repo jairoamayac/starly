@@ -1,0 +1,407 @@
+/**
+ * Confluence treasury: everything the agent and the app share.
+ *
+ * Runs in Node and in the browser with the Stellar SDK as its only dependency and no
+ * backend of ours: it reads the network and signs with the keys it is given.
+ */
+import {
+  Account, Address, Asset, Contract, Keypair, Operation, StrKey, TransactionBuilder,
+  nativeToScVal, rpc, scValToNative, xdr,
+} from "@stellar/stellar-sdk";
+
+export type VenueKind = "Blend" | "Defindex";
+export type VenueInfo = {
+  id: string;
+  name: string;
+  kind: VenueKind;
+  address: string;
+  /** Whether new treasuries allow it. The contract's own list always wins. */
+  allowed: boolean;
+};
+export type TreasuryConfig = {
+  rpcUrl: string;
+  passphrase: string;
+  explorer: string;
+  friendbot: string;
+  wasmHash: string;
+  asset: { code: string; issuer: string; contract: string };
+  xlm: string;
+  swapRouter: string;
+  /** Testnet only: hands each new account the same amount, once. */
+  testDollars: string;
+  venues: VenueInfo[];
+  policy: { cap: number; periodSeconds: number; minIdle: number };
+};
+
+export const UNIT = 1e7;
+export const toUnits = (n: number) => BigInt(Math.round(n * UNIT));
+export const fromUnits = (v: bigint | number) => Number(v) / UNIT;
+
+export type Rate = {
+  aprPct: number;
+  /** Share of the place's money that is lent out right now. */
+  utilizationPct: number;
+  /** Money that can be taken out right now. */
+  available: number;
+  open: boolean;
+};
+export type Holding = VenueInfo & { value: number; rate: Rate | null };
+export type TreasuryState = {
+  id: string;
+  owner: string;
+  agent: string;
+  cap: number;
+  used: number;
+  left: number;
+  periodSeconds: number;
+  periodEndsAt: number;
+  minIdle: number;
+  paused: boolean;
+  idle: number;
+  principal: number;
+  total: number;
+  earned: number;
+  venues: Holding[];
+};
+export type Plan =
+  | { do: "allocate" | "recall"; venue: string; name: string; amount: number; reason: string; code: string }
+  | { do: "wait"; reason: string; code: string };
+export type Move = {
+  kind: "deposited" | "withdrawn" | "allocated" | "recalled" | "policy_set" | "venue_set" | "paused_set" | "agent_set";
+  at: string;
+  tx: string;
+  venue?: string;
+  amount?: number;
+  reason?: string;
+  paused?: boolean;
+  allowed?: boolean;
+  cap?: number;
+};
+export type Sent = { hash: string; result: any };
+
+/** The contract's refusals, by error number (contracts/policy-treasury, enum Error). */
+export const REFUSALS: Record<number, string> = {
+  1: "BadAmount", 2: "BadPolicy", 3: "Paused", 4: "VenueNotAllowed", 5: "OverCap", 6: "BelowMinIdle",
+  7: "UnknownVenue", 8: "VenueAddressFixed", 9: "TooManyVenues", 10: "NotEnough", 11: "ReasonTooLong", 12: "VenueMismatch",
+};
+export class Refused extends Error {
+  constructor(public code: string) {
+    super(`The contract refused: ${code}`);
+  }
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Shared test nodes answer "queue full" now and then. Reads are safe to repeat; sends are not. */
+async function again<T>(job: () => Promise<T>): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      return await job();
+    } catch (e) {
+      const text = (e as Error)?.message || "The network did not answer";
+      if (i === 3 || /not found/i.test(text)) throw e instanceof Error ? e : new Error(text);
+      await sleep(700 * 2 ** i);
+    }
+  }
+}
+const sym = (s: string) => xdr.ScVal.scvSymbol(s);
+const addr = (a: string) => new Address(a).toScVal();
+const i128 = (v: bigint) => nativeToScVal(v, { type: "i128" });
+const u64 = (v: number) => nativeToScVal(v, { type: "u64" });
+const str = (s: string) => nativeToScVal(s, { type: "string" });
+/** Contract structs travel as maps with their keys in order. */
+const struct = (o: Record<string, xdr.ScVal>) =>
+  xdr.ScVal.scvMap(Object.keys(o).sort().map((k) => new xdr.ScMapEntry({ key: sym(k), val: o[k] })));
+const venueVal = (v: { kind: VenueKind; address: string; allowed: boolean }) =>
+  struct({ kind: xdr.ScVal.scvVec([sym(v.kind)]), address: addr(v.address), allowed: xdr.ScVal.scvBool(v.allowed) });
+const policyVal = (p: { cap: number; periodSeconds: number; minIdle: number }) =>
+  struct({ cap: i128(toUnits(p.cap)), period: u64(p.periodSeconds), min_idle: i128(toUnits(p.minIdle)) });
+
+/**
+ * What the agent does next. Fixed rules, no model: the same numbers always give the same
+ * move. The contract checks every limit again, so a mistake here cannot break the policy.
+ */
+export function decide(s: TreasuryState): Plan {
+  if (s.paused) return { do: "wait", code: "paused", reason: "Paused by the owner" };
+  // A place is a candidate if the owner allows it, it is open, it pays, and money can leave it.
+  const ok = (v: Holding) => v.allowed && !!v.rate && v.rate.open && v.rate.aprPct > 0 && v.rate.utilizationPct < 95;
+  const best = s.venues.filter(ok).sort((a, b) => b.rate!.aprPct - a.rate!.aprPct)[0];
+
+  for (const v of s.venues.filter((x) => x.value >= 0.01)) {
+    const out = Math.min(v.value, v.rate?.available ?? v.value);
+    if (out < 0.01) continue;
+    if (!v.allowed) return { do: "recall", venue: v.id, name: v.name, amount: out, code: "not_allowed", reason: `${v.name} is no longer allowed` };
+    if (v.rate && (!v.rate.open || v.rate.utilizationPct >= 95))
+      return { do: "recall", venue: v.id, name: v.name, amount: out, code: "risk", reason: `${v.name} is closed or nearly out of cash` };
+    // Only move for a clear gain, and only if this period's limit lets the money go back out.
+    if (best && best.id !== v.id && v.rate && best.rate!.aprPct - v.rate.aprPct >= 1 && s.left >= 1)
+      return {
+        do: "recall", venue: v.id, name: v.name, amount: Math.min(out, s.left), code: "better_rate",
+        reason: `${best.name} pays ${best.rate!.aprPct.toFixed(2)}% and ${v.name} ${v.rate.aprPct.toFixed(2)}%`,
+      };
+  }
+  if (!best) return { do: "wait", code: "no_place", reason: "No allowed place pays and lets money out right now" };
+  const free = s.idle - s.minIdle;
+  if (free < 1) return { do: "wait", code: "all_working", reason: `Only the ${s.minIdle} kept available is left` };
+  if (s.left < 1) return { do: "wait", code: "cap_used", reason: `The limit of ${s.cap} for this period is used up` };
+  const amount = Math.floor(Math.min(free, s.left) * 100) / 100;
+  return {
+    do: "allocate", venue: best.id, name: best.name, amount, code: "best_rate",
+    reason: `Best allowed rate: ${best.name} at ${best.rate!.aprPct.toFixed(2)}%`,
+  };
+}
+
+/** Blend's published interest model applied to a reserve. */
+export function blendRate(reserve: any, bstopRate: number, status: number): Rate {
+  const c = reserve.config;
+  const d = reserve.data;
+  const n = (v: any) => Number(v);
+  const supplied = (n(d.b_supply) * n(d.b_rate)) / 1e12 / UNIT;
+  const borrowed = (n(d.d_supply) * n(d.d_rate)) / 1e12 / UNIT;
+  const u = supplied ? borrowed / supplied : 0;
+  const target = n(c.util) / UNIT;
+  const [r0, r1, r2, r3] = [c.r_base, c.r_one, c.r_two, c.r_three].map((v) => n(v) / UNIT);
+  const mod = n(d.ir_mod) / UNIT;
+  let borrow: number;
+  if (u <= target) borrow = mod * (r0 + (r1 * u) / target);
+  else if (u <= 0.95) borrow = mod * (r0 + r1 + (r2 * (u - target)) / (0.95 - target));
+  else borrow = mod * (r0 + r1 + r2) + (r3 * (u - 0.95)) / 0.05;
+  return {
+    aprPct: borrow * u * (1 - bstopRate / UNIT) * 100,
+    utilizationPct: u * 100,
+    available: Math.max(0, supplied - borrowed),
+    open: status <= 3 && c.enabled, // Blend: 0-1 active, 2-3 on ice (still takes supply), 4+ frozen
+  };
+}
+
+export function createTreasury(cfg: TreasuryConfig) {
+  const server = new rpc.Server(cfg.rpcUrl);
+  const reader = new Account(StrKey.encodeEd25519PublicKey(new Uint8Array(32) as any), "0");
+  const usdc = new Asset(cfg.asset.code, cfg.asset.issuer);
+  const link = (tx: string) => `${cfg.explorer}/tx/${tx}`;
+
+  const refusal = (text: string): Error => {
+    const m = text.match(/Error\(Contract, #(\d+)\)/);
+    return m && REFUSALS[Number(m[1])] ? new Refused(REFUSALS[Number(m[1])]) : new Error(text.split("\n")[0].slice(0, 200));
+  };
+
+  async function read(contract: string, method: string, ...args: xdr.ScVal[]): Promise<any> {
+    const tx = new TransactionBuilder(reader, { fee: "100", networkPassphrase: cfg.passphrase })
+      .addOperation(new Contract(contract).call(method, ...args)).setTimeout(60).build();
+    const sim = await again(() => server.simulateTransaction(tx));
+    if (!rpc.Api.isSimulationSuccess(sim)) throw refusal((sim as any).error ?? `${method} failed`);
+    return scValToNative(sim.result!.retval);
+  }
+
+  async function wait(h: string): Promise<rpc.Api.GetTransactionResponse> {
+    for (let i = 0; i < 40; i++) {
+      const r = await again(() => server.getTransaction(h));
+      if (r.status !== rpc.Api.GetTransactionStatus.NOT_FOUND) return r;
+      await sleep(1000);
+    }
+    throw new Error("The network is taking too long to confirm. Check again in a minute.");
+  }
+
+  async function submit(tx: any): Promise<string> {
+    for (let i = 0; i < 5; i++) {
+      const r = await server.sendTransaction(tx);
+      if (r.status === "ERROR") throw new Error(`The network did not accept it: ${JSON.stringify((r.errorResult as any)?.result?.type ?? "error")}`);
+      if (r.status !== "TRY_AGAIN_LATER") return r.hash;
+      await sleep(2000);
+    }
+    throw new Error("The network is busy. Try again in a moment.");
+  }
+
+  /** Simulate, sign with `kp` and wait for the result. */
+  async function send(kp: Keypair, ...ops: xdr.Operation[]): Promise<Sent> {
+    const b = new TransactionBuilder(await again(() => server.getAccount(kp.publicKey())), { fee: "1000000", networkPassphrase: cfg.passphrase });
+    ops.forEach((o) => b.addOperation(o));
+    let tx: any = b.setTimeout(60).build();
+    if (tx.operations.some((o: any) => o.type === "invokeHostFunction")) {
+      const sim = await again(() => server.simulateTransaction(tx));
+      if (!rpc.Api.isSimulationSuccess(sim)) throw refusal((sim as any).error ?? "failed");
+      // Interest accrues every second, so what runs is never quite what was simulated: closing a
+      // position can leave dust behind and write a few more bytes. Reserve room for that.
+      const { resources } = sim.transactionData.build();
+      const fee = (BigInt(sim.minResourceFee) * 3n) / 2n + 20_000n;
+      sim.transactionData.setResources(Math.ceil(Number(resources.instructions) * 1.3), Number(resources.diskReadBytes), Number(resources.writeBytes) + 1_000).setResourceFee(fee.toString());
+      sim.minResourceFee = fee.toString();
+      tx = rpc.assembleTransaction(tx, sim).build();
+    }
+    tx.sign(kp);
+    const h = await submit(tx);
+    const r = await wait(h);
+    if (r.status !== "SUCCESS") throw new Error("The operation failed on the network");
+    return { hash: h, result: r.returnValue ? scValToNative(r.returnValue) : null };
+  }
+  const call = (kp: Keypair, id: string, method: string, ...args: xdr.ScVal[]) =>
+    send(kp, new Contract(id).call(method, ...args));
+
+  // ------------------------------------------------------------------ reads
+
+  async function rate(v: VenueInfo): Promise<Rate | null> {
+    try {
+      if (v.kind === "Blend") {
+        const [reserve, c] = await Promise.all([read(v.address, "get_reserve", addr(cfg.asset.contract)), read(v.address, "get_config")]);
+        return blendRate(reserve, Number(c.bstop_rate), Number(c.status));
+      }
+      // DeFindex: what the vault earns is what its Blend strategy earns, on the share it has invested.
+      const [funds] = await read(v.address, "fetch_total_managed_funds");
+      const total = fromUnits(funds.total_amount);
+      const invested = fromUnits(funds.invested_amount);
+      const under = cfg.venues.find((x) => x.id === "blend_v2");
+      const base = invested > 0 && under ? await rate(under) : null;
+      const share = total ? invested / total : 0;
+      return { aprPct: (base?.aprPct ?? 0) * share, utilizationPct: share * (base?.utilizationPct ?? 0), available: total - invested + Math.min(invested, base?.available ?? 0), open: true };
+    } catch {
+      return null;
+    }
+  }
+
+  async function state(id: string): Promise<TreasuryState> {
+    const s = await read(id, "state");
+    const onchain = s.venues as Record<string, { kind: [VenueKind]; address: string; allowed: boolean }>;
+    // Places in the contract first, then known ones the owner never allowed.
+    const list: VenueInfo[] = [
+      ...Object.entries(onchain).map(([vid, v]) => {
+        const known = cfg.venues.find((x) => x.address === v.address);
+        return { id: vid, name: known?.name ?? vid, kind: v.kind[0], address: v.address, allowed: v.allowed };
+      }),
+      ...cfg.venues.filter((v) => !Object.values(onchain).some((o) => o.address === v.address)).map((v) => ({ ...v, allowed: false })),
+    ];
+    const venues = await Promise.all(list.map(async (v) => {
+      const [value, r] = await Promise.all([v.id in onchain ? read(id, "venue_value", sym(v.id)) : 0n, rate(v)]);
+      return { ...v, value: fromUnits(value), rate: r };
+    }));
+    const idle = fromUnits(s.idle);
+    const total = idle + venues.reduce((a, v) => a + v.value, 0);
+    const cap = fromUnits(s.policy.cap);
+    const used = fromUnits(s.window.used);
+    return {
+      id, owner: s.owner, agent: s.agent, cap, used, left: Math.max(0, cap - used),
+      periodSeconds: Number(s.policy.period), periodEndsAt: (Number(s.window.start) + Number(s.policy.period)) * 1000,
+      minIdle: fromUnits(s.policy.min_idle), paused: s.paused, idle, principal: fromUnits(s.principal),
+      total, earned: total - fromUnits(s.principal), venues,
+    };
+  }
+
+  /** The treasury's own record, newest first. The network keeps about a week of it. */
+  async function history(id: string, fromLedger?: number): Promise<Move[]> {
+    const { sequence } = await again(() => server.getLatestLedger());
+    const start = Math.max(fromLedger ?? 0, sequence - 100_000, 1);
+    const starts: number[] = [];
+    for (let l = start; l <= sequence; l += 10_000) starts.push(l);
+    const pages = await Promise.all(starts.map((l) =>
+      server.getEvents({ startLedger: l, endLedger: Math.min(l + 10_000, sequence + 1), filters: [{ type: "contract", contractIds: [id] }], limit: 200 } as any)
+        .then((r) => r.events, () => [])));
+    const seen = new Set<string>();
+    return pages.flat().filter((e) => !seen.has(e.id) && !!seen.add(e.id)).map((e): Move => {
+      const [kind, topic] = e.topic.map((t) => scValToNative(t));
+      const v = scValToNative(e.value) ?? {};
+      return {
+        kind, at: e.ledgerClosedAt, tx: e.txHash,
+        venue: ["allocated", "recalled", "venue_set"].includes(kind) ? topic : undefined,
+        amount: v.amount === undefined ? undefined : fromUnits(v.amount), reason: v.reason,
+        paused: v.paused, allowed: v.allowed, cap: v.cap === undefined ? undefined : fromUnits(v.cap),
+      };
+    }).sort((a, b) => b.at.localeCompare(a.at));
+  }
+
+  // ----------------------------------------------------------------- writes
+
+  const agentMove = (agent: Keypair, id: string, p: Exclude<Plan, { do: "wait" }>) =>
+    call(agent, id, p.do, sym(p.venue), i128(toUnits(p.amount)), str(p.reason.slice(0, 200)));
+  const deposit = (owner: Keypair, id: string, amount: number) => call(owner, id, "deposit", addr(owner.publicKey()), i128(toUnits(amount)));
+  const withdraw = (owner: Keypair, id: string, to: string, amount: number) => call(owner, id, "withdraw", addr(to), i128(toUnits(amount)));
+  const setPaused = (owner: Keypair, id: string, paused: boolean) => call(owner, id, "set_paused", xdr.ScVal.scvBool(paused));
+  const setPolicy = (owner: Keypair, id: string, p: { cap: number; periodSeconds: number; minIdle: number }) => call(owner, id, "set_policy", policyVal(p));
+  const ownerRecall = (owner: Keypair, id: string, venue: string, amount: number, reason: string) =>
+    call(owner, id, "owner_recall", sym(venue), i128(toUnits(amount)), str(reason));
+
+  /** The agent reviews the treasury once and makes at most one move. */
+  async function step(agent: Keypair, id: string): Promise<{ plan: Plan; hash?: string }> {
+    const plan = decide(await state(id));
+    return plan.do === "wait" ? { plan } : { plan, hash: (await agentMove(agent, id, plan)).hash };
+  }
+
+  /**
+   * Break a rule on purpose, signed by the agent, and really send it. Normally a refused call
+   * stops in simulation and leaves no trace; this one lands on the network as failed, so
+   * anyone can open the refusal.
+   */
+  async function attempt(agent: Keypair, id: string, method: "allocate" | "withdraw", args: xdr.ScVal[]): Promise<{ hash: string; refused: boolean; code: string }> {
+    const invocation = new xdr.InvokeContractArgs({ contractAddress: new Address(id).toScAddress(), functionName: method, args });
+    const auth = new xdr.SorobanAuthorizationEntry({
+      credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
+      rootInvocation: new xdr.SorobanAuthorizedInvocation({
+        function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(invocation), subInvocations: [],
+      }),
+    });
+    const build = async (op: xdr.Operation) =>
+      new TransactionBuilder(await again(() => server.getAccount(agent.publicKey())), { fee: "1000000", networkPassphrase: cfg.passphrase }).addOperation(op).setTimeout(60);
+    // Why it is refused, from simulation; what it may read, from the plain `state` call.
+    const op = Operation.invokeHostFunction({ func: xdr.HostFunction.hostFunctionTypeInvokeContract(invocation), auth: [auth] });
+    const [why, base] = await Promise.all([
+      again(async () => server.simulateTransaction((await build(op)).build())),
+      again(async () => server.simulateTransaction((await build(new Contract(id).call("state"))).build())),
+    ]);
+    if (rpc.Api.isSimulationSuccess(why)) throw new Error("The rules allow this move, so it was not sent");
+    const err = refusal((why as any).error);
+    const code = err instanceof Refused ? err.code : "NotOwner";
+    if (!rpc.Api.isSimulationSuccess(base)) throw new Error("Could not prepare the attempt");
+    const data = base.transactionData.setResources(20_000_000, 60_000, 0).setResourceFee("5000000").build();
+    const tx = (await build(op)).setSorobanData(data).build();
+    tx.sign(agent);
+    const h = await submit(tx);
+    return { hash: h, refused: (await wait(h)).status === "FAILED", code };
+  }
+  const attemptAllocate = (agent: Keypair, id: string, venue: string, amount: number) =>
+    attempt(agent, id, "allocate", [sym(venue), i128(toUnits(amount)), str("Attempt outside the rules")]);
+  const attemptTake = (agent: Keypair, id: string, amount: number) =>
+    attempt(agent, id, "withdraw", [addr(agent.publicKey()), i128(toUnits(amount))]);
+
+  // ------------------------------------------------------------------ setup
+
+  async function fund(a: string) {
+    const r = await fetch(`${cfg.friendbot}?addr=${a}`);
+    if (!r.ok && r.status !== 400) throw new Error("The test network's faucet did not answer. Try again in a minute.");
+  }
+
+  /**
+   * Test dollars for a new account: a fixed amount from our dispenser or, if it is empty,
+   * the faucet's test XLM swapped on Soroswap for the token Blend uses on testnet.
+   */
+  async function getTestDollars(kp: Keypair, xlm: number): Promise<Sent & { amount: number }> {
+    await send(kp, Operation.changeTrust({ asset: usdc }));
+    try {
+      const r = await call(kp, cfg.testDollars, "claim", addr(kp.publicKey()));
+      return { ...r, amount: fromUnits(r.result) };
+    } catch { /* empty: swap instead */ }
+    const path = xdr.ScVal.scvVec([addr(cfg.xlm), addr(cfg.asset.contract)]);
+    const out = (await read(cfg.swapRouter, "router_get_amounts_out", i128(toUnits(xlm)), path)) as bigint[];
+    const min = (out[1] * 97n) / 100n;
+    const r = await call(kp, cfg.swapRouter, "swap_exact_tokens_for_tokens", i128(toUnits(xlm)), i128(min), path, addr(kp.publicKey()), u64(Math.floor(Date.now() / 1000) + 600));
+    return { ...r, amount: fromUnits(r.result[1]) };
+  }
+
+  const give = (kp: Keypair, to: string, amount: number) =>
+    call(kp, cfg.asset.contract, "transfer", addr(kp.publicKey()), addr(to), i128(toUnits(amount)));
+  const dollarsOf = async (who: string) => fromUnits(await read(cfg.asset.contract, "balance", addr(who)));
+
+  async function deploy(deployer: Keypair, owner: string, agent: string, policy = cfg.policy): Promise<Sent & { id: string }> {
+    const salt = Keypair.random().rawPublicKey();
+    const places = cfg.venues.filter((v) => v.allowed);
+    const r = await send(deployer, Operation.createCustomContract({
+      address: new Address(deployer.publicKey()), wasmHash: hexBytes(cfg.wasmHash) as any, salt: salt as any,
+      constructorArgs: [addr(owner), addr(agent), addr(cfg.asset.contract), policyVal(policy), struct(Object.fromEntries(places.map((v) => [v.id, venueVal(v)])))],
+    }));
+    return { ...r, id: String(r.result) };
+  }
+
+  return {
+    cfg, server, link, read, state, history, rate, step, agentMove, deposit, withdraw, setPaused, setPolicy, ownerRecall,
+    attemptAllocate, attemptTake, fund, getTestDollars, give, dollarsOf, deploy,
+  };
+}
+export type Treasury = ReturnType<typeof createTreasury>;
+
+const hexBytes = (h: string) => Uint8Array.from(h.match(/../g)!.map((b) => parseInt(b, 16)));

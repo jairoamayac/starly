@@ -1,0 +1,64 @@
+{
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "passphrase": "Test SDF Network ; September 2015",
+  "explorer": "https://stellar.expert/explorer/testnet",
+  "friendbot": "https://friendbot.stellar.org",
+  "wasmHash": "fe59c686ffa7e3195d63622f98a36619d7e2e6c765f9a5ebb98b94fa3d655ba9",
+  "asset": {
+    "code": "USDC",
+    "issuer": "GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56",
+    "contract": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU"
+  },
+  "xlm": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "swapRouter": "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
+  "testDollars": "CAIT7XCEXEHAL2MB5SRRQCMURS57APKEFKUPLKXEYGOUUEAFTJ7KEYHN",
+  "venues": [
+    {
+      "id": "blend_v21",
+      "name": "Blend v2.1",
+      "kind": "Blend",
+      "address": "CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q",
+      "allowed": true
+    },
+    {
+      "id": "defindex",
+      "name": "DeFindex",
+      "kind": "Defindex",
+      "address": "CBMVK2JK6NTOT2O4HNQAIQFJY232BHKGLIMXDVQVHIIZKDACXDFZDWHN",
+      "allowed": true
+    },
+    {
+      "id": "blend_v2",
+      "name": "Blend v2",
+      "kind": "Blend",
+      "address": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+      "allowed": false
+    }
+  ],
+  "policy": {
+    "cap": 250,
+    "periodSeconds": 86400,
+    "minIdle": 50
+  },
+  "showcase": {
+    "id": "CCBST43N6CIJDWRRHHVFDK3JBNSKTFNP7BWJBZ3KGQNW22NHSBGRLJR3",
+    "fromLedger": 6481416,
+    "refusals": [
+      {
+        "rule": "NotOwner",
+        "at": "2026-12-28T04:39:27.031Z",
+        "tx": "003378832a45006915359f47ffda73c2ff9f368b813394a28af2cacd4cbf115f"
+      },
+      {
+        "rule": "VenueNotAllowed",
+        "at": "2026-12-28T04:39:21.759Z",
+        "tx": "c78847d2682e2a4961e99bd336efe1cb854be4d4fff25e91b5baf324dd411d6c"
+      },
+      {
+        "rule": "OverCap",
+        "at": "2026-12-28T04:39:17.462Z",
+        "tx": "42fc71cb77a058f1df20739d2f21222c3052c8b70d1c8f7fa37dd2dcd6f3b627"
+      }
+    ]
+  }
+}

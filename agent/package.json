@@ -11,6 +11,8 @@
     "demo": "tsx src/demo.ts",
     "blend": "tsx src/cli-blend.ts",
     "quote": "tsx src/cli-quote.ts",
+    "treasury": "tsx src/treasury/cli.ts",
+    "treasury:e2e": "tsx src/treasury/cli.ts e2e",
     "typecheck": "tsc --noEmit"
   },
   "license": "Apache-2.0",
