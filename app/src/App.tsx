@@ -54,6 +54,7 @@ export default function App() {
           ))}
         </nav>}
         <span className="spacer" />
+        <a className="tab" href="#">{lang === "es" ? "Tesorería" : "Treasury"}</a>
         {!sess && (
           <button className="tab docs-btn" onClick={() => { setEntered(false); setPubDocs(true); history.replaceState(null, "", "#docs"); }}>Docs</button>
         )}
