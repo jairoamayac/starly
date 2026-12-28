@@ -15,7 +15,7 @@ The agent puts idle dollars to work and pays the bills, on Stellar and on five o
 | **Working product** | [Open a demo treasury](#how-to-run) in half a minute, with no wallet or account. The agent earns, pays on six networks and is refused, in English and Spanish |
 | **Innovation** | [We stole our own agent's key](#we-stole-the-agents-key). The rules said 250 dollars could leave, only to an approved supplier. Exactly 250 left, and the thief got 0 |
 | **Market fit** | [Who needs it and why now](#the-problem), and a [market size](#business-model-and-market) you can redo with a calculator, evidence against us included |
-| **Code quality** | 36 contract tests, five full runs on testnet, and `npm run proofs`, which asks each network if this README tells the truth |
+| **Code quality** | The [architecture](docs/architecture.md) and its six decisions, checked by tests. 38 contract tests, five full runs on testnet, and `npm run proofs`, which asks each network if this README tells the truth |
 
 ## The problem
 
@@ -119,7 +119,7 @@ The contract cannot be upgraded, and has no function that lets the agent withdra
 
 **Dollars coming back.** Dollars sent from another network land in the treasury itself. The agent submits the arrival and the contract books it as a deposit, not as interest.
 
-**The agent** ([`core.ts`](agent/src/treasury/core.ts), [`pay.ts`](agent/src/treasury/pay.ts)) follows fixed rules, with no language model: the same numbers always give the same move. The app and the terminal share this code.
+**The agent** ([`rules.ts`](agent/src/treasury/rules.ts)) follows fixed rules, with no language model: the same numbers always give the same move. The app and the terminal share this code.
 
 **Why Stellar.** Yield, price, limits and the payment are checked by contracts on one network, in one place, and a transaction confirms in seconds. Other networks are only destinations.
 
@@ -142,18 +142,16 @@ The contract cannot be upgraded, and has no function that lets the agent withdra
 
 This is also the honest limit of the idea: a stolen key can still pay the wrong bill to the right person. That is why the daily limit exists, and why you see that number all the time.
 
-## Moonshot
+## Where this goes
 
-**Any company can hire an agent as its treasurer, without having to trust it.**
+Today: one owner, one agent and one dollar. The goal is that any company can let software handle its money the way it hires a person, with clear limits from the first day.
 
-Today a contract limits one agent, one dollar and one owner. The same idea can become the standard account for software that handles money: the company signs a policy once, any agent from any provider can work inside it, and every order it gives is either within the policy or refused in public. Stellar holds the money and the rules, and the rest of the networks become places to pay.
+None of this is built yet, in this order:
 
-The path, none of it built yet:
-
-1. Several approvers for the owner's side, and passkeys instead of keys kept in a browser.
-2. Fixed-term rates and other currencies, so payroll goes out in what each person uses.
-3. The policy as an open standard, so that a wallet, an exchange or a bank can read what an agent is allowed to do.
-4. An audit, a published match between code and contract, and mainnet with small limits.
+1. **Safer for the owner.** Several people approve, and a fingerprint replaces the keys kept in a browser.
+2. **More useful.** Payroll in the currency each person uses.
+3. **Open to others.** Any agent, from any provider, can work inside the same rules, and a wallet or a bank can read them.
+4. **Real money.** An audit first, then mainnet with small limits.
 
 ## How to run
 
@@ -186,7 +184,7 @@ npm run treasury:e2e    # earns on Blend and DeFindex, pauses, withdraws
 npm run treasury -- create && npm run treasury -- agent     # your own, reviewed once a minute
 ```
 
-Tests: `cargo test` in `contracts/` (36 for the treasury, at least one per rule) and `npm test` in `agent/`. If you are an agent, start with [AGENTS.md](AGENTS.md).
+Tests: `cargo test` in `contracts/` (38 for the treasury, and every refusal has one that causes it) and `npm test` in `agent/`, which also checks that the [architecture](docs/architecture.md) holds. If you are an agent, start with [AGENTS.md](AGENTS.md).
 
 ## What is real and what is simulated
 
@@ -199,6 +197,7 @@ Tests: `cargo test` in `contracts/` (36 for the treasury, at least one per rule)
 
 **Limits today**
 
+- x402 depends on a public service, x402.org. If it does not answer, the agent stops and does not try again by itself.
 - A payment you make yourself is not marked as paid in the contract. The app takes the bill away from the agent, so do not hand it over again.
 - Not audited, one owner key, and demo keys live in your browser. They are throwaway test keys.
 - In the app, the agent works while the page is open. In a terminal it runs all day.

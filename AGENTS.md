@@ -44,11 +44,13 @@ Networks: `stellar`, `base`, `solana`, `arc`, `arbitrum`, `avalanche`.
 | `contracts/policy-treasury/src/lib.rs` | The contract: rules, payments and `__check_auth`. Its tests are in `test.rs` |
 | `contracts/policy-treasury/src/cctp.rs`, `oracle.rs` | Interfaces of Circle and Reflector |
 | `contracts/test-exchange`, `contracts/test-dollars` | Only for testnet |
-| `agent/src/treasury/core.ts` | Reads, signatures and where to put idle money |
-| `agent/src/treasury/pay.ts` | Whether to pay a bill, wait or bring money back |
+| `agent/src/treasury/rules.ts` | What to do and why. Pure functions, imports nothing |
+| `agent/src/treasury/core.ts` | Reads, signatures and sending |
+| `agent/src/treasury/pay.ts` | Paying bills, by the agent or by the owner |
 | `agent/src/treasury/crosschain.ts` | Networks, addresses, Circle's fee and arrivals |
 | `agent/src/treasury/x402.ts` | Buying from a paid service |
 | `agent/src/treasury/theft-e2e.ts`, `proofs.ts` | The stolen key, and the check of every link in the README |
+| `docs/architecture.md`, `docs/adr` | The parts, what they must withstand, and why each big decision was taken |
 | `docs/market.md` | Every market figure, with its source, its limits and the arithmetic |
 | `agent/treasury.json` | Contract addresses, WASM hash and default policy |
 | `app/src/treasury` | The app. It imports the agent's code, so a change there reaches both |
@@ -57,6 +59,8 @@ Networks: `stellar`, `base`, `solana`, `arc`, `arbitrum`, `avalanche`.
 ## Rules for changes
 
 - Testnet only. Never write, print or commit a secret key (`S…`) or a seed phrase.
+- Before changing a decision in `docs/adr`, write a new record that replaces it. `architecture.test.ts` checks them.
+- Before sending the owner's money, write the hash down, and ask `outcome` before trying again.
 - A limit belongs in the contract. The agent may be stricter, never the only one checking.
 - Every rule needs a test that breaks it and expects the exact error.
 - Every order of the agent carries a reason, and when it does nothing it says why.
