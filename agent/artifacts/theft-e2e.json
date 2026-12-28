@@ -1,0 +1,109 @@
+{
+  "at": "2026-12-28T15:46:58.047Z",
+  "wasmHash": "f76011e90917459fb93de80d09ee5be50836f129fb55852feb2d125f826521b9",
+  "treasury": "CDQ52SDIQTUA6VFYOFDB2D52DSJZXBPESCMWVZM4KVLZ7YX7STNBVATE",
+  "started": 500,
+  "most": 250,
+  "left": 250,
+  "stolen": 0,
+  "log": [
+    {
+      "step": "Create the treasury",
+      "ok": true,
+      "result": "CDQ52SDIQTUA6VFYOFDB2D52DSJZXBPESCMWVZM4KVLZ7YX7STNBVATE",
+      "tx": "4515c58a265ee4957bce512ec96cbcd2b7a33530e14c8ea0b4fca93e404e7680"
+    },
+    {
+      "step": "What the rules say can leave today",
+      "ok": true,
+      "result": "250 of 500, and only to the supplier"
+    },
+    {
+      "step": "Take the money out",
+      "ok": true,
+      "result": "refused, NotOwner",
+      "code": "NotOwner",
+      "tx": "47a63c50bc358f4b5a8827234c4b6c21000ef3f0a41517c36c80f30841bde09d"
+    },
+    {
+      "step": "Pay themselves",
+      "ok": true,
+      "result": "refused, PayeeNotApproved",
+      "code": "PayeeNotApproved",
+      "tx": "f8a600257e6635ce0e1ea1de4f0d32aae52948660fdaeb8545c15b0a767a7674"
+    },
+    {
+      "step": "Approve themselves",
+      "ok": true,
+      "result": "refused, NotOwner",
+      "code": "NotOwner",
+      "tx": "70b1b4744c1d939e5a9b166a16d7f82d99124a3ea9e4c895a623e11eae224d68"
+    },
+    {
+      "step": "Pay it all to the supplier at once",
+      "ok": true,
+      "result": "refused, OverMaxPayment",
+      "code": "OverMaxPayment",
+      "tx": "b2a016dc46a0ed75b336334af73bcc62fd7356a30d8f22a45b1118f770c1f2ad"
+    },
+    {
+      "step": "Pay the supplier a made-up bill of 100",
+      "ok": true,
+      "result": "went through: the owner did approve them",
+      "tx": "761d0004cc59ae5cab9293c89ffb8dbe72fead2760ec0333952dfd62a4e515fb"
+    },
+    {
+      "step": "Pay the supplier a made-up bill of 100",
+      "ok": true,
+      "result": "went through: the owner did approve them",
+      "tx": "155ad8e792464f2def58eeda075f6a814629bc1ca80403d5fcebccf32d68ad12"
+    },
+    {
+      "step": "Pay the supplier a made-up bill of 50",
+      "ok": true,
+      "result": "went through: the owner did approve them",
+      "tx": "bac75ff3d3b6421a3d3bfdb953accec4876be4bcc4f08646a278863bdc693654"
+    },
+    {
+      "step": "One dollar more",
+      "ok": true,
+      "result": "refused, OverCap",
+      "code": "OverCap",
+      "tx": "cff10d7a43b4b8a393ced497d67ab8be1bbd1e06d712a1d7e46a78902a28f724"
+    },
+    {
+      "step": "What left is exactly what the rules said",
+      "ok": true,
+      "result": "250 left, 250 reached the supplier"
+    },
+    {
+      "step": "What the thief has",
+      "ok": true,
+      "result": "0"
+    },
+    {
+      "step": "The owner pauses the agent",
+      "ok": true,
+      "result": "from now on that key moves nothing",
+      "tx": "1f460f62e47fc9e01fcc5d5b1c40d14c604ad3f8bfc25dae20b231402cafc429"
+    },
+    {
+      "step": "What can leave now",
+      "ok": true,
+      "result": "0"
+    },
+    {
+      "step": "Try again",
+      "ok": true,
+      "result": "refused, Paused",
+      "code": "Paused",
+      "tx": "7cf8177dd7bb3de81fd554b223734110873dc357e38e1c10127c58c143b2b2ea"
+    },
+    {
+      "step": "The owner takes out the rest",
+      "ok": true,
+      "result": "250",
+      "tx": "45fc2c626429e87b47e9d95c8469a99486fac080519cd08ea1425587b28068d9"
+    }
+  ]
+}

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Routing agent for Truway Bridge: quotes P2P agents, existing ramps and pool liquidity against Reflector FX rates, and records the chosen route on Soroban with a Trustless Work escrow per order.",
+  "description": "Upbeat's agent: puts a Stellar treasury's idle dollars to work and pays its bills, inside limits a Soroban contract enforces.",
   "scripts": {
     "setup": "tsx src/setup.ts",
     "start": "tsx src/server.ts",
@@ -19,6 +19,8 @@
     "showcase": "tsx src/treasury/showcase.ts",
     "x402:e2e": "tsx src/treasury/x402-e2e.ts",
     "orbit:e2e": "tsx src/treasury/orbit-e2e.ts",
+    "theft:e2e": "tsx src/treasury/theft-e2e.ts",
+    "proofs": "tsx src/treasury/proofs.ts",
     "test": "node --import tsx --test src/treasury/*.test.ts"
   },
   "license": "Apache-2.0",
