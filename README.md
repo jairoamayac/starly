@@ -96,8 +96,8 @@ The path, none of it built yet:
 You need Node.js 22 or later. Nothing else: no wallet, no account, no API key.
 
 ```bash
-git clone https://github.com/truway-xyz/confluence.git
-cd confluence/app && npm install && npm run dev     # http://localhost:5173
+git clone https://github.com/truway-xyz/upbeat.git
+cd upbeat/app && npm install && npm run dev     # http://localhost:5173
 ```
 
 1. **Open a demo treasury.** In about half a minute your browser creates test accounts, deploys your own contract and deposits test dollars.

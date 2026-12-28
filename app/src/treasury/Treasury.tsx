@@ -9,7 +9,7 @@ import "./treasury.css";
 // The treasury screens and the Stellar SDK wait until someone opens a treasury.
 const Board = lazy(() => import("./Board").then((m) => ({ default: m.Board })));
 
-const REPO = "https://github.com/truway-xyz/confluence";
+const REPO = "https://github.com/truway-xyz/upbeat";
 const STEPS: SetupStep[] = ["accounts", "rules", "dollars", "deposit", "payee"];
 const TABS: Tab[] = ["home", "rules", "send", "activity"];
 const ICONS: Record<Tab, string> = {

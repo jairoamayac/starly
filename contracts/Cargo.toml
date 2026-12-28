@@ -6,7 +6,7 @@ members = ["bridge-router", "policy-treasury", "test-dollars", "test-exchange"]
 version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
-repository = "https://github.com/truway-xyz/truway-bridge"
+repository = "https://github.com/truway-xyz/upbeat"
 homepage = "https://truway.xyz"
 publish = false
 
