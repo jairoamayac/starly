@@ -1,5 +1,5 @@
 /**
- * Confluence treasury from the terminal (testnet).
+ * Upbeat from the terminal (testnet).
  *
  *   npm run treasury -- create         new treasury with fresh testnet keys (saved in .env.treasury)
  *   npm run treasury -- status [ID]    balance, places, rates and what the agent would do

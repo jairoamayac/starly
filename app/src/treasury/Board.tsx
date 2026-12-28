@@ -1,0 +1,394 @@
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Keypair } from "@stellar/stellar-sdk";
+import { Refused, decide, type Holding, type Move, type TreasuryState } from "../../../agent/src/treasury/core";
+import { networkOf } from "../../../agent/src/treasury/crosschain";
+import { Activity, record } from "./Activity";
+import { Send, type Order } from "./Send";
+import { Hop } from "./brand";
+import { COPY, money, pct, planText, type Copy, type Lang } from "./copy";
+import { cross, shareLink, t as net, type Demo, type Refusal, type Transfer } from "./session";
+
+export type Tab = "home" | "rules" | "send" | "activity";
+type Rule = "cap" | "place" | "take";
+type Busy = null | "agent" | "back" | "pause" | "limit" | "keep" | "cash" | "place_set" | "send" | Rule;
+type Props = {
+  lang: Lang; tab: Tab; id: string; fromLedger: number; refusals: Refusal[];
+  demo?: Demo; save?: (d: Demo) => void; onLeave?: () => void; onTab?: (t: Tab) => void; onOpen?: () => void;
+};
+
+export function Board({ lang, tab, id, fromLedger, refusals, demo, save, onLeave, onTab, onOpen }: Props) {
+  const c = COPY[lang];
+  const usd = money(lang);
+  const [s, setS] = useState<TreasuryState | null>(null);
+  const [mine, setMine] = useState<number | null>(null);
+  const [moves, setMoves] = useState<Move[] | null>(null);
+  const [busy, setBusy] = useState<Busy>(null);
+  const [down, setDown] = useState(false);
+  const [error, setError] = useState<{ at: Busy; text: string } | null>(null);
+  const [last, setLast] = useState<"ok" | string | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const lock = useRef(false);
+  // Several saves can happen inside one operation, so each starts from the newest copy.
+  const latestDemo = useRef(demo);
+  latestDemo.current = demo;
+  const patch = useCallback((f: (d: Demo) => Partial<Demo>) => { const d = { ...latestDemo.current!, ...f(latestDemo.current!) }; latestDemo.current = d; save!(d); }, [save]);
+  const track = useCallback((x: Transfer) => patch((d) => ({ transfers: [x, ...(d.transfers ?? []).filter((y) => y.id !== x.id)].sort((a, b) => b.at.localeCompare(a.at)) })), [patch]);
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  useEffect(() => setError(null), [tab]);
+
+  const loadState = useCallback(async () => {
+    try {
+      const x = await net.state(id);
+      if (alive.current) { setS(x); setDown(false); }
+    } catch {
+      if (alive.current) setDown(true);
+    }
+  }, [id]);
+  const loadMoves = useCallback(() => net.history(id, fromLedger).then((m) => alive.current && setMoves(m), () => {}), [id, fromLedger]);
+  const ownerKey = demo && Keypair.fromSecret(demo.owner).publicKey();
+  const loadMine = useCallback(async () => { if (ownerKey) await net.dollarsOf(ownerKey).then((n) => alive.current && setMine(n), () => {}); }, [ownerKey]);
+
+  useEffect(() => {
+    loadState(); loadMoves(); loadMine();
+    const timer = setInterval(() => { if (!document.hidden && !lock.current) { loadState(); if (tab === "activity") loadMoves(); } }, 8000);
+    return () => clearInterval(timer);
+  }, [loadState, loadMoves, loadMine, tab]);
+
+  /** One operation at a time: both keys sign in order. */
+  async function run(kind: Busy, job: () => Promise<unknown>): Promise<boolean> {
+    if (lock.current) return false;
+    lock.current = true;
+    setBusy(kind);
+    setError(null);
+    let ok = true;
+    try {
+      await job();
+    } catch (e) {
+      ok = false;
+      const text = e instanceof Refused ? c.refused[e.code] ?? e.message : (e as Error).message;
+      if (alive.current) setError({ at: kind, text });
+    } finally {
+      await Promise.all([loadState(), loadMoves(), loadMine()]);
+      lock.current = false;
+      if (alive.current) setBusy(null);
+    }
+    return ok;
+  }
+
+  const owner = () => Keypair.fromSecret(demo!.owner);
+  const agent = () => Keypair.fromSecret(demo!.agent);
+  const start = () => run("agent", async () => {
+    if (s!.paused) await net.setPaused(owner(), id, false);
+    let sent = false;
+    // Up to a few moves in a row: bringing back and sending out are separate, checked steps.
+    for (let i = 0; i < 3; i++) {
+      const { plan } = await net.step(agent(), id);
+      if (plan.do === "wait") break;
+      sent ||= plan.do === "allocate";
+    }
+    if (sent) setLast("ok");
+    patch(() => ({ started: true }));
+  });
+  const back = () => run("back", async () => {
+    // Pause first, or the agent would send it out again on its next review.
+    if (!s!.paused) await net.setPaused(owner(), id, true);
+    const now = await net.state(id);
+    for (const v of now.venues) {
+      const out = Math.min(v.value, v.rate?.available ?? v.value);
+      if (out >= 0.0001) await net.ownerRecall(owner(), id, v.id, out, "Owner brings it back");
+    }
+    patch(() => ({ returned: true }));
+  });
+  const attempt = (rule: Rule) => run(rule, async () => {
+    const target = s!.venues.find((v) => v.allowed);
+    const blocked = s!.venues.find((v) => !v.allowed);
+    const a = rule === "take" ? await net.attemptTake(agent(), id, 10)
+      : rule === "cap" ? await net.attemptAllocate(agent(), id, target!.id, s!.left + 1)
+      : await net.attemptAllocate(agent(), id, blocked!.id, 1);
+    if (!a.refused) throw new Error(c.notDone);
+    setLast(a.code);
+    patch((d) => ({ refusals: [{ rule: a.code, at: new Date().toISOString(), tx: a.hash }, ...d.refusals].slice(0, 20) }));
+  });
+  const setRules = (kind: "limit" | "keep", n: number) => run(kind, () =>
+    net.setPolicy(owner(), id, { cap: kind === "limit" ? n : s!.cap, periodSeconds: s!.periodSeconds, minIdle: kind === "keep" ? n : s!.minIdle }));
+
+  /** Each stage is saved as it happens, so trying again picks up where it stopped. */
+  const travel = (o: Order, from?: Transfer) => run("send", async () => {
+    const to = networkOf(o.net), fee = await cross.fee(to);
+    if (o.amount <= fee) throw new Error(c.send.small(usd(fee)));
+    let x = from ? { ...from, fee } : null;
+    if (!x) {
+      const out = await net.withdraw(owner(), id, owner().publicKey(), o.amount);
+      x = { ...o, id: out.hash, at: new Date().toISOString(), fee, stage: "out", outTx: out.hash };
+      track(x);
+    }
+    if (x.stage === "out") {
+      await cross.prepare(owner(), o.amount);
+      track((x = { ...x, stage: "ready" }));
+    }
+    try {
+      track((x = { ...x, tx: await cross.burn(owner(), to, o.to, o.amount, fee), stage: "sent" }));
+    } catch (e) {
+      const { hash } = e as { hash?: string };
+      if (!hash) throw e;
+      track({ ...x, tx: hash, stage: "sent" }); // no answer in time: Circle will tell whether it left
+    }
+  });
+  const waiting = (demo?.transfers ?? []).filter((x) => x.stage === "sent" || x.stage === "confirmed").map((x) => x.id).join();
+  useEffect(() => {
+    if (!waiting) return;
+    let on = true;
+    const look = () => Promise.all((latestDemo.current?.transfers ?? []).filter((x) => waiting.includes(x.id)).map(async (x) => {
+      const a = await cross.arrival(x.tx!).catch(() => null);
+      if (!on || !a || a.state === x.stage) return;
+      track({ ...x, stage: a.state, landed: a.tx, seconds: a.state === "arrived" ? Math.round((Date.now() - Date.parse(x.at)) / 1000) : undefined });
+    }));
+    look();
+    const timer = setInterval(look, 3000);
+    return () => { on = false; clearInterval(timer); };
+  }, [waiting, track]);
+
+  // While the page is open the agent reviews once a minute, like the one in the terminal.
+  const review = useRef(() => {});
+  review.current = () => { if (demo?.started && s && !s.paused && !document.hidden && decide(s).do !== "wait") start(); };
+  useEffect(() => {
+    if (!demo) return;
+    const timer = setInterval(() => review.current(), 60_000);
+    return () => clearInterval(timer);
+  }, [!!demo]);
+
+  if (!s) return <main className="ub-loading" aria-live="polite"><Hop />{down ? c.offline : c.loading}</main>;
+
+  const plan = decide(s);
+  const working = s.total - s.idle >= 0.005 ? s.total - s.idle : 0; // ignore dust
+  const err = (...at: Busy[]) => error && at.includes(error.at) && <p className="ub-err" role="alert">{c.notDone}. {error.text}</p>;
+  const attempts = (
+    <div className="ub-tries">
+      {(["take", "cap", "place"] as const).filter((k) => k === "take" || s.venues.some((v) => v.allowed === (k === "cap"))).map((k) => (
+        <button key={k} disabled={!!busy} onClick={() => attempt(k)}>{busy === k ? <><i className="ub-spin" />{c.sending}</> : c.tries[k]}</button>
+      ))}
+    </div>
+  );
+  const latest = refusals[0];
+  const checked = last && <Checks c={c} code={last} proof={last !== "ok" && latest ? net.link(latest.tx) : undefined} />;
+
+  return (
+    <main className="ub-stack">
+      {onOpen && <div className="ub-note"><span>{c.example}</span><button className="ub-btn gold" onClick={onOpen}>{c.own}</button></div>}
+      {down && <div className="ub-note" role="status">{c.offline}</div>}
+
+      {tab === "home" && (
+        <>
+          <section className="ub-balance">
+            <div className="ub-between"><span>{c.balance}</span><em>{c.net}</em></div>
+            <strong>{usd(s.total)}</strong>
+            <p><b>+{usd(Math.max(0, s.earned), 6)}</b> {c.earned}</p>
+            <div className="ub-share" aria-hidden><i style={{ width: `${s.total > 0 ? (working / s.total) * 100 : 0}%` }} /></div>
+            <dl>
+              <div><dt>{c.working}</dt><dd>{usd(working)}</dd></div>
+              <div><dt>{c.ready}</dt><dd>{usd(s.idle)}</dd></div>
+            </dl>
+          </section>
+
+          <div className={demo ? "ub-cols" : "ub-stack"}>
+            {demo && <div className="ub-stack"><Guide c={c} demo={demo} started={demo.started || working > 0.01} busy={busy} attempts={attempts} canStart={plan.do !== "wait" || s.paused} canReturn={working >= 0.01}
+              onStart={start} onBack={back} error={err("agent", "back", "cap", "place", "take")} next={<button className="ub-btn ink" onClick={() => onTab!("send")}>{c.next}</button>} />
+              <Cash c={c} usd={usd} ready={s.idle} mine={mine} busy={busy} error={err("cash")}
+                onMove={(way, n) => run("cash", () => way === "out" ? net.withdraw(owner(), id, owner().publicKey(), n) : net.deposit(owner(), id, n))} /></div>}
+            <div className="ub-stack">
+              {checked}
+              <section className="ub-card lilac">
+                <div className="ub-between"><h2>{c.agent}</h2>
+                  {demo && <button className="ub-btn small" disabled={!!busy} onClick={() => run("pause", () => net.setPaused(owner(), id, !s.paused))}>{busy === "pause" ? c.saving : s.paused ? c.resume : c.pause}</button>}
+                </div>
+                <p className="ub-plan">{s.paused ? c.paused : planText(lang, plan, usd)}</p>
+                {demo && !s.paused && <p className="ub-muted">{demo.started ? c.auto : c.notStarted}</p>}
+                {err("pause")}
+                {demo?.returned && demo.refusals.length > 0 && !s.paused && (plan.do !== "wait" || busy === "agent") &&
+                  <button className="ub-btn ink" disabled={!!busy} onClick={start}>{busy === "agent" ? <><i className="ub-spin" />{c.startBusy}</> : c.start}</button>}
+                {demo?.returned && demo.refusals.length > 0 && (busy === "back" || working >= 0.01) &&
+                  <button className="ub-btn" disabled={!!busy} onClick={back}>{busy === "back" ? <><i className="ub-spin" />{c.bringBusy}</> : c.bring}</button>}
+              </section>
+            </div>
+          </div>
+        </>
+      )}
+
+      {tab === "rules" && (
+        <>
+          <div className="ub-head"><h1>{c.rules}</h1>{demo && <p className="ub-muted">{c.rulesLead}</p>}</div>
+          <div className="ub-cols">
+            <section className="ub-card gold">
+              <Limit key={`l${s.cap}`} c={c} label={c.limit} value={s.cap} usd={usd} saving={busy === "limit"} disabled={!!busy} onSave={demo && ((n) => setRules("limit", n))} />
+              <div className="ub-share" role="meter" aria-valuemin={0} aria-valuemax={s.cap} aria-valuenow={s.used} aria-label={c.limit}><i style={{ width: `${s.cap ? Math.min(100, (s.used / s.cap) * 100) : 100}%` }} /></div>
+              <p>{c.used(usd(s.used, 0), usd(s.cap, 0))}{s.used > 0 && `. ${c.resets(resets(s.periodEndsAt))}.`}</p>
+              {err("limit")}
+            </section>
+            <section className="ub-card">
+              <Limit key={`k${s.minIdle}`} c={c} label={c.keep} value={s.minIdle} usd={usd} saving={busy === "keep"} disabled={!!busy} onSave={demo && ((n) => setRules("keep", n))} />
+              <p className="ub-muted">{c.keepNote}</p>
+              {err("keep")}
+            </section>
+          </div>
+          <section className="ub-card">
+            <h2>{c.places}</h2>
+            <ul className="ub-places">
+              {s.venues.map((v) => <Place key={v.id} c={c} lang={lang} v={v} usd={usd} busy={busy}
+                onSet={demo && ((on) => run("place_set", () => net.setVenue(owner(), id, v, on)))} />)}
+            </ul>
+            {err("place_set")}
+            <p className="ub-muted">{c.ratesNote}</p>
+          </section>
+          {demo && (
+            <div className="ub-cols">
+              <section className="ub-card"><h2>{c.test}</h2><p className="ub-muted">{c.testLead}</p>{attempts}{err("cap", "place", "take")}</section>
+              {checked}
+            </div>
+          )}
+        </>
+      )}
+
+      {tab === "send" && demo && (
+        <>
+          <div className="ub-head"><div><h1>{c.send.title}</h1><p className="ub-muted">{c.send.lead}</p></div></div>
+          <Send c={c} usd={usd} ready={s.idle} busy={!!busy} working={busy === "send"} last={demo.transfers?.[0]} error={err("send")}
+            onSend={(o) => travel(o)} onRetry={(x) => travel(x, x)} />
+        </>
+      )}
+
+      {tab === "activity" && (
+        <>
+          <Activity c={c} lang={lang} s={s} id={id} moves={moves ?? []} loading={moves === null} items={record(c, lang, s, moves ?? [], refusals, demo?.transfers ?? [])} share={<Share c={c} url={shareLink(id, fromLedger)} />} />
+          {onLeave && (leaving
+            ? <div className="ub-note"><span>{c.leaveAsk}</span><div className="ub-row"><button className="ub-btn" onClick={onLeave}>{c.yes}</button><button className="ub-btn gold" onClick={() => setLeaving(false)}>{c.no}</button></div></div>
+            : <button className="ub-link" onClick={() => setLeaving(true)}>{c.leave}</button>)}
+        </>
+      )}
+    </main>
+  );
+}
+
+const resets = (end: number) => {
+  const h = Math.max(0, end - Date.now()) / 3_600_000;
+  return h >= 1 ? `${Math.ceil(h)} h` : `${Math.max(1, Math.ceil(h * 60))} min`;
+};
+function Guide({ c, demo, started, busy, attempts, canStart, canReturn, onStart, onBack, next, error }: {
+  c: Copy; demo: Demo; started: boolean; busy: Busy; attempts: ReactNode; canStart: boolean; canReturn: boolean; onStart: () => void; onBack: () => void; next: ReactNode; error: ReactNode;
+}) {
+  const ok = [started, demo.refusals.length > 0, !!demo.returned];
+  const now = ok.indexOf(false);
+  if (now === -1) return (
+    <section className="ub-card lilac ub-finish"><img src="/art/beat.webp" alt="" width="720" height="720" /><h2>{c.guideDone}</h2><p>{c.guideDoneLead}</p>
+      {error}{next}</section>
+  );
+  const steps = [["work", c.g1, c.g1b], ["stop", c.g2, c.g2b], ["back", c.g3, c.g3b]];
+  return (
+    <section className="ub-card ub-guide">
+      <h2>{c.guide}</h2><p className="ub-muted">{c.guideLead}</p>
+      <div className="ub-dots" aria-hidden>{ok.map((x, i) => <i key={i} className={x ? "ok" : i === now ? "on" : ""} />)}</div>
+      <ol>
+        {steps.map(([img, h, p], i) => (
+          <li key={img} className={ok[i] ? "ok" : i === now ? "on" : ""} aria-current={i === now ? "step" : undefined}>
+            <img src={`/art/${img}.webp`} alt="" width="720" height="720" />
+            <div><small>{c.stepN(i + 1)}</small><b>{h}</b>{i === now && <p>{p}</p>}</div>
+            {ok[i] && <span aria-hidden>✓</span>}
+          </li>
+        ))}
+      </ol>
+      {now === 1 ? attempts : (
+        <button className="ub-btn gold full" disabled={!!busy || (now === 0 ? !canStart : !canReturn)} onClick={now === 0 ? onStart : onBack}>
+          {busy === "agent" || busy === "back" ? <><i className="ub-spin" />{busy === "agent" ? c.startBusy : c.bringBusy}</> : now === 0 ? c.start : c.bring}
+        </button>
+      )}
+      {error}
+    </section>
+  );
+}
+
+/** The contract's checks, in its own order, up to the one that stopped the order. */
+function Checks({ c, code, proof }: { c: Copy; code: string; proof?: string }) {
+  const order = [["Paused", c.checks.paused], ["VenueNotAllowed", c.checks.place], ["OverCap", c.checks.cap], ["BelowMinIdle", c.checks.idle]];
+  const stop = order.findIndex(([k]) => k === code);
+  const list = code === "NotOwner" ? [["NotOwner", c.checks.signer]] : stop < 0 ? order : order.slice(0, stop + 1);
+  return (
+    <section className="ub-card dark ub-checks" role="status">
+      <div className="ub-between"><h2>{c.inside}</h2><em className={code === "ok" ? "" : "no"}>{code === "ok" ? c.insideOk : c.insideNo}</em></div>
+      <ul>{list.map(([k, text], i) => <li key={k} className={k === code ? "no" : ""} style={{ animationDelay: `${i * 0.12}s` }}>{text}<span>{k === code ? "✕" : "✓"}</span></li>)}</ul>
+      {proof && <p><b>{c.refused[code]}.</b> <a href={proof} target="_blank" rel="noreferrer">{c.proof}</a></p>}
+    </section>
+  );
+}
+
+function Limit({ c, label, value, usd, saving, disabled, onSave }: { c: Copy; label: string; value: number; usd: (n: number, d?: number) => string; saving: boolean; disabled: boolean; onSave?: (n: number) => void }) {
+  const [text, setText] = useState<string | null>(null);
+  const [bad, setBad] = useState(false);
+  const submit = () => {
+    const n = Number(text);
+    if (text!.trim() === "" || !(n >= 0 && n <= 1_000_000)) return setBad(true);
+    setBad(false);
+    onSave!(n);
+  };
+  return (
+    <div className="ub-limit">
+      <span>{label}</span>
+      {text === null ? (
+        <div className="ub-between"><strong>{usd(value, 0)}</strong>{onSave && <button className="ub-btn small" disabled={disabled} onClick={() => setText(String(value))}>{c.change}</button>}</div>
+      ) : (
+        <form onSubmit={(e) => { e.preventDefault(); submit(); }}>
+          <input autoFocus inputMode="decimal" aria-label={label} value={text} onChange={(e) => setText(e.target.value)} />
+          <button className="ub-btn small ink" disabled={disabled}>{saving ? c.saving : c.save}</button>
+          <button type="button" className="ub-btn small" disabled={saving} onClick={() => { setText(null); setBad(false); }}>{c.cancel}</button>
+        </form>
+      )}
+      {bad && <p className="ub-err" role="alert">{c.badLimit}</p>}
+    </div>
+  );
+}
+
+function Place({ c, lang, v, usd, busy, onSet }: { c: Copy; lang: Lang; v: Holding; usd: (n: number) => string; busy: Busy; onSet?: (on: boolean) => Promise<boolean> }) {
+  const [ask, setAsk] = useState(false);
+  const [mine, setMine] = useState(false);
+  const set = async (on: boolean) => { setAsk(false); setMine(true); await onSet!(on); setMine(false); };
+  return (
+    <li className={v.allowed ? "" : "off"}>
+      <div><b>{v.name}</b> <em>{v.allowed ? c.allowed : c.blocked}</em><p>{c.risk[v.id] ?? ""}</p></div>
+      <div className="ub-rate">{v.rate && v.rate.aprPct >= 0.05 ? <strong>{pct(lang, v.rate.aprPct)}</strong> : <b>{v.rate ? c.uninvested : c.noRate}</b>}<span>{v.value >= 0.005 ? `${usd(v.value)} ${c.here}` : c.rate}</span></div>
+      {onSet && <button className="ub-btn small" disabled={!!busy} onClick={() => (!v.allowed && v.id === "blend_v2" ? setAsk(true) : set(!v.allowed))}>{mine ? c.saving : v.allowed ? c.block : c.allow}</button>}
+      {ask && <div className="ub-ask"><p>{c.allowAsk}</p><button className="ub-btn small ink" disabled={!!busy} onClick={() => set(true)}>{c.allowYes}</button><button className="ub-btn small" onClick={() => setAsk(false)}>{c.cancel}</button></div>}
+    </li>
+  );
+}
+
+function Cash({ c, usd, ready, mine, busy, onMove, error }: { c: Copy; usd: (n: number) => string; ready: number; mine: number | null; busy: Busy; onMove: (way: "in" | "out", n: number) => Promise<boolean>; error: ReactNode }) {
+  const [way, setWay] = useState<"in" | "out">("out");
+  const [text, setText] = useState("");
+  const [bad, setBad] = useState(false);
+  // Rounded down to cents, so "all" never asks for more than there is.
+  const top = Math.floor((way === "out" ? ready : mine ?? 0) * 100) / 100;
+  const submit = async () => {
+    const n = Number(text);
+    if (!(n > 0 && n <= top)) return setBad(true);
+    setBad(false);
+    if (await onMove(way, n)) setText("");
+  };
+  return (
+    <section className="ub-card">
+      <h2>{c.cashTitle}</h2><p className="ub-muted">{c.cashLead}</p>
+      <div className="ub-seg">{(["out", "in"] as const).map((w) => <button key={w} aria-pressed={way === w} onClick={() => { setWay(w); setBad(false); }}>{w === "out" ? c.withdraw : c.add}</button>)}</div>
+      <form onSubmit={(e) => { e.preventDefault(); submit(); }}>
+        <label className="ub-field"><span>{c.amount}</span><div><i>$</i><input inputMode="decimal" placeholder="0" value={text} onChange={(e) => setText(e.target.value)} /><button type="button" onClick={() => setText(String(top))}>{c.max}</button></div></label>
+        <p className="ub-between ub-muted"><span>{way === "out" ? c.ready : c.inAccount}</span><b>{usd(top)}</b></p>
+        <button className="ub-btn full" disabled={!!busy || top <= 0}>{busy === "cash" ? <><i className="ub-spin" />{c.saving}</> : way === "out" ? c.withdraw : c.add}</button>
+      </form>
+      {bad && <p className="ub-err" role="alert">{c.badAmount(usd(top))}</p>}{error}
+    </section>
+  );
+}
+
+function Share({ c, url }: { c: Copy; url: string }) {
+  const [state, setState] = useState<"" | "ok" | "manual">("");
+  const copy = () => navigator.clipboard?.writeText(url).then(() => { setState("ok"); setTimeout(() => setState(""), 2500); }, () => setState("manual")) ?? setState("manual");
+  if (state === "manual") return <label className="ub-manual">{c.copyFail}<input readOnly value={url} onFocus={(e) => e.target.select()} /></label>;
+  return <button className={"ub-btn"} onClick={copy}>{state === "ok" ? `✓ ${c.copied}` : c.share}</button>;
+}

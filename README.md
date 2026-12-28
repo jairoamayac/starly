@@ -1,10 +1,10 @@
-# Confluence
+# Upbeat
 
 [![CI](https://github.com/truway-xyz/confluence/actions/workflows/ci.yml/badge.svg)](https://github.com/truway-xyz/confluence/actions/workflows/ci.yml) [![License](https://img.shields.io/badge/License-Apache_2.0-585B62)](LICENSE)
 
-**Your idle dollars work. You set the rules.**
+**Idle cash, now upbeat.**
 
-Startups keep months of runway sitting still, because earning on it means handing someone, or some bot, the keys. Confluence is a treasury on Stellar where an agent moves idle dollars to the best rate you allow, and a contract stops it at your limits. If the agent is wrong, tricked or stolen, the limits still hold.
+Startups keep months of runway sitting still, because earning on it means handing someone, or some bot, the keys. Upbeat is a treasury on Stellar where an agent moves idle dollars to the best rate you allow, and a contract stops it at your limits. If the agent is wrong, tricked or stolen, the limits still hold. When you need to pay, you send dollars from the treasury to Base, Solana, Arc, Arbitrum or Avalanche.
 
 > Stellar testnet (Protocol 30). Not audited. Do not use it with real funds.
 
@@ -18,6 +18,8 @@ cd app && npm install && npm run dev     # http://localhost:5173
 2. **Put it to work.** The agent compares rates, picks the best place you allow and moves up to your daily limit.
 3. **Try to break the rules.** Send a forbidden order signed by the agent. The network rejects it, and every rejection has a public link.
 4. **Bring it all back**, even with the agent paused.
+5. **Send some to another network** and follow the trip until it lands. Only the owner can sign it, never the agent.
+6. **Open Activity** to see what moved, who signed it and why, and download the statement.
 
 Nothing to install? "See one already running" opens [this treasury](https://stellar.expert/explorer/testnet/contract/CCBST43N6CIJDWRRHHVFDK3JBNSKTFNP7BWJBZ3KGQNW22NHSBGRLJR3), and these are its transactions:
 
@@ -54,6 +56,24 @@ flowchart LR
 
 **Why Blend v2 is shown but not allowed.** The token behind its safety reserve was [exploited in August 2026](https://github.com/Stellar-Index/StellarIndex/pull/4488), and v2.1 is the [same code redeployed](https://github.com/BLNT-Protocol/blend-v2.1-migration) with a patched one. On testnet v2 often shows the higher rate, which makes it a good test: a rate chaser would go there.
 
+## Dollars to other networks
+
+The owner withdraws from the treasury and sends with Circle's [CCTP](https://developers.circle.com/cctp): the dollars are burned on Stellar and minted on the other side. Circle's Forwarding Service pays the gas there and takes its fee from the amount, so the recipient needs nothing. The code is [`agent/src/treasury/crosschain.ts`](agent/src/treasury/crosschain.ts).
+
+These are real testnet transfers from Stellar:
+
+| To | Arrival |
+|---|---|
+| Base Sepolia | [0xbb4226cd…](https://sepolia.basescan.org/tx/0xbb4226cd12e9ac70a19853d688a5fbc90e7c313e914b02c00b0cb90014c5c5ce) |
+| Solana Devnet | [o3uB6vQK…](https://explorer.solana.com/tx/o3uB6vQKmzQV48Qh95muYsUWa3zQHKhPBFxJzvaxLXfCaPEdgUVVrEecsnzSUf6DHr6n1G8KHpFkFgMz7rD566x?cluster=devnet) |
+| Arc Testnet | [0xb130583c…](https://testnet.arcscan.app/tx/0xb130583cff7c4561fd3ce55e6f4ef578246cd842ca0704a08a3f2ca719a862d8) |
+| Arbitrum Sepolia | [0x374c7085…](https://sepolia.arbiscan.io/tx/0x374c7085a423b95bf304c56d4fcd52836163fd17d7769d1154bf8346e34782b4) |
+| Avalanche Fuji | [0xb044796f…](https://testnet.snowtrace.io/tx/0xb044796f08cc065ada798a03ab5b8c4a4faad44015b04f247302e541b0a904a5) |
+
+BNB Chain is not offered: Circle does not carry USDC there through CCTP.
+
+**One testnet detail.** Blend's test dollar and Circle's test dollar are different tokens. Before a trip, the app returns the Blend dollars to our dispenser and buys the same amount of Circle's on the testnet exchange. On mainnet both are the same USDC and this step does not exist.
+
 ## Run it from the terminal
 
 Node.js 22 or later. From `agent/`, after `npm install`:
@@ -63,6 +83,7 @@ npm run treasury -- create     # a new treasury with fresh testnet keys
 npm run treasury -- agent      # the agent, one review a minute
 npm run treasury -- history    # every move, with its reason
 npm run treasury:e2e           # the full cycle against the real Blend and DeFindex contracts
+npm run crosschain:e2e          # a real transfer to each of the five networks
 ```
 
 Contract tests: `cd contracts && cargo test`.
@@ -73,8 +94,8 @@ Contract tests: `cd contracts && cargo test`.
 |---|---|
 | **New for Stellar Hacks: Full Orbit** (28 December 2026) | `contracts/policy-treasury`, `contracts/test-dollars`, `agent/src/treasury`, `agent/treasury.json`, `app/src/treasury` |
 | **Before that** (20 December 2026, Build Your Bridge) | The cash in and out module: router contract, routing agent and its app. It lives at `#bridge` and is described in [docs/bridge.md](docs/bridge.md) |
-| **Real on testnet** | The treasury contract, every move and refusal, the Blend v2.1 and DeFindex contracts, and the rates and interest read from them |
-| **Not real** | The money is Blend's testnet USDC. Testnet rates say nothing about mainnet rates. In the bridge module, bank transfers are simulated |
+| **Real on testnet** | The treasury contract, every move and refusal, the Blend v2.1 and DeFindex contracts, the rates and interest read from them, and the transfers to other networks |
+| **Not real** | The money is testnet USDC. Testnet rates say nothing about mainnet rates. In the bridge module, bank transfers are simulated |
 
 ## Limits today
 
@@ -84,7 +105,10 @@ Contract tests: `cd contracts && cargo test`.
 - Blend can only return what is not lent out at that moment.
 - One owner key. Several approvers would come from using a multisig account as the owner.
 
-**Next:** deposits from other networks with Circle's CCTP, and fixed-term rates with Spectra. Neither is in this version: on testnet, CCTP delivers Circle's USDC while Blend uses its own test token, and we found Spectra's contracts only on mainnet.
+- The list of transfers to other networks is kept in your browser. The transactions themselves are public.
+- The contract limits the agent, not the owner: a transfer to another network is an owner withdrawal.
+
+**Next:** deposits from other networks, and fixed-term rates with Spectra, whose contracts we found only on mainnet.
 
 ## Contracts on testnet
 
@@ -95,5 +119,9 @@ Contract tests: `cd contracts && cargo test`.
 | Test-dollar dispenser, 500 per account | `CAIT7XCEXEHAL2MB5SRRQCMURS57APKEFKUPLKXEYGOUUEAFTJ7KEYHN` |
 | Blend v2.1 pool | `CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q` |
 | DeFindex vault | `CBMVK2JK6NTOT2O4HNQAIQFJY232BHKGLIMXDVQVHIIZKDACXDFZDWHN` |
+
+## Brand and pictures
+
+The character, the scenes and the pictures are ours, modelled in code in [`app/src/treasury/world`](app/src/treasury/world). `npm run art` renders them again ([how](app/README.md#pictures-and-video)). Logos of Stellar and of each network belong to their owners, are used unmodified only to name them, and are listed in [`app/public/networks/SOURCES.md`](app/public/networks/SOURCES.md). Upbeat is independent and is not endorsed by any of them.
 
 Built by [Truway](https://truway.xyz) on Stellar. Apache 2.0.

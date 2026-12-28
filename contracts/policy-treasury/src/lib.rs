@@ -1,4 +1,4 @@
-//! Confluence policy treasury.
+//! Upbeat's policy treasury.
 //!
 //! A team deposits dollars, writes the rules, and names an agent. The agent can
 //! put idle money to work and bring it back, and nothing else:

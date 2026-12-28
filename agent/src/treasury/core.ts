@@ -1,5 +1,5 @@
 /**
- * Confluence treasury: everything the agent and the app share.
+ * Upbeat: everything the agent and the app share.
  *
  * Runs in Node and in the browser with the Stellar SDK as its only dependency and no
  * backend of ours: it reads the network and signs with the keys it is given.
@@ -76,6 +76,7 @@ export type Move = {
   paused?: boolean;
   allowed?: boolean;
   cap?: number;
+  minIdle?: number;
 };
 export type Sent = { hash: string; result: any };
 
@@ -229,7 +230,8 @@ export function createTreasury(cfg: TreasuryConfig) {
     }
     tx.sign(kp);
     const h = await submit(tx);
-    const r = await wait(h);
+    // If the answer is late the operation may still go through, so the error carries its code.
+    const r = await wait(h).catch((e) => { throw Object.assign(e, { hash: h }); });
     if (r.status !== "SUCCESS") throw new Error("The operation failed on the network");
     return { hash: h, result: r.returnValue ? scValToNative(r.returnValue) : null };
   }
@@ -302,6 +304,7 @@ export function createTreasury(cfg: TreasuryConfig) {
         venue: ["allocated", "recalled", "venue_set"].includes(kind) ? topic : undefined,
         amount: v.amount === undefined ? undefined : fromUnits(v.amount), reason: v.reason,
         paused: v.paused, allowed: v.allowed, cap: v.cap === undefined ? undefined : fromUnits(v.cap),
+        minIdle: v.min_idle === undefined ? undefined : fromUnits(v.min_idle),
       };
     }).sort((a, b) => b.at.localeCompare(a.at));
   }
@@ -314,6 +317,8 @@ export function createTreasury(cfg: TreasuryConfig) {
   const withdraw = (owner: Keypair, id: string, to: string, amount: number) => call(owner, id, "withdraw", addr(to), i128(toUnits(amount)));
   const setPaused = (owner: Keypair, id: string, paused: boolean) => call(owner, id, "set_paused", xdr.ScVal.scvBool(paused));
   const setPolicy = (owner: Keypair, id: string, p: { cap: number; periodSeconds: number; minIdle: number }) => call(owner, id, "set_policy", policyVal(p));
+  const setVenue = (owner: Keypair, id: string, v: VenueInfo, allowed: boolean) =>
+    call(owner, id, "set_venue", sym(v.id), venueVal({ ...v, allowed }));
   const ownerRecall = (owner: Keypair, id: string, venue: string, amount: number, reason: string) =>
     call(owner, id, "owner_recall", sym(venue), i128(toUnits(amount)), str(reason));
 
@@ -398,7 +403,7 @@ export function createTreasury(cfg: TreasuryConfig) {
   }
 
   return {
-    cfg, server, link, read, state, history, rate, step, agentMove, deposit, withdraw, setPaused, setPolicy, ownerRecall,
+    cfg, server, link, read, send, state, history, rate, step, agentMove, deposit, withdraw, setPaused, setPolicy, setVenue, ownerRecall,
     attemptAllocate, attemptTake, fund, getTestDollars, give, dollarsOf, deploy,
   };
 }

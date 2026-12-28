@@ -7,10 +7,11 @@
     "jsx": "react-jsx",
     "strict": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "isolatedModules": true,
     "resolveJsonModule": true,
-    "paths": { "@stellar/stellar-sdk": ["./node_modules/@stellar/stellar-sdk"] }
+    "paths": { "@stellar/stellar-sdk": ["./node_modules/@stellar/stellar-sdk"], "@noble/ed25519": ["./node_modules/@noble/ed25519"] }
   },
   "include": ["src"]
 }
