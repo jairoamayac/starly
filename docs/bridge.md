@@ -1,11 +1,11 @@
-# Confluence: cash in and out
+# The first module: cash in and out
 
 > This is the first module of the project, built on 20 December 2026. Like the rest, it was not submitted to any other hackathon.
 > The main product is now the [treasury](../README.md). This app needs its own server, so it opens at `#bridge` only when you run it from the source. Since 28 December its idle allocation points to
 > Blend v2.1; the Blend transactions listed below were made in the older v2 pool.
 
 [![CI](https://github.com/truway-xyz/upbeat/actions/workflows/ci.yml/badge.svg)](https://github.com/truway-xyz/upbeat/actions/workflows/ci.yml)
-[![Live demo](https://img.shields.io/badge/Live_demo-confluence--ece.pages.dev-1E42D8?logo=cloudflarepages&logoColor=white)](https://confluence-ece.pages.dev) [![Stellar](https://img.shields.io/badge/Stellar-testnet-040B24?logo=stellar&logoColor=white)](https://stellar.expert/explorer/testnet) [![Soroban](https://img.shields.io/badge/Soroban-soroban--sdk_29-7D00FF)](../contracts/bridge-router) [![Rust](https://img.shields.io/badge/Rust-1.96-B7410E?logo=rust&logoColor=white)](../contracts) [![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)](../agent) [![React](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)](../app) [![Vite](https://img.shields.io/badge/Vite-build-646CFF?logo=vite&logoColor=white)](../app) [![Node.js](https://img.shields.io/badge/Node.js-22+-339933?logo=nodedotjs&logoColor=white)](../agent)
+[![Stellar](https://img.shields.io/badge/Stellar-testnet-040B24?logo=stellar&logoColor=white)](https://stellar.expert/explorer/testnet) [![Soroban](https://img.shields.io/badge/Soroban-soroban--sdk_29-7D00FF)](../contracts/bridge-router) [![Rust](https://img.shields.io/badge/Rust-1.96-B7410E?logo=rust&logoColor=white)](../contracts) [![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)](../agent) [![React](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)](../app) [![Vite](https://img.shields.io/badge/Vite-build-646CFF?logo=vite&logoColor=white)](../app) [![Node.js](https://img.shields.io/badge/Node.js-22+-339933?logo=nodedotjs&logoColor=white)](../agent)
 
 [![Trustless Work](https://img.shields.io/badge/Trustless_Work-escrow-0E7C66)](https://www.trustlesswork.com) [![Reflector](https://img.shields.io/badge/Reflector-FX_oracle-6B4FBB)](https://reflector.network) [![Blend](https://img.shields.io/badge/Blend-yield-2F6FED)](https://www.blend.capital) [![DeFindex](https://img.shields.io/badge/DeFindex-vaults-1F2A44)](https://www.defindex.io) [![Circle](https://img.shields.io/badge/Circle-USDC-2775CA?logo=circle&logoColor=white)](https://www.circle.com/usdc) [![Stellar Wallets Kit](https://img.shields.io/badge/Stellar_Wallets_Kit-v2-0B1E3F)](https://stellarwalletskit.dev) [![Cloudflare](https://img.shields.io/badge/Cloudflare-Pages-F38020?logo=cloudflare&logoColor=white)](https://pages.cloudflare.com) [![e2e](https://img.shields.io/badge/e2e-6/6_flows_passing-2EA44F)](../agent/src/e2e.ts) [![License](https://img.shields.io/badge/License-Apache_2.0-585B62)](../LICENSE)
 
@@ -17,7 +17,7 @@ Corridors: **Venezuela (VES), Colombia (COP), Chile (CLP) and Brazil (BRL)**, al
 
 ## See it in 5 minutes
 
-**Live app:** https://confluence-ece.pages.dev (landing and **Documentation** open without a wallet; **Launch app** asks for a testnet wallet signature). The API behind it is the same agent as `npm start`, exposed through a Cloudflare tunnel; if it is down, run it locally with the steps below.
+**It is not published.** Run it from the source with the steps below. The page and its **Documentation** open without a wallet; **Launch app** asks for a testnet wallet signature.
 
 **You need:** Node.js 22+ and npm. A Stellar wallet extension (Freighter, xBull, Albedo, Lobstr…) on **testnet** to sign in to the app. Rust and the Stellar CLI are only needed to rebuild the contract.
 
@@ -61,10 +61,10 @@ Liquidity to move between local currency and USDC in Latin America is split acro
 
 Every app that wants to offer cash-in and cash-out has to stitch these pieces together on its own, and still covers its users badly.
 
-## What Confluence is
+## What it is
 
 1. **A unified liquidity pool on Stellar.** Treasuries, bonded P2P agents and ramps meet in one place on-chain. Treasuries earn a fee on the liquidity they provide; agents post a bond and can fill orders with pool liquidity (a credit line of up to 2x their bond); ramps are registered as liquidity sources.
-2. **One API for any app.** One integration gives an app cash-in and cash-out in VES, COP, CLP and BRL. The first integrator is [Truway](https://truway.xyz), the team that builds Confluence: its users move in and out of USDC without Truway becoming a ramp, and the idle budgets of its treasuries can earn in the pool.
+2. **One API for any app.** One integration gives an app cash-in and cash-out in VES, COP, CLP and BRL. The first integrator is [Truway](https://truway.xyz), our other product: its users would move in and out of USDC without Truway becoming a ramp, and idle budgets could earn in the pool.
 3. **An agent that decides every order.** It compares the Reflector reference rate, cost, risk and time across every source, picks the route, and records it on-chain next to a Trustless Work escrow.
 
 | Side | Who | What they get |
@@ -74,7 +74,7 @@ Every app that wants to offer cash-in and cash-out has to stitch these pieces to
 | **Ramps** | Existing anchors and ramp APIs | Orders routed to them when they are the best option |
 | **Apps** | Wallets, fintechs, treasury tools | Cash-in and cash-out in four countries through one API |
 
-Confluence sits under the apps and networks that already exist: P2P marketplaces, cash networks and ramp APIs can plug in as liquidity sources or as clients.
+It sits under the apps and networks that already exist: P2P marketplaces, cash networks and ramp APIs can plug in as liquidity sources or as clients.
 
 ## How it works
 
@@ -107,7 +107,7 @@ Confluence sits under the apps and networks that already exist: P2P marketplaces
 
 ## How it uses Stellar
 
-| Integration | What it does in Confluence | Where |
+| Integration | What it does here | Where |
 |---|---|---|
 | **Soroban** (soroban-sdk 29) | Router contract: treasury pool with shares, bonded P2P agents with a credit line, ramp registry, order lifecycle, slashing on default | [`contracts/bridge-router`](../contracts/bridge-router/src/lib.rs) |
 | **Circle USDC** (Stellar Asset Contract) | Settlement asset for pool, bonds and orders | `deployments.json` |
@@ -221,8 +221,8 @@ Sign in with a Stellar wallet, then create named API keys from the Developers vi
 
 ## Prior work and traction
 
-- **Truway** (the team behind Confluence) runs treasuries for programs in Colombia and Venezuela on Stellar; Confluence is the cash-in and cash-out layer it needs, open to any app.
-- **Latam Caatinga Bounties (Dec 2026):** 3rd place in the ZK bounty (93/100) with Octoul FairPrice, and **Treasury Keeper** for the backend and AI agents bounty ([truway-xyz/treasury-keeper](https://github.com/truway-xyz/treasury-keeper)): an indexer, an exactly-once relayer, governed contract upgrades and agents with on-chain limits, with contract IDs resolved from versioned artifacts instead of code. Confluence follows the same rule and reuses its share accounting and agent patterns.
+- **[Truway](https://truway.xyz)**, our other product, keeps payments under control for companies and institutions. It has two signed pilots and has not moved real money yet. Cash in and out is a piece it needs.
+- **Latam Caatinga Bounties (Dec 2026):** 3rd place in the ZK bounty (93/100) with Octoul FairPrice, and **Treasury Keeper** for the backend and AI agents bounty ([truway-xyz/treasury-keeper](https://github.com/truway-xyz/treasury-keeper)): an indexer, an exactly-once relayer, governed contract upgrades and agents with on-chain limits, with contract IDs resolved from versioned artifacts instead of code. This module follows the same rule and reuses its share accounting and agent patterns.
 
 ## Reused and new
 

@@ -14,8 +14,10 @@ npm run orbit:e2e                                 # about 1 min
 npm run treasury:e2e                              # about 2 min
 npm run theft:e2e                                 # about 1.5 min, a thief with the agent's key
 npm run api:e2e                                   # about 2 min, the HTTP API with a key that has limits
+npm run signin:e2e                                # about 1.5 min, an owner who signs in and comes back from another computer
 npm run proofs                                    # seconds: every transaction in the README, asked to its network
 cd ../app && npm install && npm run build         # typecheck and bundle
+npm run walk                                      # about 1.5 min, testnet: presses the buttons in a real Chrome, on a phone and a computer
 npm run dev                                       # http://localhost:5173
 cd ../contracts && cargo test --locked && stellar contract build
 ```
@@ -48,7 +50,8 @@ Over HTTP: `npm run api` starts the API for that treasury and saves two keys in 
 | `contracts/policy-treasury/src/cctp.rs`, `oracle.rs` | Interfaces of Circle and Reflector |
 | `contracts/test-exchange`, `contracts/test-dollars` | Only for testnet |
 | `agent/src/treasury/rules.ts` | What to do and why. Pure functions, imports nothing |
-| `agent/src/treasury/core.ts` | Reads, signatures and sending |
+| `agent/src/treasury/core.ts` | Reads, signatures and sending. `Signer` is whoever can sign: a key, or a person who signed in |
+| `account/` | Signing in with an email, with Privy. Its own package: only needed with `VITE_PRIVY_APP_ID` (see `app/.env.example`) |
 | `agent/src/treasury/trip.ts` | Dollars the owner sends abroad: saves each step before sending it, imports nothing |
 | `agent/src/treasury/pay.ts` | Paying bills, by the agent or by the owner |
 | `agent/src/treasury/crosschain.ts` | Networks, addresses, Circle's fee and arrivals |

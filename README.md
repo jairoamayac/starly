@@ -1,23 +1,60 @@
-# Upbeat
+<p align="center">
+  <a href="https://truway-xyz.github.io/upbeat/"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/logo-dark.svg">
+    <img src="docs/img/logo.svg" alt="Upbeat, built on Stellar" height="72">
+  </picture></a>
+</p>
 
-[![License](https://img.shields.io/badge/License-Apache_2.0-585B62)](LICENSE)
+<h3 align="center">A treasury on Stellar that an agent can run and nobody can drain.</h3>
 
-**A treasury on Stellar that an agent can run and nobody can drain.**
+<p align="center">
+  <a href="https://truway-xyz.github.io/upbeat/"><b>Open the app</b></a> ·
+  <a href="https://truway-xyz.github.io/upbeat/#console"><b>Developer console</b></a> ·
+  <a href="#what-the-judges-ask"><b>What the judges ask</b></a> ·
+  <a href="#how-to-run"><b>How to run</b></a> ·
+  <a href="docs/architecture.md"><b>Architecture</b></a>
+</p>
 
-The agent puts idle dollars to work and pays the bills, on Stellar and on five other networks. A Soroban contract holds the money and enforces the owner's limits. If the agent is wrong, tricked or stolen, the limits still hold.
+<p align="center"><a href="https://truway-xyz.github.io/upbeat/"><img src="docs/img/home.webp" alt="The home page of Upbeat: Idle cash, now upbeat" width="820"></a></p>
 
-> Stellar testnet. Not audited. Do not use it with real funds. Built for Stellar Hacks: Full Orbit; not submitted to any other hackathon.
+An agent puts a company's idle dollars to work and pays its bills, on Stellar and on five other networks. A Soroban contract holds the money and enforces the owner's limits. If the agent is wrong, tricked or stolen, the limits still hold.
 
-**Try it in your browser: [truway-xyz.github.io/upbeat](https://truway-xyz.github.io/upbeat/).** It opens your own demo treasury with test dollars. No wallet, no account.
+**Try it:** [the app](https://truway-xyz.github.io/upbeat/) opens your own demo treasury with test dollars in about half a minute. No wallet, no account.
 
-**Or look at the proof:** [the agent pays a supplier on Base](https://stellar.expert/explorer/testnet/tx/00ad40b6c2232325504b434e04506df1209e70cec3cf5ec76e6911a3b045cd04), [the contract refuses a thief who holds the agent's key](https://stellar.expert/explorer/testnet/tx/f8a600257e6635ce0e1ea1de4f0d32aae52948660fdaeb8545c15b0a767a7674), [the treasury buys from an x402 service](https://stellar.expert/explorer/testnet/tx/31230724fc04362c150cb1266d580c1d8c58990de7d143dfc9e0c6f0ba1294c6).
+> Stellar testnet. Not audited. Do not use it with real funds. Built for Stellar Hacks: Full Orbit; not submitted to any other hackathon. Upbeat is independent and is not endorsed by Stellar.
 
-| If you are judging | Where to look |
-|---|---|
-| **Working product** | [Open a demo treasury](#how-to-run) in half a minute, with no wallet or account. The agent earns, pays on six networks and is refused, in English and Spanish. A [console, an API and an SDK](#for-developers) let other products use it |
-| **Innovation** | [What already exists and what we add](#what-already-exists-and-what-we-add), and [we stole our own agent's key](#we-stole-the-agents-key). The rules said 250 dollars could leave, only to an approved supplier. Exactly 250 left, and the thief got 0 |
-| **Market fit** | [Who needs it and why now](#the-problem), and a [market size](#business-model-and-market) you can redo with a calculator, evidence against us included |
-| **Code quality** | The [architecture](docs/architecture.md), with tests that keep it from drifting. 38 contract tests, a payment cut at every step in [`trip.test.ts`](agent/src/treasury/trip.test.ts), six full runs on testnet, and `npm run proofs`, which asks each network if this README tells the truth |
+| The most a thief could take, on the first screen | The agent pays, you follow the trip | Move a limit and see what you expose |
+|---|---|---|
+| ![The treasury: 400 dollars working, 100 ready, and 0 that could reach a stranger](docs/img/treasury.webp) | ![Giving the agent a bill to pay on Base](docs/img/pay.webp) | ![Risk and yield in the console](docs/img/risk.webp) |
+
+## What the judges ask
+
+The four questions of Full Orbit, what you can check for each one, and what is still missing.
+
+### Working product, 30 points: does it build, run and do what the README says?
+
+- **Use it.** [Open a demo treasury](https://truway-xyz.github.io/upbeat/) and follow the [seven steps](#how-to-run). The agent earns, pays on six networks and is refused, in English and Spanish.
+- **Do not trust this page.** `npm run proofs` asks each network about every transaction linked here. For example: [the agent pays a supplier on Base](https://stellar.expert/explorer/testnet/tx/00ad40b6c2232325504b434e04506df1209e70cec3cf5ec76e6911a3b045cd04), [the contract refuses a thief who holds the agent's key](https://stellar.expert/explorer/testnet/tx/f8a600257e6635ce0e1ea1de4f0d32aae52948660fdaeb8545c15b0a767a7674), [the treasury buys from an x402 service](https://stellar.expert/explorer/testnet/tx/31230724fc04362c150cb1266d580c1d8c58990de7d143dfc9e0c6f0ba1294c6).
+- **Still missing:** an audit, mainnet and more than one owner. All of it is in [limits today](#what-is-real-and-what-is-simulated).
+
+### Innovation, 25 points: is it new for Stellar, or a real twist on a known idea?
+
+- **A twist, not a first.** Agents with limits already exist, and [we name the ones closest to us](#what-already-exists-and-what-we-add). The event's own list of ideas has an agent wallet with limits, a yield router and deposits from any chain as three separate builds. Here they are one treasury under one set of limits, with no side door between them.
+- **We attacked our own.** [We gave the agent's key to a thief](#we-stole-the-agents-key). The first screen said 250 dollars could leave, only to an approved supplier. Exactly 250 left, and the thief got 0.
+- **Still missing:** the limits of an API key live in the API and not in the contract, which is a weaker place.
+
+### Market fit, 25 points: who is it for, and would they actually use it?
+
+- **For** startups and remote teams that already hold digital dollars and pay suppliers and contractors abroad. [The problem](#the-problem) has the evidence, and [the market](#business-model-and-market) can be redone with a calculator, including what goes against us.
+- **Who we can ask.** Our team already sells control over payments: more than 40 conversations and two signed pilots of [Truway](https://truway.xyz), our other product.
+- **Still missing:** users. Nobody uses Upbeat today and no customer has confirmed the price.
+
+### Code quality, 20 points: would another developer trust it and build on it?
+
+- **Build on it.** A [console, an HTTP API and an SDK](#for-developers) let another product use a treasury with a key that has its own limits.
+- **Trust it.** Every rule of the contract has a test that breaks it. A payment is cut at every step in [`trip.test.ts`](agent/src/treasury/trip.test.ts), the network fails on purpose in [`core.test.ts`](agent/src/treasury/core.test.ts), and [`architecture.test.ts`](agent/src/treasury/architecture.test.ts) keeps the [design](docs/architecture.md) from drifting. Seven full runs go through testnet.
+- **The screens too.** `npm run walk` opens the app in a real Chrome, on a phone in Spanish and on a computer in English at once, and presses the buttons as a person would.
+- **Still missing:** CI does not run the walk or the testnet runs, because a slow test network would turn it red. We run them by hand before publishing. The first module, for cash in and out, is older code that nobody has cleaned up.
 
 ## The problem
 
@@ -50,7 +87,7 @@ Those are laboratory studies about bets and forecasts, not about treasuries. The
 - **It explains itself.** Every move is public. Moves between places and payments to other networks also carry the agent's reason; a payment on Stellar shows who, to whom and how much. When it cannot pay, it waits, says why, and you can pay that bill yourself.
 - **You know the worst case.** At any second you see the most that could leave, until the daily limit starts again, if the agent failed or its key were stolen. We [tested that number for real](#we-stole-the-agents-key).
 - **You can always leave.** The owner can pause the agent, bring everything back and withdraw at any time.
-- **Other software can use it.** A console with API keys, and an SDK, for payroll, wallets, marketplaces and other agents. See [For developers](#for-developers).
+- **Other software can use it.** A console with API keys, and an SDK, for payroll, wallets and other agents. See [For developers](#for-developers).
 
 It is for startups and remote teams that already hold digital dollars and pay suppliers and contractors abroad.
 
@@ -70,7 +107,8 @@ Agents with limits are not a new idea on Stellar, and we did not invent it:
 - OpenZeppelin has [spending limits for smart accounts](https://docs.openzeppelin.com/stellar-contracts/accounts/policies), as reusable pieces.
 - At earlier Stellar hackathons, [SentinelShield](https://dorahacks.io/buidl/42644) and [OrbitSafe](https://dorahacks.io/buidl/42616) gave agents a wallet with a cap and a list of recipients, [Shieldex](https://dorahacks.io/buidl/42800) added privacy, and [Prism](https://dorahacks.io/buidl/45981) also puts the contract, not the model, in charge.
 - [Eunomia](https://lumenloop.com/projects/eunomia) gives agents budgets with approved payees, limits per payment, day and month, and capped keys that the contract itself checks. Our API keys are checked by the API, one step weaker, and only the treasury's own limits live in the contract.
-- [Contextio](https://dorahacks.io/buidl/46162), by its own description, already earns on idle dollars and pays teams across Latin America with an agent.
+- [CriPay](https://dorahacks.io/buidl/42669) may be the closest: by its own description, an agent that reads and pays utility bills in Latin America through x402, earns on idle funds and has spending limits. [Contextio](https://dorahacks.io/buidl/46162), also by its own, earns on idle dollars and pays teams across the region.
+- [Smart Treasury](https://stellarlight.xyz/project/smart-treasury), funded by the Stellar Community Fund, runs payroll and supplier payments for teams under shared approval rules, with recovery. There people approve, and it is ahead of us in that.
 - In this same event, by their own descriptions: [Fisc](https://dorahacks.io/buidl/56663) pays a company's listed bills and lends spare cash with the owners' approval, [Tyche](https://dorahacks.io/buidl/57186) refills wallets on other networks inside contract limits, [Ekman](https://dorahacks.io/buidl/56542) invests what the next payouts do not need, and [OrbitVault](https://dorahacks.io/buidl/56839) joins spending caps with x402.
 
 Most of them protect what an agent **spends**, and each of the newest ones covers a part of the rest. Upbeat is about a company's whole cash, which has to **earn**, **pay** and **reach suppliers elsewhere** under one set of limits. What we add:
@@ -97,8 +135,11 @@ No monthly plan and no fixed fee. A team whose agent pays 20,000 dollars in bill
 | | Payments a year | Our 0.30 % | Where it comes from |
 |---|---|---|---|
 | **TAM**, every payment between companies in digital dollars | 226 billion | **678 million** | [McKinsey and Artemis](https://www.mckinsey.com/industries/financial-services/our-insights/stablecoins-in-payments-what-the-raw-transaction-numbers-miss), 2025. It grew 733 % in a year |
-| **SAM**, the part in the dollar we can carry | 45 billion at most | **136 million** | [Artemis](https://about.artemis.ai/resources/what-are-stablecoins-used-for): about 80 % moves in USDT, which Upbeat does not support. We count all the rest as USDC |
+| Of that, in the dollar we can carry | 45 billion at most | 136 million | [Artemis](https://about.artemis.ai/resources/what-are-stablecoins-used-for): about 80 % moves in USDT, which Upbeat does not support. We count all the rest as USDC, on every network |
+| **SAM**, the share that corresponds to Stellar today | 305 million | **914,000** | 466 of the 69,179 million USDC that exist are on Stellar, 0.67 % ([DefiLlama](https://defillama.com/stablecoin/usd-coin), 28 December 2026). We assume payments follow the dollars |
 | **SOM**, a first goal of 150 companies | 28.6 million | **86,000** | Our goal, times what one team moves today in a similar product, below |
+
+Our market on Stellar is small today, and it is growing: a month ago there were 332 million USDC here, and now there are 466. Dollars from other networks can also come in through Circle, which the 0.67 % does not count.
 
 The last row starts from a real product, not from a percentage of the market. Request Finance, which pays bills for companies in digital dollars, reported [23.8 million in January 2026](https://www.request.finance/post/request-finance-in-numbers-january-2026) and [more than 1,500 finance teams](https://request.finance/). That is about 190,000 dollars a year per team. The 150 companies are our goal, a tenth of theirs, and not a forecast.
 
@@ -137,7 +178,7 @@ The contract cannot be upgraded, and has no function that lets the agent withdra
 
 **Payments to other networks.** The contract itself burns the dollars through Circle's [CCTP](https://developers.stellar.org/docs/tokens/cross-chain-transfers), so the agent never touches them. The recipient is read from the approved list, not from the order. Circle delivers on the other side and takes its fee from the amount. The owner can also send to those networks directly, with their own signature.
 
-**Payments on Stellar, and x402.** The treasury is also a [contract account](https://developers.stellar.org/docs/build/guides/contract-accounts). When a service asks for money with [x402](https://developers.stellar.org/docs/build/agentic-payments/x402), the agent signs with the official client, unmodified, and the dollar contract asks the treasury if it agrees. It only agrees to one transfer, of its own dollar, to an approved account, inside the same limits. Most x402 buyers keep limits in the client, where a stolen key can skip them; here they are checked when the money moves.
+**Payments on Stellar, and x402.** The treasury is also a [contract account](https://developers.stellar.org/docs/build/guides/contract-accounts). When a service asks for money with [x402](https://developers.stellar.org/docs/build/agentic-payments/x402), the agent signs with the official client, unmodified, and the dollar contract asks the treasury if it agrees. It only agrees to one transfer, of its own dollar, to an approved account, inside the same limits. A limit kept in the buyer's program ends where a stolen key begins; these are checked when the money moves.
 
 **Dollars coming back.** Dollars sent from another network land in the treasury itself. The agent submits the arrival and the contract books it as a deposit, not as interest.
 
@@ -168,9 +209,9 @@ The contract cannot be upgraded, and has no function that lets the agent withdra
 
 Today: one owner, one agent and one dollar. The goal is that any company can let software handle its money the way it hires a person, with clear limits from the first day.
 
-None of this is built yet, in this order:
+In this order, and not built unless it says so:
 
-1. **Safer for the owner.** Several people approve, and a fingerprint replaces the keys kept in a browser.
+1. **Safer for the owner.** Several people approve. [Signing in with an email](#signing-in-with-an-email), so that no browser keeps the owner's key, is built and not switched on.
 2. **More useful.** Payroll in the currency each person uses.
 3. **Open to others.** The [API and the SDK](#for-developers) are the first step. Next: the package on npm, and notices when something happens, so nobody has to ask.
 4. **Real money.** An audit first, then mainnet with small limits.
@@ -213,6 +254,20 @@ npm run api                    # http://127.0.0.1:8788, with the console at /#co
 
 The keys you create on the public page work only in that browser, to try them. What only the owner may do is never done by a key: the API prepares the transaction and the owner signs it in their wallet. Every route is described in [`openapi.json`](agent/openapi.json), and a test keeps it equal to the server. `npm run api:e2e` goes through all of this on testnet with a key that has limits.
 
+## Signing in with an email
+
+A demo treasury belongs to one browser: close it and it is gone. For people who want to come back, the owner can sign in with an email and a code. [Privy](https://www.privy.io) keeps their key, the page only receives signatures, and the list of treasuries is written on the owner's own Stellar account. So any computer can find them, with no server of ours ([decision](docs/adr/0008-owners-who-sign-in.md)).
+
+On a new computer the owner names a new agent, and the old one stops working at once. `npm run signin:e2e` checks it on testnet with an owner whose key our code never sees:
+
+| Step | Transaction |
+|---|---|
+| Refused: an order signed by the agent left behind | [8247b844…](https://stellar.expert/explorer/testnet/tx/8247b844bce6eed65fdf3cb856e487b14e85381b70bba2103b9df1a3bd77627a) |
+| The new agent puts money to work | [546ae570…](https://stellar.expert/explorer/testnet/tx/546ae570483a2ae5def09152383545bb35a1185ef0ce58ca9608995e1984f071) |
+| The owner pauses it, signing from outside | [15821baf…](https://stellar.expert/explorer/testnet/tx/15821baf763dd2535590def5694352bff6146dd2f6538c3dc143967b394a5e26) |
+
+**It is not switched on in the public page yet.** It needs an app in Privy, and until then `npm run walk` tries the screens only with a [stand-in](app/walk/door.js) that signs in the same way. To switch it on in your copy, build [`account/`](account) and give the app your ID, as [`.env.example`](app/.env.example) explains.
+
 ## How to run
 
 Open [the page](https://truway-xyz.github.io/upbeat/), or run it yourself. You need Node.js 22 or later. Nothing else: no wallet, no account, no API key.
@@ -241,6 +296,7 @@ npm run pay:e2e         # pays on five networks, then tries to break each rule
 npm run x402:e2e        # buys from a paid service through the public x402.org facilitator, which is not always up
 npm run orbit:e2e       # pays on Arc, and brings dollars back from Arc
 npm run api:e2e         # the HTTP API with a key that has limits, from first call to revoked
+npm run signin:e2e      # an owner who signs in, and comes back from another computer
 npm run treasury:e2e    # earns on Blend and DeFindex, pauses, withdraws
 npm run treasury -- create && npm run treasury -- agent     # your own, reviewed once a minute
 ```
@@ -258,12 +314,14 @@ Tests: `cargo test` in `contracts/` (38 for the treasury, and every refusal has 
 
 **Limits today**
 
+- A treasury can approve up to 16 recipients in its whole life. They can be switched off, not deleted, and the contract cannot be upgraded: after that it needs a new treasury. Enough for a small team's suppliers, not for a marketplace or a big payroll. Removing one is the first change of the next contract.
 - x402 depends on a public service, x402.org, which failed several times on 28 December. The agent does not trust the answer of the service: it asks the network if its signature was used, and waits until it can no longer be used. If the network itself cannot say, the agent says so and does not try again.
 - A payment you make yourself is not marked as paid in the contract. The app takes the bill away from the agent, so do not hand it over again.
 - The daily limit renews all at once, as in [Stellar's guide](https://developers.stellar.org/docs/build/guides/contract-accounts/advanced-patterns). A limit that renews little by little is the next version of the contract.
 - The limits of an API key and of each network are checked by the API, not by the contract. In the contract, a network is switched off by switching off the people approved there.
 - The API keeps its keys in a file, so it runs as one process.
-- Not audited, one owner key, and demo keys live in your browser. They are throwaway test keys.
+- Not audited, one owner, and the keys of a demo live in your browser. They are throwaway test keys.
+- Blend v2, the older version, is off when a treasury opens: its safety reserve was drained in August 2026. The console lets the owner allow it and says so.
 - In the app, the agent works while the page is open. In a terminal it runs all day.
 - For payments on Stellar, the same bill is blocked for about one day. For other networks, forever.
 - The dollar price stops new moves. It does not protect money that is already lent out, and Blend can only return what is not lent at that moment.

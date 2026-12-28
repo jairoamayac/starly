@@ -7,7 +7,8 @@ Checked on 28 December 2026. "Read" means we opened the source itself. Where we 
 | | Calculation | Result |
 |---|---|---|
 | TAM | 226,000,000,000 × 0.30 % | 678,000,000 a year |
-| SAM | 226,000,000,000 × 20 % × 0.30 % | 135,600,000 a year |
+| In USDC, on every network | 226,000,000,000 × 20 % × 0.30 % | 135,600,000 a year |
+| SAM, on Stellar | 45,200,000,000 × 466,397,899 ÷ 69,178,533,903 × 0.30 % | 914,000 a year |
 | One team | 23,800,000 a month × 12 ÷ 1,500 teams | 190,400 a year in payments |
 | SOM | 150 teams × 190,400 × 0.30 % | 85,680 a year |
 
@@ -17,8 +18,9 @@ All of them measure what Upbeat would earn if it charged 0.30 % of each payment.
 
 | Figure | Source | Read? | Limits |
 |---|---|---|---|
-| 226 billion a year between companies, up 733 % | [McKinsey and Artemis](https://www.mckinsey.com/industries/financial-services/our-insights/stablecoins-in-payments-what-the-raw-transaction-numbers-miss) | No: the page did not open for us. We read it in [PaymentsJournal](https://www.paymentsjournal.com/stablecoins-expand-in-payments-yet-most-activity-remains-internal/), which cites it | It is an estimate for 2025, and other studies measure it in other ways |
+| 226 billion a year between companies, up 733 % | [McKinsey and Artemis](https://www.mckinsey.com/industries/financial-services/our-insights/stablecoins-in-payments-what-the-raw-transaction-numbers-miss) | No: the page did not open for us. We read it in [PaymentsJournal](https://www.paymentsjournal.com/stablecoins-expand-in-payments-yet-most-activity-remains-internal/), which cites it | It is an estimate for 2025, and other studies measure it in other ways. Artemis estimated only [36 billion a year](https://www.theblock.co/post/356231/b2b-stablecoin-payments-surge-to-36-billion-annual-pace-survey-finds) in May 2025, with a narrower sample. With that one, the first three rows above would be six times smaller |
 | About 80 % moves in USDT | [Artemis, May 2025](https://about.artemis.ai/resources/what-are-stablecoins-used-for) | Yes | A sample of 20 payment firms, early 2025. The remaining 20 % is not all USDC, so our SAM is a ceiling for that sample. Other reports give USDC a bigger share |
+| 466 million USDC on Stellar, of 69,179 million in total, and 332 million a month before | [DefiLlama](https://defillama.com/stablecoin/usd-coin), from its public API on 28 December 2026 | Yes | It says where dollars are, not where they are paid. Using it as a share of payments is our assumption. Dollars that arrive through Circle from other networks are left out |
 | 23.8 million in January 2026, in 4,034 payments | [Request Finance](https://www.request.finance/post/request-finance-in-numbers-january-2026) | No: the site refuses automated reading. From the text a search engine shows | Published by the company itself |
 | More than 1,500 finance teams | [Request Finance](https://request.finance/) | No, same reason | No date, and not all may be active. If fewer are, each one moves more than we assume |
 | 1.5 % to accept digital dollars | [Stripe](https://stripe.com/pricing) | Yes | It is a fee for charging customers, not for paying suppliers. It shows what companies already pay, not an equal service |
