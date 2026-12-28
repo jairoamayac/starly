@@ -2,11 +2,13 @@
  * How the console talks. On the public page the gateway runs right here, with the treasuries
  * and keys of this browser. When your own server serves this page, the same calls go to it.
  */
-import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
+import { TransactionBuilder } from "@stellar/stellar-sdk";
 import { createGateway, newSecret, type Reply } from "../../../agent/src/treasury/gateway";
 import type { ApiKey, Call, Day, NetworkRules, Store } from "../../../agent/src/treasury/keys";
 import { EXAMPLE, createUpbeat, type NetworkId, type Unsigned } from "../../../agent/src/treasury/sdk";
-import { projects } from "../treasury/store";
+import { signWith } from "../../../agent/src/treasury/core";
+import { ownerOf } from "../treasury/session";
+import { projects, type Demo } from "../treasury/store";
 
 export const onServer = !!document.querySelector('meta[name="upbeat-server"]');
 export type Key = Omit<ApiKey, "hash"> & { expired: boolean; spentToday: number };
@@ -65,10 +67,10 @@ export const seen = { get: () => sessionStorage.getItem("upbeat_console_project"
 export const home = (id: string) => `/v1/treasuries/${id}`;
 export const rename = (id: string, name: string) => ask("PATCH", home(id), { name });
 
-/** The owner's signature, when their key is in this browser: only for demo treasuries. */
-export function signHere(u: Unsigned, secret: string): string {
+/** The owner's signature, when they are in this browser: a demo, or someone who signed in. */
+export async function signHere(u: Unsigned, d: Demo): Promise<string> {
   const tx = TransactionBuilder.fromXDR(u.xdr, u.networkPassphrase);
-  tx.sign(Keypair.fromSecret(secret));
+  await signWith(ownerOf(d), tx);
   return tx.toXDR();
 }
 export async function listProjects(): Promise<Listed[]> {

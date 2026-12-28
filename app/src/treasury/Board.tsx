@@ -8,12 +8,13 @@ import { Pay, type NewPayee } from "./Pay";
 import { Send, isHalfway, type Order } from "./Send";
 import { Hop } from "./brand";
 import { COPY, money, pct, planText, type Copy, type Lang } from "./copy";
-import { cross, demoStore, file, payer, shareLink, t as net, type Demo, type Refusal, type Transfer, type Waiting } from "./session";
+import { isEmail } from "./account";
+import { cross, demoStore, file, ownerOf, payer, shareLink, t as net, takeOver, type Demo, type Refusal, type Transfer, type Waiting } from "./session";
 import { travel } from "../../../agent/src/treasury/trip";
 
 export type Tab = "home" | "rules" | "send" | "activity";
 type Rule = "cap" | "place" | "take" | "payee";
-type Busy = null | "agent" | "back" | "pause" | "limit" | "keep" | "cash" | "place_set" | "send" | "pay" | "approve" | "payee_set" | "maxPayment" | "maxFee" | "minPrice" | Rule;
+type Busy = null | "agent" | "bring" | "back" | "pause" | "limit" | "keep" | "cash" | "place_set" | "send" | "pay" | "approve" | "payee_set" | "maxPayment" | "maxFee" | "minPrice" | Rule;
 type Props = {
   lang: Lang; tab: Tab; id: string; fromLedger: number; refusals: Refusal[]; transfers?: Transfer[];
   demo?: Demo; save?: (d: Demo) => void; onLeave?: () => void; onTab?: (t: Tab) => void; onOpen?: () => void;
@@ -58,7 +59,9 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
     }
   }, [id]);
   const loadMoves = useCallback(() => net.history(id, fromLedger).then((m) => alive.current && setMoves(m), () => {}), [id, fromLedger]);
-  const ownerKey = demo && Keypair.fromSecret(demo.owner).publicKey();
+  const ownerKey = demo && ownerOf(demo).publicKey();
+  /** Whoever signs in can have the agent working in another browser: there is only one at a time. */
+  const away = !!demo && !!s && Keypair.fromSecret(demo.agent).publicKey() !== s.agent;
   const loadMine = useCallback(async () => { if (ownerKey) await net.dollarsOf(ownerKey).then((n) => alive.current && setMine(n), () => {}); }, [ownerKey]);
 
   useEffect(() => {
@@ -92,7 +95,7 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
     return ok;
   }
 
-  const owner = () => Keypair.fromSecret(demo!.owner);
+  const owner = () => ownerOf(demo!);
   const agent = () => Keypair.fromSecret(demo!.agent);
   const start = () => run("agent", async () => {
     const hold = held(s!, demo!.bills ?? []);
@@ -217,7 +220,7 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
   // While the page is open the agent reviews once a minute, like the one in the terminal.
   const review = useRef(() => {});
   review.current = () => {
-    if (!demo || !s || s.paused || document.hidden) return;
+    if (!demo || !s || s.paused || away || document.hidden) return;
     // Bills first. The fee is asked again when it pays, so here it only has to be possible.
     const due = (demo.bills ?? []).find((b) => !b.sent && decidePay(s, b, 0).do !== "wait");
     if (due) pay(due);
@@ -231,7 +234,7 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
 
   if (!s) return <main className="ub-loading" aria-live="polite"><Hop />{down ? c.offline : c.loading}</main>;
 
-  const plan = decide(s, held(s, demo?.bills ?? []));
+  const plan = decide(s, held(s, demo?.bills ?? [])), bye = demo && isEmail(demo.owner) ? c.signin : c;
   const working = s.total - s.idle >= 0.005 ? s.total - s.idle : 0; // ignore dust
   const err = (...at: Busy[]) => error && at.includes(error.at) && <p className="ub-err" role="alert">{!error.unsure && `${c.notDone}. `}{error.text}</p>;
   const attempts = (
@@ -248,6 +251,7 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
     <main className="ub-stack">
       {onOpen && <div className="ub-note"><span>{c.example}</span><button className="ub-btn gold" onClick={onOpen}>{c.own}</button></div>}
       {down && <div className="ub-note" role="status">{c.offline}</div>}
+      {away && <div className="ub-note"><span>{c.signin.moved}</span><button className="ub-btn gold" disabled={!!busy} onClick={() => run("bring", async () => { const agent = await takeOver(demo!); patch(() => ({ agent })); })}>{busy === "bring" ? c.signin.bringing : c.signin.bring}</button>{err("bring")}</div>}
 
       {tab === "home" && (
         <>
@@ -349,8 +353,8 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
         <>
           <Activity c={c} lang={lang} s={s} id={id} moves={moves ?? []} loading={moves === null} items={record(c, lang, s, moves ?? [], refusals, transfers)} share={<Share c={c} url={shareLink(id, fromLedger)} />} onFinish={demo && (() => { setWay("you"); onTab?.("send"); })} />
           {onLeave && (leaving
-            ? <div className="ub-note"><span>{c.leaveAsk}</span><div className="ub-row"><button className="ub-btn" onClick={onLeave}>{c.yes}</button><button className="ub-btn gold" onClick={() => setLeaving(false)}>{c.no}</button></div></div>
-            : <button className="ub-link" onClick={() => setLeaving(true)}>{c.leave}</button>)}
+            ? <div className="ub-note"><span>{bye.leaveAsk}</span><div className="ub-row"><button className="ub-btn" onClick={onLeave}>{bye.yes}</button><button className="ub-btn gold" onClick={() => setLeaving(false)}>{bye.no}</button></div></div>
+            : <button className="ub-link" onClick={() => setLeaving(true)}>{bye.leave}</button>)}
         </>
       )}
     </main>

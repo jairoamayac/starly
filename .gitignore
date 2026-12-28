@@ -11,3 +11,4 @@ dist/
 agent/deployments.local.json
 agent/.bills.json
 agent/.upbeat-api.json*
+app/public/account/

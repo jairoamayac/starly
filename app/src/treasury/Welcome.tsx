@@ -4,13 +4,13 @@ import { COPY, money, pct, type Lang } from "./copy";
 import { Story } from "./Story";
 import { DEMO_CASH, cfg, file, type Rules } from "./store";
 
-export function Welcome({ lang, has, onOpen, onWatch }: { lang: Lang; has: boolean; onOpen: (r?: Rules) => void; onWatch?: () => void }) {
+export function Welcome({ lang, has, onOpen, onWatch, onEmail }: { lang: Lang; has: boolean; onOpen: (r?: Rules) => void; onWatch?: () => void; onEmail?: () => void }) {
   const c = COPY[lang], label = has ? c.goMine : c.open;
   const open = <button className="ub-btn ink" onPointerEnter={() => import("./session")} onClick={() => onOpen()}>{label}</button>;
   return (
     <main className="ub-stack">
       <Story lang={lang} end={<div className="ub-row"><button className="ub-btn gold" onClick={() => onOpen()}>{label}</button></div>}
-        first={<><div className="ub-row">{open}{onWatch && <button className="ub-btn line" onClick={onWatch}>{c.watch}</button>}</div><small>{c.openNote}</small></>} />
+        first={<><div className="ub-row">{open}{onWatch && <button className="ub-btn line" onClick={onWatch}>{c.watch}</button>}</div><small>{c.openNote}{onEmail && <> {c.or} <button className="ub-inline" onClick={onEmail}>{c.signin.go}</button></>}</small></>} />
 
       <div className="ub-cols wide">
         <Planner lang={lang} onUse={onOpen} />

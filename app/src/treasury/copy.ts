@@ -1,9 +1,10 @@
 import type { Plan } from "../../../agent/src/treasury/core";
+import { hasAccounts } from "./account";
 
 export type Lang = "en" | "es";
 const en = {
   home: "Home page", out: "Home", console: "Console", built: "Built on", goMine: "Go to my treasury",
-  build: "Put a treasury in your own product", buildLead: "Give each app its own key, with permissions and limits. Payroll, wallets, marketplaces and other agents can pay with it, and the contract still has the last word.", buildGo: "Open the console",
+  build: "Put a treasury in your own product", buildLead: "Give each app its own key, with permissions and limits. Payroll, wallets and other agents can pay with it, and the contract still has the last word.", buildGo: "Open the console",
   net: "Test money",
   chapters: [
     ["Idle cash, now upbeat.", "An agent puts your startup's dollars to work and pays the bills, inside limits a contract enforces."],
@@ -21,7 +22,15 @@ const en = {
   last: "Try it with test money.", lastLead: "Set the rules, break them, and send some dollars to another network.",
   open: "Open a demo treasury",
   watch: "See one running",
-  openNote: "Half a minute. No account, nothing to install.",
+  openNote: "Half a minute. No account, nothing to install.", or: "To open it again from any computer:",
+  signin: {
+    go: "Sign in with your email", h: "Sign in with your email", again: "Sign in to approve this", lead: "We send you a code. No password and nothing to install.",
+    email: "Your email", send: "Send me the code", sending: "Sending…", code: "The code", sent: (e: string) => `We sent a code to ${e}. It can take a minute.`, enter: "Sign in", entering: "Signing in…", other: "Use another email",
+    badSend: "We could not send the code. Check the email and try again.", badCode: "That code did not work. Check it, or ask for another one.", wrong: "That is another account. Use the email you opened this treasury with.",
+    close: "Cancel", by: "Privy looks after your account.", finding: "Looking for your treasuries",
+    moved: "This treasury's agent works from another browser.", bring: "Bring it here", bringing: "Bringing it…",
+    leave: "Sign out", leaveAsk: "Sign out on this computer? Nothing is lost: you open your treasury again with your email.", yes: "Sign out", no: "Stay",
+  },
   today: "Rates right now",
   plan: "Find your rules", planLead: "How much should stay ready, and how much can work?",
   cash: "Cash you have", spend: "You spend per month", months: "Months to keep ready", yearly: "Yearly rate to try",
@@ -135,7 +144,7 @@ const en = {
     items: [
       ["Stellar", "This is independent software, not affiliated with, sponsored or endorsed by the Stellar Development Foundation. “Stellar” is a trademark of the Stellar Development Foundation. All rights reserved."],
       ["Money", "Everything here runs on test networks. No real money moves."],
-      ["Built on", "Blend and DeFindex for the rates, Circle CCTP for the other networks, Reflector for the price of the dollar, Soroswap for test dollars."],
+      ["Built on", "Blend and DeFindex for the rates, Circle CCTP for the other networks, Reflector for the price of the dollar, Soroswap for test dollars." + (hasAccounts ? " Privy keeps the key of whoever signs in with an email." : "")],
       ["Made with", "Three.js, React Three Fiber, GSAP, Lenis and Paper Shaders. Beat and every picture were modelled for Upbeat."],
       ["Names", "Base, Solana, Arc, Arbitrum, Avalanche, BNB Chain and Circle belong to their owners. Naming them does not mean they endorse this."],
     ] as [string, string][],
@@ -143,7 +152,7 @@ const en = {
 };
 const es: typeof en = {
   home: "Página principal", out: "Inicio", console: "Consola", built: "Hecho sobre", goMine: "Ir a mi tesorería",
-  build: "Pon una tesorería en tu propio producto", buildLead: "Dale a cada app su llave, con permisos y límites. Nóminas, billeteras, marketplaces y otros agentes pueden pagar con ella, y el contrato sigue teniendo la última palabra.", buildGo: "Abrir la consola",
+  build: "Pon una tesorería en tu propio producto", buildLead: "Dale a cada app su llave, con permisos y límites. Nóminas, billeteras y otros agentes pueden pagar con ella, y el contrato sigue teniendo la última palabra.", buildGo: "Abrir la consola",
   net: "Dinero de prueba",
   chapters: [
     ["Tu dinero quieto, ahora con ritmo.", "Un agente pone a rendir tus dólares y paga tus facturas, con límites que un contrato hace cumplir."],
@@ -161,7 +170,15 @@ const es: typeof en = {
   last: "Pruébalo con dinero de prueba.", lastLead: "Pon las reglas, intenta romperlas y envía unos dólares a otra red.",
   open: "Abrir una tesorería de prueba",
   watch: "Ver una en marcha",
-  openNote: "Medio minuto. Sin cuenta ni instalación.",
+  openNote: "Medio minuto. Sin cuenta ni instalación.", or: "Para volver a abrirla desde cualquier computador:",
+  signin: {
+    go: "Entrar con tu correo", h: "Entra con tu correo", again: "Entra para aprobar esto", lead: "Te enviamos un código. Sin contraseña y sin instalar nada.",
+    email: "Tu correo", send: "Enviarme el código", sending: "Enviando…", code: "El código", sent: (e: string) => `Enviamos un código a ${e}. Puede tardar un minuto.`, enter: "Entrar", entering: "Entrando…", other: "Usar otro correo",
+    badSend: "No pudimos enviar el código. Revisa el correo e intenta de nuevo.", badCode: "Ese código no funcionó. Revísalo o pide otro.", wrong: "Esa es otra cuenta. Usa el correo con el que abriste esta tesorería.",
+    close: "Cancelar", by: "Privy cuida tu cuenta.", finding: "Buscando tus tesorerías",
+    moved: "El agente de esta tesorería trabaja desde otro navegador.", bring: "Traerlo aquí", bringing: "Trayéndolo…",
+    leave: "Cerrar sesión", leaveAsk: "¿Cerrar sesión en este computador? No se pierde nada: vuelves a abrir tu tesorería con tu correo.", yes: "Cerrar sesión", no: "Quedarme",
+  },
   today: "Tasas en este momento",
   plan: "Encuentra tus reglas", planLead: "¿Cuánto debe quedar listo y cuánto puede rendir?",
   cash: "Dinero que tienes", spend: "Gastas al mes", months: "Meses que quieres tener listos", yearly: "Tasa anual para probar",
@@ -275,7 +292,7 @@ const es: typeof en = {
     items: [
       ["Stellar", "This is independent software, not affiliated with, sponsored or endorsed by the Stellar Development Foundation. “Stellar” is a trademark of the Stellar Development Foundation. All rights reserved."],
       ["Dinero", "Todo aquí funciona en redes de prueba. No se mueve dinero real."],
-      ["Construido sobre", "Blend y DeFindex para las tasas, Circle CCTP para las otras redes, Reflector para el precio del dólar y Soroswap para los dólares de prueba."],
+      ["Construido sobre", "Blend y DeFindex para las tasas, Circle CCTP para las otras redes, Reflector para el precio del dólar y Soroswap para los dólares de prueba." + (hasAccounts ? " Privy guarda la llave de quien entra con su correo." : "")],
       ["Hecho con", "Three.js, React Three Fiber, GSAP, Lenis y Paper Shaders. Beat y todas las imágenes se modelaron para Upbeat."],
       ["Nombres", "Base, Solana, Arc, Arbitrum, Avalanche, BNB Chain y Circle son de sus dueños. Nombrarlos no significa que respalden este proyecto."],
     ],

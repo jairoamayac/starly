@@ -1,6 +1,8 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Tab } from "./Board";
+import { SignIn } from "./SignIn";
 import { Welcome } from "./Welcome";
+import { door, hasAccounts, isEmail, signIn } from "./account";
 import { Hop, Mark, StellarLogo } from "./brand";
 import { COPY, type Lang } from "./copy";
 import { demoStore, projects, sharedFrom, shareLink, showcase, type Demo, type Rules, type SetupStep } from "./store";
@@ -10,6 +12,8 @@ import "./treasury.css";
 const Board = lazy(() => import("./Board").then((m) => ({ default: m.Board })));
 
 const Console = lazy(() => import("../console/Console"));
+/** What to open: with some rules, with a name (from the console), or whatever that account has. */
+type Wanted = { rules?: Rules; name?: string; who?: string };
 const isConsole = (hash: string) => /^#(console|developers)(\/|$)/.test(hash);
 
 const REPO = "https://github.com/truway-xyz/upbeat";
@@ -30,10 +34,10 @@ export default function Treasury() {
   const [address, setAddress] = useState(() => location.hash);
   const [making, setMaking] = useState(false); // a treasury is being opened, or could not be
   const busy = useRef(false);
-  const project = useRef<string | undefined>(undefined); // its name, when it is asked for from the console
+  const wanted = useRef<Wanted>({}); // to try again with the same
   const [tab, setTab] = useState<Tab>("home");
   const [done, setDone] = useState<SetupStep[]>([]);
-  const [rules, setRules] = useState<Rules>();
+  const [finding, setFinding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const c = COPY[lang];
 
@@ -53,20 +57,29 @@ export default function Treasury() {
   const save = useCallback((d: Demo | null) => { demoStore.set(d); setDemo(d); }, []);
   const go = (where: "home" | "treasury" | "console") => { location.hash = where; };
 
-  /** Without rules or a name it goes to the treasury there is. With them it opens another one: the rest wait in the console. */
-  async function open(r?: Rules, name?: string) {
+  /** With nothing special it goes to the treasury there is. If not, it opens another one: the rest wait in the console. */
+  async function open(w: Wanted = {}) {
     go("treasury");
     if (busy.current) return; // one at a time: show how it is going
-    if (demoStore.get() && !r && !name) return setMaking(false);
+    const now = demoStore.get(), { rules, name } = w;
+    if (now && !rules && !name && !w.who) return setMaking(false);
     busy.current = true;
-    project.current = name;
-    setRules(r);
+    wanted.current = w;
     setMaking(true);
     setDone([]);
     setError(null);
     try {
-      const { openDemo } = await import("./session");
-      const made = await openDemo((s) => setDone((x) => [...x, s]), r);
+      const { comeBack, openDemo } = await import("./session");
+      let made: Demo | undefined;
+      if (w.who) {
+        setFinding(true);
+        const found = await comeBack(w.who);
+        found.reverse().forEach(projects.use);
+        made = found.at(-1);
+        setFinding(false);
+      }
+      // Whoever is signed in owns what they open from here too.
+      made ??= await openDemo((s) => setDone((x) => [...x, s]), rules, w.who ?? (now && isEmail(now.owner) ? now.owner : undefined));
       projects.use(made);
       setDemo(made);
       if (name) await import("../console/service").then((m) => { m.seen.set(made.id); return m.rename(made.id, name); });
@@ -77,7 +90,15 @@ export default function Treasury() {
       setError((e as Error).message);
     } finally {
       busy.current = false;
+      setFinding(false);
     }
+  }
+  const enter = () => signIn().then((a) => open({ who: a.address }), () => {});
+  const mine = !!demo && isEmail(demo.owner);
+  async function leave() {
+    if (mine) { projects.forget(demo.owner); await door().then((d) => d.leave()).catch(() => {}); }
+    save(null);
+    go("home");
   }
 
   const shared = useMemo(() => sharedFrom(address), [address]);
@@ -120,33 +141,34 @@ export default function Treasury() {
           <dl className="ub-card">{c.creditsPage.items.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         </main>
       ) : inConsole ? (
-        <Console lang={lang} onNew={(name) => open(undefined, name)} onUse={(d) => { projects.use(d); setDemo(d); }} onSite={() => go("home")} onApp={() => go("treasury")} />
+        <Console lang={lang} onNew={(name) => open({ name })} onUse={(d) => { projects.use(d); setDemo(d); }} onSite={() => go("home")} onApp={() => go("treasury")} />
       ) : shared ? (
         <Board key={shared.id} lang={lang} tab={tab} id={shared.id} fromLedger={shared.fromLedger} refusals={shared.refusals} transfers={shared.transfers} onOpen={() => open()} />
       ) : welcome ? (
-        <Welcome lang={lang} has={!!demo} onOpen={open} onWatch={showcase ? () => { location.href = shareLink(showcase!.id, showcase!.fromLedger); } : undefined} />
+        <Welcome lang={lang} has={!!demo} onOpen={(rules) => open({ rules })} onEmail={hasAccounts && !mine ? enter : undefined} onWatch={showcase ? () => { location.href = shareLink(showcase!.id, showcase!.fromLedger); } : undefined} />
       ) : making ? (
         <main className="ub-setup">
           <Hop size={120} />
-          <h1>{c.setup}</h1>
-          <ol aria-live="polite">
+          <h1>{finding ? c.signin.finding : c.setup}</h1>
+          {!finding && <ol aria-live="polite">
             {STEPS.map((s) => {
               const ok = done.includes(s);
               const first = STEPS.find((x) => !done.includes(x));
               const active = !ok && !error && (s === first || (done.includes("accounts") && s === "dollars"));
               return <li key={s} className={ok ? "ok" : active ? "on" : ""}><i aria-hidden />{c.steps[s]}</li>;
             })}
-          </ol>
-          {error && <div className="ub-error" role="alert"><p>{c.notDone}. {error}</p><button className="ub-btn gold" onClick={() => open(rules, project.current)}>{c.retry}</button></div>}
+          </ol>}
+          {error && <div className="ub-error" role="alert"><p>{c.notDone}. {error}</p><button className="ub-btn gold" onClick={() => open(wanted.current)}>{c.retry}</button></div>}
         </main>
       ) : demo && (
         <Board key={demo.id} lang={lang} tab={tab} id={demo.id} fromLedger={demo.fromLedger} refusals={demo.refusals} transfers={demo.transfers} demo={demo} save={save} onTab={(t) => { setTab(t); scrollTo(0, 0); }}
-          onLeave={() => { save(null); go("home"); }} />
+          onLeave={leave} />
       )}</Suspense>
 
       <footer className="ub-foot"><span><a href="#home">{c.home}</a><a href="#console">{c.console}</a><a href="#credits">{c.credits}</a><a href={REPO} target="_blank" rel="noreferrer">{c.code}</a></span>
       </footer>
       {board && nav("down")}
+      {hasAccounts && <SignIn lang={lang} />}
     </div>
   );
 }

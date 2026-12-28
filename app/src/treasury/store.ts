@@ -37,6 +37,7 @@ export type Transfer = Trip & {
  * goes out, so a late answer or a closed tab never ends in paying it twice.
  */
 export type Waiting = Bill & { why?: string; sent?: { tx: string; at: number } };
+/** `owner` is the key of a demo, which is born and dies here, or the address of someone who signs in. */
 export type Demo = { id: string; owner: string; agent: string; fromLedger: number; started: boolean; returned?: boolean; refusals: Refusal[]; transfers?: Transfer[]; bills?: Waiting[] };
 const KEY = "upbeat_demo";
 const OLD_KEY = "confluence_demo_treasury"; // demos opened before the product was renamed
@@ -75,6 +76,12 @@ export const projects = {
     localStorage.setItem(REST, JSON.stringify([d, ...others]));
     demoStore.set(d);
     localStorage.setItem(REST, JSON.stringify(others));
+  },
+  /** Whoever signs out leaves nothing here. Their email opens the same treasuries again. */
+  forget(owner: string) {
+    const rest = projects.all().filter((x) => x.owner !== owner);
+    if (demoStore.get()?.owner === owner) demoStore.set(null);
+    localStorage.setItem(REST, JSON.stringify(rest));
   },
 };
 

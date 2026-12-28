@@ -43,7 +43,7 @@ const en = {
   },
   protocols: {
     h: "Protocols", lead: "Where idle money may work. Switching one off stops new money; what is inside stays until you bring it back.",
-    about: { blend_v21: "Lends your dollars to people who leave a guarantee.", blend_v2: "The previous version of Blend, with less activity.", defindex: "A vault that invests in Blend for you." } as Record<string, string>, custom: "Added by you.", in: "Inside", rate: "Rate today", lent: "Lent out", back: "Bring it back", allow: "The agent may use it",
+    about: { blend_v21: "Lends your dollars to people who leave a guarantee.", blend_v2: "The previous version of Blend. Its safety reserve was drained in August 2026, so its rate pays for more risk.", defindex: "A vault that invests in Blend for you." } as Record<string, string>, custom: "Added by you.", in: "Inside", rate: "Rate today", lent: "Lent out", back: "Bring it back", allow: "The agent may use it",
     unknown: "Unknown: the agent will not choose it", add: "Add another", addLead: "Any Blend pool or DeFindex vault that holds this treasury's dollar. We check that before you sign.", kind: "Type", address: "Contract address", name: "Name", addGo: "Check and add", badPlace: "That contract does not hold this treasury's dollar, or it is not of that type. Nothing changed.",
     later: "Not connected", laterLead: "We looked at these on 28 December 2026. Each one says what is missing, so nobody counts on it.",
     others: [
@@ -63,7 +63,7 @@ const en = {
   },
   sdk: {
     build: "What you can build with it", uses: [
-      ["Payroll and marketplaces", "Send your bills with your own reference. The same one is not paid twice."],
+      ["Payroll and suppliers", "Send your bills with your own reference. The same one is not paid twice."],
       ["Wallets", "Show a treasury and let its owner sign approvals and limits in the wallet they already use."],
       ["AI agents", "Give an agent a budget it cannot break, even if someone steals its key."],
     ],
@@ -129,7 +129,7 @@ const es: typeof en = {
   },
   protocols: {
     h: "Protocolos", lead: "Dónde puede trabajar el dinero quieto. Apagar uno detiene el dinero nuevo; lo que ya está adentro sigue ahí hasta que lo traigas.",
-    about: { blend_v21: "Presta tus dólares a personas que dejan una garantía.", blend_v2: "La versión anterior de Blend, con menos actividad.", defindex: "Una bóveda que invierte en Blend por ti." }, custom: "Lo agregaste tú.", in: "Adentro", rate: "Tasa hoy", lent: "Prestado", back: "Traerlo de vuelta", allow: "El agente puede usarlo",
+    about: { blend_v21: "Presta tus dólares a personas que dejan una garantía.", blend_v2: "La versión anterior de Blend. Vaciaron su reserva de seguridad en agosto de 2026: su tasa paga por más riesgo.", defindex: "Una bóveda que invierte en Blend por ti." }, custom: "Lo agregaste tú.", in: "Adentro", rate: "Tasa hoy", lent: "Prestado", back: "Traerlo de vuelta", allow: "El agente puede usarlo",
     unknown: "Desconocida: el agente no lo elegirá", add: "Agregar otro", addLead: "Cualquier pool de Blend o bóveda de DeFindex que tenga el dólar de esta tesorería. Lo comprobamos antes de que firmes.", kind: "Tipo", address: "Dirección del contrato", name: "Nombre", addGo: "Comprobar y agregar", badPlace: "Ese contrato no tiene el dólar de esta tesorería o no es de ese tipo. No cambió nada.",
     later: "Sin conectar", laterLead: "Los revisamos el 28 de diciembre de 2026. Cada uno dice qué falta, para que nadie cuente con él.",
     others: [
@@ -149,7 +149,7 @@ const es: typeof en = {
   },
   sdk: {
     build: "Qué puedes construir", uses: [
-      ["Nóminas y marketplaces", "Manda tus facturas con tu propia referencia. La misma no se paga dos veces."],
+      ["Nóminas y proveedores", "Manda tus facturas con tu propia referencia. La misma no se paga dos veces."],
       ["Billeteras", "Muestra una tesorería y deja que su dueño firme aprobaciones y límites en la billetera que ya usa."],
       ["Agentes de IA", "Dale a un agente un presupuesto que no puede romper, aunque le roben la llave."],
     ],

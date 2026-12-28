@@ -1,25 +1,39 @@
 /**
- * A demo treasury created from the browser.
+ * A treasury created from the browser.
  *
- * Its two keys are made here, hold only test-network money and never leave this browser.
- * That is what lets anyone try the full cycle without an account, a wallet or our servers.
+ * In a demo both keys are made here, hold only test-network money and never leave this
+ * browser. That is what lets anyone try the full cycle without an account, a wallet or our
+ * servers. Whoever signs in with their email keeps the owner's key out of here.
  */
 import { Asset, Keypair, Operation } from "@stellar/stellar-sdk";
-import { createTreasury } from "../../../agent/src/treasury/core";
+import { createTreasury, type Signer } from "../../../agent/src/treasury/core";
 import { createCrosschain } from "../../../agent/src/treasury/crosschain";
-import { openDemo as open } from "../../../agent/src/treasury/demo";
+import { comeBack as back, openDemo as open, takeOver as take } from "../../../agent/src/treasury/demo";
 import { createPayer } from "../../../agent/src/treasury/pay";
-import { cfg, type Demo, type Rules, type SetupStep } from "./store";
+import { accountOf, isEmail } from "./account";
+import { cfg, projects, type Demo, type Rules, type SetupStep } from "./store";
 
 export * from "./store";
 export const t = createTreasury(cfg);
 export const cross = createCrosschain(t);
 export const payer = createPayer(t, cross);
 
-export async function openDemo(done: (s: SetupStep) => void, rules?: Rules): Promise<Demo> {
-  const { supplier, ...d } = await open(t, payer, done, rules);
+const signedIn = (address: string): Signer => ({
+  publicKey: () => address,
+  ready: () => accountOf(address),
+  sign: async (hash) => (await accountOf(address)).sign(hash),
+});
+export const ownerOf = (d: Demo): Signer => (isEmail(d.owner) ? signedIn(d.owner) : Keypair.fromSecret(d.owner));
+
+/** With `who`, it belongs to that account. Without it, to a key made for this demo. */
+export async function openDemo(done: (s: SetupStep) => void, rules?: Rules, who?: string): Promise<Demo> {
+  const { supplier, ...d } = await open(t, payer, done, rules, who ? signedIn(who) : undefined);
   return { ...d, started: false, refusals: [] };
 }
+/** The treasuries of whoever just signed in, newest first, ready to work from this browser. */
+export const comeBack = async (who: string): Promise<Demo[]> => (await back(t, signedIn(who), projects.all())).map((d) => ({ refusals: [], ...d }));
+/** This browser's agent takes the place of the one that was working somewhere else. */
+export const takeOver = (d: Demo) => take(t, ownerOf(d), d.id);
 
 /** An account on Stellar that accepts the treasury's dollar, for trying a payment. */
 export async function testAccount(): Promise<string> {

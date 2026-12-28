@@ -65,7 +65,7 @@ function Inside({ lang, onNew, onUse, onSite, onApp, onOut }: Parameters<typeof 
   const act = async (...actions: OwnerAction[]) => {
     for (const a of actions) {
       const u = await ask<Unsigned>("POST", `${home(id)}/owner-actions`, a);
-      const xdr = demo ? signHere(u, demo.owner) : await new Promise<string>((done, no) => setPaper({ u, done, no: () => no(new Error("")) })).finally(() => setPaper(null));
+      const xdr = demo ? await signHere(u, demo) : await new Promise<string>((done, no) => setPaper({ u, done, no: () => no(new Error("")) })).finally(() => setPaper(null));
       await ask("POST", `${home(id)}/transactions`, { xdr });
     }
     await reload();
