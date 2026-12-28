@@ -34,11 +34,10 @@ It is for startups and remote teams that hold dollars and pay suppliers and cont
 
 | | Draft price | Why |
 |---|---|---|
-| **Monthly plan** | 49 dollars per company | The agent running all day, several users, statements for the accountant |
-| **Fee per payment made by the agent** | 0.30 %, at most 5 dollars | We earn when a bill gets paid |
+| **Fee per payment made by the agent** | 0.30 % of the payment | We earn only when a bill gets paid |
 | **Yield** | 0 % | A share of the yield would reward taking more risk |
 
-Example: a team that pays 20,000 dollars a month in ten bills would pay at most 99 dollars.
+No monthly plan and no fixed fee. Example: a team whose agent pays 20,000 dollars in bills in a month would pay 60 dollars. A month with no payments would cost nothing.
 
 ## How it works
 
