@@ -8,6 +8,8 @@ use soroban_sdk::{contractclient, Address, Bytes, BytesN, Env};
 /// Circle's number for Solana, the one network where dollars sit in an account other
 /// than the wallet itself.
 pub const SOLANA: u32 = 5;
+/// And for Stellar, where no burn is needed.
+pub const STELLAR: u32 = 27;
 /// Stellar is always final: Circle treats every burn from here as standard.
 pub const STANDARD: u32 = 2_000;
 

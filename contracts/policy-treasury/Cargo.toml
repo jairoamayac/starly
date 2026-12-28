@@ -13,8 +13,11 @@ crate-type = ["cdylib", "rlib"]
 doctest = false
 
 [dependencies]
-soroban-sdk = { workspace = true }
+# "hazmat-address" reads the key inside an account's address. The risk it warns about is an
+# account that no longer trusts that key; here the owner replaces the agent with set_agent.
+soroban-sdk = { workspace = true, features = ["hazmat-address"] }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
+ed25519-dalek = "2.2.0"
 test-exchange = { path = "../test-exchange" }

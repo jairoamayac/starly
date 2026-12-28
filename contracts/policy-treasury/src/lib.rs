@@ -9,6 +9,9 @@
 //!   the agent never holds the money;
 //! * each payment is at most **`max_payment`**, with a delivery fee of at most
 //!   **`max_fee`**, and the same reference is never paid twice to the same payee;
+//! * it can also pay an approved Stellar account directly, which is how it buys from
+//!   paid services with **x402**. There the treasury is the payer and any x402 client
+//!   works, but the token asks this contract first, and the same limits decide;
 //! * places and payments together take out at most **`cap` per `period`**, and always
 //!   leave `min_idle` in the treasury;
 //! * if a dollar is worth less than **`min_price`**, or its price is old, the agent
@@ -26,12 +29,18 @@ mod oracle;
 mod venues;
 
 use soroban_sdk::{
-    auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
-    contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error, token,
-    vec, Address, BytesN, Env, IntoVal, Map, String, Symbol, Vec,
+    address_payload::AddressPayload,
+    auth::{
+        Context, ContractContext, CustomAccountInterface, InvokerContractAuthEntry,
+        SubContractInvocation,
+    },
+    contract, contracterror, contractevent, contractimpl, contracttype,
+    crypto::Hash,
+    panic_with_error, token, vec, Address, BytesN, Env, IntoVal, Map, String, Symbol, TryFromVal,
+    Vec,
 };
 use oracle::{OracleClient, MAX_AGE};
-use cctp::{ExchangeClient, MessengerClient, SOLANA, STANDARD};
+use cctp::{ExchangeClient, MessengerClient, SOLANA, STANDARD, STELLAR};
 use venues::{
     BlendClient, Request, VaultClient, BLEND_RATE, BLEND_SUPPLY, BLEND_WITHDRAW,
 };
@@ -98,7 +107,7 @@ pub struct Cctp {
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Payee {
-    /// Circle's number for the network.
+    /// Circle's number for the network. 27 is Stellar itself, paid without Circle.
     pub domain: u32,
     pub wallet: BytesN<32>,
     /// Where the dollars land: the wallet itself, or on Solana its USDC account.
@@ -176,6 +185,15 @@ pub enum Error {
     BadText = 28,
     PriceTooLow = 29,
     NoFreshPrice = 30,
+    NotAPayment = 31,
+}
+
+/// A signature as Stellar accounts write it, so any standard x402 client can pay from here.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AgentSignature {
+    pub public_key: BytesN<32>,
+    pub signature: BytesN<64>,
 }
 
 #[contractevent]
@@ -414,7 +432,8 @@ impl PolicyTreasury {
             panic_with_error!(&env, Error::Paused);
         }
         let payee = match find_payee(&payees(&env), domain, &wallet) {
-            Some((_, p)) if p.allowed => p,
+            // Someone on Stellar is paid directly, never through a burn.
+            Some((_, p)) if p.allowed && domain != STELLAR => p,
             _ => panic_with_error!(&env, Error::PayeeNotApproved),
         };
         let policy: Policy = get(&env, &Key::Policy);
@@ -594,6 +613,84 @@ impl PolicyTreasury {
     }
 }
 
+// ---------------------------------------------------------------------- x402
+
+/// The treasury as the payer of an x402 service: the agent signs, the service's
+/// facilitator sends the transaction and pays its fee, and the token asks here whether the
+/// treasury agrees. It agrees to one thing only: one transfer of its dollar, to a Stellar
+/// account the owner approved, inside the same limits as any other payment.
+///
+/// It runs inside the token's own `transfer`. So it cannot ask the token for the balance and
+/// goes by the books, which never count more than there is. It emits no event because x402
+/// facilitators refuse any but the transfer's, which already says who, to whom and how much.
+#[contractimpl]
+impl CustomAccountInterface for PolicyTreasury {
+    type Signature = Vec<AgentSignature>;
+    type Error = Error;
+
+    #[allow(non_snake_case)]
+    fn __check_auth(
+        env: Env,
+        signature_payload: Hash<32>,
+        signature: Vec<AgentSignature>,
+        auth_contexts: Vec<Context>,
+    ) -> Result<(), Error> {
+        // The agent's own key, and nobody else's. The host stops on a bad signature.
+        let signed = match (signature.len(), signature.get(0)) {
+            (1, Some(s)) => s,
+            _ => return Err(Error::NotAPayment),
+        };
+        match get::<Address>(&env, &Key::Agent).to_payload() {
+            Some(AddressPayload::AccountIdPublicKeyEd25519(k)) if k == signed.public_key => {}
+            _ => return Err(Error::NotAPayment),
+        }
+        env.crypto().ed25519_verify(
+            &signed.public_key,
+            &signature_payload.to_bytes().into(),
+            &signed.signature,
+        );
+
+        let (to, amount) = match (auth_contexts.len(), auth_contexts.get(0)) {
+            (1, Some(Context::Contract(c))) => one_transfer(&env, &c).ok_or(Error::NotAPayment)?,
+            _ => return Err(Error::NotAPayment),
+        };
+        positive(&env, amount);
+        if get::<bool>(&env, &Key::Paused) {
+            return Err(Error::Paused);
+        }
+        let wallet = match to.to_payload() {
+            Some(AddressPayload::AccountIdPublicKeyEd25519(k)) => k,
+            _ => return Err(Error::PayeeNotApproved),
+        };
+        match find_payee(&payees(&env), STELLAR, &wallet) {
+            Some((_, p)) if p.allowed => {}
+            _ => return Err(Error::PayeeNotApproved),
+        }
+        let policy: Policy = get(&env, &Key::Policy);
+        if amount > policy.max_payment {
+            return Err(Error::OverMaxPayment);
+        }
+        spend(&env, &policy, get(&env, &Key::Booked), amount);
+        add_principal(&env, -amount);
+        book(&env, -amount);
+        Ok(())
+    }
+}
+
+/// Who and how much, if this is a transfer of the treasury's dollar out of the treasury.
+fn one_transfer(env: &Env, c: &ContractContext) -> Option<(Address, i128)> {
+    let ours = c.contract == get(env, &Key::Asset)
+        && c.fn_name == Symbol::new(env, "transfer")
+        && c.args.len() == 3
+        && Address::try_from_val(env, &c.args.get(0)?).ok()? == env.current_contract_address();
+    if !ours {
+        return None;
+    }
+    let to = Address::try_from_val(env, &c.args.get(1)?).ok()?;
+    let amount = i128::try_from_val(env, &c.args.get(2)?).ok()?;
+    Some((to, amount))
+}
+
 // ------------------------------------------------------------------- internals
 
 fn get<T: soroban_sdk::TryFromVal<Env, soroban_sdk::Val>>(env: &Env, key: &Key) -> T {
@@ -671,15 +768,15 @@ fn check_label(env: &Env, text: &String) {
     }
 }
 
-/// An address has 20 bytes everywhere but on Solana, where it has 32 and the dollars go
-/// to a separate account. A wrong shape would burn money that nobody can collect.
+/// An address has 20 bytes everywhere but on Stellar, where it has 32, and on Solana, where
+/// the dollars also go to a separate account. A wrong shape would burn money that nobody can collect.
 fn check_wallet(env: &Env, domain: u32, wallet: &BytesN<32>, account: &BytesN<32>) {
     let zero = [0u8; 32];
     let (w, a) = (wallet.to_array(), account.to_array());
     let ok = if domain == SOLANA {
         w != zero && a != zero && a != w
     } else {
-        w[..12] == zero[..12] && w != zero && a == w
+        w != zero && a == w && (domain == STELLAR || w[..12] == zero[..12])
     };
     if !ok {
         panic_with_error!(env, Error::BadPayee);

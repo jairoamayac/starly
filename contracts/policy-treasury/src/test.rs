@@ -762,3 +762,138 @@ fn dollars_that_arrive_on_their_own_are_booked_once_and_are_not_interest() {
     assert_eq!(st.principal, (1_000 + 25 - 50 - 10) * U);
     assert_eq!(st.idle + s.t.venue_value(&blend(&s.env)), st.principal);
 }
+
+// ------------------------------------------------------------------------- x402
+
+use cctp::STELLAR;
+use ed25519_dalek::{Signer as _, SigningKey};
+
+/// The agent as a real key, and an API on Stellar that charges.
+fn x402() -> (Setup, SigningKey, Address) {
+    let s = setup();
+    let key = SigningKey::from_bytes(&[9; 32]);
+    s.t.set_agent(&account(&s.env, &key.verifying_key().to_bytes()));
+    let api = BytesN::from_array(&s.env, &[42; 32]);
+    s.t.approve_payee(&STELLAR, &api, &api, &text(&s.env, "Market data"));
+    let api = account(&s.env, &[42; 32]);
+    (s, key, api)
+}
+fn account(env: &Env, key: &[u8; 32]) -> Address {
+    AddressPayload::AccountIdPublicKeyEd25519(BytesN::from_array(env, key)).to_address(env)
+}
+fn transfer(s: &Setup, to: &Address, amount: i128) -> Context {
+    Context::Contract(ContractContext {
+        contract: s.asset.clone(),
+        fn_name: Symbol::new(&s.env, "transfer"),
+        args: (s.t.address.clone(), to.clone(), amount).into_val(&s.env),
+    })
+}
+/// Asks the treasury the way the network does. `Ok`, or the contract's error.
+fn ask(s: &Setup, key: &SigningKey, contexts: Vec<Context>) -> Result<(), Error> {
+    let payload = BytesN::from_array(&s.env, &[5; 32]);
+    let signature = vec![
+        &s.env,
+        AgentSignature {
+            public_key: BytesN::from_array(&s.env, &key.verifying_key().to_bytes()),
+            signature: BytesN::from_array(&s.env, &key.sign(&[5; 32]).to_bytes()),
+        },
+    ];
+    s.env
+        .try_invoke_contract_check_auth::<Error>(
+            &s.t.address,
+            &payload,
+            signature.into_val(&s.env),
+            &contexts,
+        )
+        .map_err(|e| e.unwrap())
+}
+
+#[test]
+fn the_treasury_pays_an_approved_service_and_counts_it() {
+    let (s, key, api) = x402();
+    assert_eq!(ask(&s, &key, vec![&s.env, transfer(&s, &api, 20 * U)]), Ok(()));
+    // The answer adds no event: facilitators only accept the transfer's own.
+    assert_eq!(s.env.events().all().filter_by_contract(&s.t.address).events().len(), 0);
+    let state = s.t.state();
+    assert_eq!(state.window.used, 20 * U);
+    assert_eq!(state.principal, 980 * U);
+}
+
+#[test]
+fn a_service_is_held_to_every_limit() {
+    let (s, key, api) = x402();
+    let pay = |to: &Address, amount: i128| ask(&s, &key, vec![&s.env, transfer(&s, to, amount)]);
+    assert_eq!(pay(&account(&s.env, &[43; 32]), U), Err(Error::PayeeNotApproved));
+    assert_eq!(pay(&s.pool, U), Err(Error::PayeeNotApproved));
+    assert_eq!(pay(&api, 200 * U + 1), Err(Error::OverMaxPayment));
+    assert_eq!(pay(&api, 0), Err(Error::BadAmount));
+    // The daily limit is the one shared with places and other networks.
+    s.t.allocate(&blend(&s.env), &(400 * U), &why(&s.env));
+    assert_eq!(pay(&api, 100 * U + 1), Err(Error::OverCap));
+    s.t.set_policy(&Policy { min_idle: 595 * U, ..policy() });
+    assert_eq!(pay(&api, 5 * U + 1), Err(Error::BelowMinIdle));
+    s.oracle.set(&price(97_999, 1_000_000));
+    assert_eq!(pay(&api, U), Err(Error::PriceTooLow));
+    s.t.set_paused(&true);
+    assert_eq!(pay(&api, U), Err(Error::Paused));
+    s.t.set_paused(&false);
+    s.oracle.set(&price(99_962, 1_000_000));
+    s.t.set_payee(&STELLAR, &BytesN::from_array(&s.env, &[42; 32]), &false);
+    assert_eq!(pay(&api, U), Err(Error::PayeeNotApproved));
+    assert_eq!(s.t.state().window.used, 400 * U);
+}
+
+#[test]
+fn the_treasury_signs_nothing_but_one_transfer_of_its_dollar() {
+    let (s, key, api) = x402();
+    let one = transfer(&s, &api, U);
+    let with = |f: &dyn Fn(&mut ContractContext)| match one.clone() {
+        Context::Contract(mut c) => {
+            f(&mut c);
+            Context::Contract(c)
+        }
+        _ => unreachable!(),
+    };
+    let approve = with(&|c| c.fn_name = Symbol::new(&s.env, "approve"));
+    let other_token = with(&|c| c.contract = s.pool.clone());
+    let from_other = with(&|c| c.args = (s.owner.clone(), api.clone(), U).into_val(&s.env));
+    for bad in [approve, other_token, from_other] {
+        assert_eq!(ask(&s, &key, vec![&s.env, bad]), Err(Error::NotAPayment));
+    }
+    assert_eq!(ask(&s, &key, vec![&s.env, one.clone(), one.clone()]), Err(Error::NotAPayment));
+    assert_eq!(ask(&s, &key, vec![&s.env]), Err(Error::NotAPayment));
+    // Someone else's key, even with a valid signature of its own.
+    let thief = SigningKey::from_bytes(&[8; 32]);
+    assert_eq!(ask(&s, &thief, vec![&s.env, one]), Err(Error::NotAPayment));
+}
+
+#[test]
+#[should_panic]
+fn a_forged_signature_stops_everything() {
+    let (s, key, api) = x402();
+    let forged = vec![
+        &s.env,
+        AgentSignature {
+            public_key: BytesN::from_array(&s.env, &key.verifying_key().to_bytes()),
+            signature: BytesN::from_array(&s.env, &[1; 64]),
+        },
+    ];
+    s.env
+        .try_invoke_contract_check_auth::<Error>(
+            &s.t.address,
+            &BytesN::from_array(&s.env, &[5; 32]),
+            forged.into_val(&s.env),
+            &vec![&s.env, transfer(&s, &api, U)],
+        )
+        .unwrap();
+}
+
+#[test]
+fn someone_on_stellar_is_never_paid_with_a_burn() {
+    let (s, _, _) = x402();
+    let api = BytesN::from_array(&s.env, &[42; 32]);
+    refused!(
+        s.t.try_pay(&STELLAR, &api, &U, &0, &text(&s.env, "INV-1"), &why(&s.env)),
+        Error::PayeeNotApproved
+    );
+}
