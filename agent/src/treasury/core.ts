@@ -69,9 +69,21 @@ export class Refused extends Error {
   }
 }
 
+/**
+ * Whoever can sign for an account. A `Keypair` is one, and so is a person who came in with
+ * their email, whose key we never see. `ready` runs before a transaction is prepared, because
+ * it is only good for a minute and signing in again can take longer.
+ */
+export type Signer = { publicKey(): string; sign(hash: Uint8Array): Uint8Array | Promise<Uint8Array>; ready?(): Promise<unknown> };
+/** Adds the signature, and refuses one that is not from that account. */
+export async function signWith(who: Signer, tx: any): Promise<void> {
+  const signature = await who.sign(tx.hash());
+  tx.addSignature(who.publicKey(), btoa(String.fromCharCode(...signature)));
+}
+
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-/** Shared test nodes answer "queue full" now and then. Reads are safe to repeat; sends are not. */
-async function again<T>(job: () => Promise<T>): Promise<T> {
+/** Shared test nodes answer "queue full" now and then. For reads, and for what is safe to repeat. */
+export async function again<T>(job: () => Promise<T>): Promise<T> {
   for (let i = 0; ; i++) {
     try {
       return await job();
@@ -134,7 +146,7 @@ export function signedBy(account: string, transaction: string, passphrase: strin
 }
 
 export function createTreasury(cfg: TreasuryConfig) {
-  const server = new rpc.Server(cfg.rpcUrl);
+  const server = new rpc.Server(cfg.rpcUrl, { timeout: 12_000 }); // a node that hangs is asked again
   const reader = new Account(StrKey.encodeEd25519PublicKey(new Uint8Array(32) as any), "0");
   const usdc = new Asset(cfg.asset.code, cfg.asset.issuer);
   const link = (tx: string) => `${cfg.explorer}/tx/${tx}`;
@@ -153,7 +165,8 @@ export function createTreasury(cfg: TreasuryConfig) {
   }
 
   async function wait(h: string): Promise<rpc.Api.GetTransactionResponse> {
-    for (let i = 0; i < 40; i++) {
+    // A transaction is good for a minute, so after this there is nothing left to wait for here.
+    for (const until = Date.now() + 75_000; Date.now() < until;) {
       const r = await again(() => server.getTransaction(h));
       if (r.status !== rpc.Api.GetTransactionStatus.NOT_FOUND) return r;
       await sleep(1000);
@@ -162,9 +175,13 @@ export function createTreasury(cfg: TreasuryConfig) {
   }
 
   async function submit(tx: any): Promise<string> {
+    // It is the same signed transaction every time, so the network takes it once at most.
+    const hash = toHex(tx.hash());
+    let cut = false;
     for (let i = 0; i < 5; i++) {
-      // A cut here leaves a doubt, so the error carries the hash. The errors below leave none.
-      const r = await server.sendTransaction(tx).catch((e) => { throw Object.assign(e, { hash: toHex(tx.hash()) }); });
+      const r = await again(() => server.sendTransaction(tx).catch((e) => { cut = true; throw e; })).catch((e) => { throw Object.assign(e, { hash }); });
+      // After a cut, "no" can mean that it went in the first time: whoever waits for it finds out.
+      if (r.status === "ERROR" && cut) return hash;
       if (r.status === "ERROR") throw new Error(`The network did not accept it: ${JSON.stringify((r.errorResult as any)?.result?.type ?? "error")}`);
       if (r.status !== "TRY_AGAIN_LATER") return r.hash;
       await sleep(2000);
@@ -172,7 +189,14 @@ export function createTreasury(cfg: TreasuryConfig) {
     throw new Error("The network is busy. Try again in a moment.");
   }
 
-  const send = (kp: Keypair, ...ops: xdr.Operation[]) => sendNoted(kp, ops);
+  /** An account that was just opened can take a moment to reach every node. */
+  async function accountOf(who: string) {
+    for (let i = 0; ; i++) {
+      try { return await again(() => server.getAccount(who)); }
+      catch (e) { if (i === 3 || !/not found/i.test((e as Error).message)) throw e; await sleep(1500); }
+    }
+  }
+  const send = (kp: Signer, ...ops: xdr.Operation[]) => sendNoted(kp, ops);
   /**
    * Interest accrues every second, so what runs is never quite what was simulated: closing a
    * position can leave dust behind and write a few more bytes. This reserves room for that.
@@ -189,12 +213,13 @@ export function createTreasury(cfg: TreasuryConfig) {
    * Simulate, sign with `kp` and wait for the result. `signed` gets the hash before anything
    * is sent: whoever writes it down can ask later what happened, even after a crash.
    */
-  async function sendNoted(kp: Keypair, ops: xdr.Operation[], signed?: (hash: string) => void): Promise<Sent> {
-    const b = new TransactionBuilder(await again(() => server.getAccount(kp.publicKey())), { fee: "1000000", networkPassphrase: cfg.passphrase });
+  async function sendNoted(kp: Signer, ops: xdr.Operation[], signed?: (hash: string) => void): Promise<Sent> {
+    await kp.ready?.();
+    const b = new TransactionBuilder(await accountOf(kp.publicKey()), { fee: "1000000", networkPassphrase: cfg.passphrase });
     ops.forEach((o) => b.addOperation(o));
     let tx: any = b.setTimeout(60).build();
     if (tx.operations.some((o: any) => o.type === "invokeHostFunction")) tx = await withRoom(tx);
-    tx.sign(kp);
+    await signWith(kp, tx);
     signed?.(toHex(tx.hash()));
     const h = await submit(tx);
     // If the answer is late the operation may still go through, so the error carries its code.
@@ -223,7 +248,7 @@ export function createTreasury(cfg: TreasuryConfig) {
     if (r.status !== "SUCCESS") throw new Error("The operation failed on the network");
     return { hash };
   }
-  const call = (kp: Keypair, id: string, method: string, ...args: xdr.ScVal[]) =>
+  const call = (kp: Signer, id: string, method: string, ...args: xdr.ScVal[]) =>
     send(kp, new Contract(id).call(method, ...args));
 
   // ------------------------------------------------------------------ reads
@@ -337,14 +362,15 @@ export function createTreasury(cfg: TreasuryConfig) {
 
   const agentMove = (agent: Keypair, id: string, p: Exclude<Plan, { do: "wait" }>) =>
     call(agent, id, p.do, sym(p.venue), i128(toUnits(p.amount)), str(p.reason.slice(0, 200)));
-  const deposit = (owner: Keypair, id: string, amount: number) => call(owner, id, "deposit", addr(owner.publicKey()), i128(toUnits(amount)));
-  const withdraw = (owner: Keypair, id: string, to: string, amount: number, signed?: (hash: string) => void) =>
+  const deposit = (owner: Signer, id: string, amount: number) => call(owner, id, "deposit", addr(owner.publicKey()), i128(toUnits(amount)));
+  const withdraw = (owner: Signer, id: string, to: string, amount: number, signed?: (hash: string) => void) =>
     sendNoted(owner, [new Contract(id).call("withdraw", addr(to), i128(toUnits(amount)))], signed);
-  const setPaused = (owner: Keypair, id: string, paused: boolean) => call(owner, id, "set_paused", xdr.ScVal.scvBool(paused));
-  const setPolicy = (owner: Keypair, id: string, p: Rules) => call(owner, id, "set_policy", policyVal(p));
-  const setVenue = (owner: Keypair, id: string, v: VenueInfo, allowed: boolean) =>
+  const setPaused = (owner: Signer, id: string, paused: boolean) => call(owner, id, "set_paused", xdr.ScVal.scvBool(paused));
+  const setAgent = (owner: Signer, id: string, agent: string) => call(owner, id, "set_agent", addr(agent));
+  const setPolicy = (owner: Signer, id: string, p: Rules) => call(owner, id, "set_policy", policyVal(p));
+  const setVenue = (owner: Signer, id: string, v: VenueInfo, allowed: boolean) =>
     call(owner, id, "set_venue", sym(v.id), venueVal({ ...v, allowed }));
-  const ownerRecall = (owner: Keypair, id: string, venue: string, amount: number, reason: string) =>
+  const ownerRecall = (owner: Signer, id: string, venue: string, amount: number, reason: string) =>
     call(owner, id, "owner_recall", sym(venue), i128(toUnits(amount)), str(reason));
 
   /** The agent reviews the treasury once and makes at most one move. */
@@ -458,15 +484,20 @@ export function createTreasury(cfg: TreasuryConfig) {
   // ------------------------------------------------------------------ setup
 
   async function fund(a: string) {
-    const r = await fetch(`${cfg.friendbot}?addr=${a}`);
-    if (!r.ok && r.status !== 400) throw new Error("The test network's faucet did not answer. Try again in a minute.");
+    // Asking twice for the same account is a 400, which here is a yes.
+    for (let i = 0; i < 4; i++) {
+      const r = await fetch(`${cfg.friendbot}?addr=${a}`, { signal: AbortSignal.timeout(15_000) }).catch(() => null);
+      if (r?.ok || r?.status === 400) return;
+      await sleep(1000 * 2 ** i);
+    }
+    throw new Error("The test network's faucet did not answer. Try again in a minute.");
   }
 
   /**
    * Test dollars for a new account: a fixed amount from our dispenser or, if it is empty,
    * the faucet's test XLM swapped on Soroswap for the token Blend uses on testnet.
    */
-  async function getTestDollars(kp: Keypair, xlm: number): Promise<Sent & { amount: number }> {
+  async function getTestDollars(kp: Signer, xlm: number): Promise<Sent & { amount: number }> {
     await send(kp, Operation.changeTrust({ asset: usdc }));
     try {
       const r = await call(kp, cfg.testDollars, "claim", addr(kp.publicKey()));
@@ -479,7 +510,10 @@ export function createTreasury(cfg: TreasuryConfig) {
     return { ...r, amount: fromUnits(r.result[1]) };
   }
 
-  const give = (kp: Keypair, to: string, amount: number) =>
+  /** Whether an account can hold the treasury's dollar. On Stellar each one has to accept it first. */
+  const accepts = (who: string): Promise<boolean> =>
+    read(cfg.asset.contract, "balance", addr(who)).then(() => true, (e) => { if (/Error\(Contract/.test(e.message)) return false; throw e; });
+  const give = (kp: Signer, to: string, amount: number) =>
     call(kp, cfg.asset.contract, "transfer", addr(kp.publicKey()), addr(to), i128(toUnits(amount)));
   const dollarsOf = async (who: string) => fromUnits(await read(cfg.asset.contract, "balance", addr(who)));
 
@@ -495,6 +529,29 @@ export function createTreasury(cfg: TreasuryConfig) {
   }
 
   /** Any other contract of ours, whose constructor only takes addresses. */
+  /**
+   * The treasuries of an account, written on the account itself: the contract and the ledger
+   * where it began. That is how a person finds them from another computer, with no server of ours.
+   */
+  const NOTES = Array.from({ length: 10 }, (_, i) => `upbeat.${i + 1}`);
+  async function treasuriesOf(account: string): Promise<{ id: string; fromLedger: number; note: string }[]> {
+    const accountId = Keypair.fromPublicKey(account).xdrPublicKey();
+    const keys = NOTES.map((n) => xdr.LedgerKey.data(new xdr.LedgerKeyData({ accountId, dataName: n })));
+    const { entries } = await again(() => server.getLedgerEntries(...keys));
+    return entries.map((e) => {
+      const { dataName, dataValue } = (e.val as any).data, v = Uint8Array.from(dataValue.value);
+      return { id: StrKey.encodeContract(v.slice(0, 32) as any), fromLedger: new DataView(v.buffer).getUint32(32), note: String(dataName) };
+    }).sort((a, b) => b.fromLedger - a.fromLedger);
+  }
+  async function remember(owner: Signer, id: string, fromLedger: number): Promise<void> {
+    const all = await treasuriesOf(owner.publicKey());
+    if (all.some((x) => x.id === id)) return;
+    // With no room left, the oldest gives up its place: it still exists, but it is not on the list.
+    const name = NOTES.find((n) => all.every((x) => x.note !== n)) ?? all.at(-1)!.note, value = new Uint8Array(36);
+    value.set(StrKey.decodeContract(id));
+    new DataView(value.buffer).setUint32(32, fromLedger);
+    await send(owner, Operation.manageData({ name, value: value as any }));
+  }
   async function deployContract(kp: Keypair, wasmHash: string, addresses: string[]): Promise<Sent & { id: string }> {
     const r = await send(kp, Operation.createCustomContract({
       address: new Address(kp.publicKey()), wasmHash: fromHex(wasmHash) as any, salt: Keypair.random().rawPublicKey() as any, constructorArgs: addresses.map(addr),
@@ -503,8 +560,8 @@ export function createTreasury(cfg: TreasuryConfig) {
   }
 
   return {
-    cfg, server, link, read, policyVal, venueVal, holdsDollars, unsigned, submitSigned, send, sendNoted, outcome, call, attempt, refusedWith, priceOf, readsPrice, state, history, rate, step, agentMove, deposit, withdraw, setPaused, setPolicy, setVenue, ownerRecall,
-    attemptAllocate, attemptTake, attemptDirect, payDirect, paidDirect, signedPayment, fund, getTestDollars, give, dollarsOf, deploy, deployContract,
+    cfg, server, link, read, policyVal, venueVal, holdsDollars, unsigned, submitSigned, send, sendNoted, outcome, call, attempt, refusedWith, priceOf, readsPrice, state, history, rate, step, agentMove, deposit, withdraw, setAgent, treasuriesOf, remember, setPaused, setPolicy, setVenue, ownerRecall,
+    attemptAllocate, attemptTake, attemptDirect, payDirect, paidDirect, signedPayment, fund, getTestDollars, accepts, give, dollarsOf, deploy, deployContract,
   };
 }
 export type Treasury = ReturnType<typeof createTreasury>;

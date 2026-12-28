@@ -5,7 +5,7 @@
  *   npm run treasury -- status [ID]    balance, places, rates and what the agent would do
  *   npm run treasury -- history [ID]   every move with its reason
  *   npm run treasury -- agent [ID]     run the agent; one review a minute until you stop it
- *   npm run treasury -- refill [N]     top up the demo dispenser from Blend's faucet (1,000 each)
+ *   npm run treasury -- refill [N]     top up the demo dispenser (1,000 each time) and the test exchange
  *   npm run treasury -- approve NETWORK ADDRESS "NAME"    the owner lets the agent pay someone
  *   npm run treasury -- sign TRANSACTION    the owner signs what the console prepared, without sending it
  *   npm run treasury -- bill "NAME" AMOUNT REFERENCE      hand the agent a bill; "agent" pays it
@@ -67,6 +67,11 @@ async function refill(times: number) {
   let ok = 0;
   for (let i = 0; i < times; i++) await one().then(() => ok++, (e) => console.error(`skipped: ${e.message}`));
   console.log(`added ${ok * 1000}; the dispenser holds ${await t.dollarsOf(cfg.testDollars)}`);
+  // The exchange too, so that payments to other networks do not have to buy first.
+  const kp = Keypair.random();
+  await t.fund(kp.publicKey());
+  await x.stock(kp, 3000, 0);
+  console.log("the exchange holds at least 3000");
 }
 
 /** Publishes what `stellar contract build` left in contracts/target, with a throwaway account. */

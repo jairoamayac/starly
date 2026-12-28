@@ -12,7 +12,7 @@ import { PAY_NETWORKS, addressOf, createCrosschain, networkByDomain, networkOf, 
 import { openDemo, type SetupStep } from "./demo.ts";
 import { createPayer } from "./pay.ts";
 import { outlook, type Change, type Outlook } from "./risk.ts";
-import { decidePay, rulesOf, type Bill, type PayPlan, type VenueKind } from "./rules.ts";
+import { rulesOf, type Bill, type PayPlan, type VenueKind } from "./rules.ts";
 
 export { Refused, type Arrival, type NetworkId, type Outlook, type Policy, type SetupStep };
 
@@ -56,7 +56,7 @@ export type OwnerAction =
   /** Back to the treasury. Without an amount, all that can come back now. */
   | { do: "bring_back"; place: string; amount?: number };
 
-const LATER = ["paused", "switched_off", "fee", "cap_used", "short", "no_price", "low_price"];
+const LATER = ["paused", "switched_off", "cannot_receive", "fee", "cap_used", "short", "no_price", "low_price"];
 const label = (what: string, s: unknown): string => {
   if (typeof s !== "string" || !s.trim() || new TextEncoder().encode(s).length > 64) throw new BadRequest(`${what} must be a text of 1 to 64 bytes`);
   return s;
@@ -71,7 +71,11 @@ function place(p: { to: unknown; network?: unknown }) {
   if (typeof p.to !== "string" || !validAddress(net, p.to)) throw new BadRequest(`"to" is not an address on ${net.name}`);
   return { net, to: p.to, key: { domain: net.domain, wallet: toHex(walletBytes(net, p.to)) } };
 }
-export const billOf = (p: Payment): Bill => ({ ...place(p).key, amount: dollars(p.amount), reference: label("reference", p.reference) });
+export function billOf(p: Payment): Bill {
+  const { net, key } = place(p), amount = dollars(p.amount);
+  if (net.kind !== "stellar" && Math.abs(amount * 1e6 - Math.round(amount * 1e6)) > 1e-3) throw new BadRequest(`${net.name} takes up to 6 decimals`);
+  return { ...key, amount, reference: label("reference", p.reference) };
+}
 const LIMITS = ["cap", "periodSeconds", "minIdle", "maxPayment", "maxFee", "minPrice"];
 /** A misspelt limit must not pass in silence: the owner would sign believing it is there. */
 function limitsOf(l: unknown): Partial<Policy> {
@@ -161,7 +165,7 @@ export function createUpbeat(config: Partial<TreasuryConfig> = {}) {
       async check(p: Payment): Promise<Check> {
         const b = billOf(p);
         const [s, fee, paid] = await Promise.all([t.state(id), payer.feeFor(b), payer.isPaid(id, b)]);
-        return paid ? { allowed: false, code: "already_paid", reason: `Bill ${b.reference} is already paid`, fee } : checkOf(decidePay(s, b, fee), fee);
+        return paid ? { allowed: false, code: "already_paid", reason: `Bill ${b.reference} is already paid`, fee } : checkOf(await payer.planOf(s, b, fee), fee);
       },
       /**
        * Pays, bringing back from yield only what is missing. Safe to repeat with the same

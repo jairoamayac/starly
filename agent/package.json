@@ -23,6 +23,7 @@
     "proofs": "tsx src/treasury/proofs.ts",
     "api": "tsx src/treasury/api-cli.ts",
     "api:e2e": "tsx src/treasury/api-e2e.ts",
+    "signin:e2e": "tsx src/treasury/signin-e2e.ts",
     "test": "node --import tsx --test src/treasury/*.test.ts"
   },
   "license": "Apache-2.0",

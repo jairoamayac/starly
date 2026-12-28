@@ -78,18 +78,23 @@ export function hold(p: Project, key: string, bill: Bill, now: number): "new" | 
   p.spends.push({ key, network: bill.network, bill: id, amount: bill.amount, at: now, done: false });
   return "new";
 }
-/** It went out, or it never will. Without an answer, call neither: it keeps counting. */
+/** The numbers of one key on one day. */
+const dayOf = (p: Project, at: number, key: string) => ((p.days[new Date(at).toISOString().slice(0, 10)] ??= {})[key] ??= { calls: 0, refused: 0, paid: 0 });
+/**
+ * It went out, or it never will. Without an answer, call neither: it keeps counting. What was
+ * paid is added here, once, even when it is a later call that finds out.
+ */
 export function settle(p: Project, bill: Bill, paid: boolean) {
-  const id = billId(bill);
+  const id = billId(bill), waiting = p.spends.find((s) => s.bill === id && !s.done);
+  if (paid && waiting) dayOf(p, waiting.at, waiting.key).paid += waiting.amount;
   p.spends = p.spends.flatMap((s) => (s.bill !== id ? [s] : paid ? [{ ...s, done: true }] : s.done ? [s] : []));
 }
 export function note(p: Project, call: Call) {
   // Calls over the speed limit only count: listed, they would push out the ones that set it.
   if (call.status !== 429) p.calls = [call, ...p.calls].slice(0, 300);
-  const day = new Date(call.at).toISOString().slice(0, 10), of = (p.days[day] ??= {}), k = (of[call.key] ??= { calls: 0, refused: 0, paid: 0 });
+  const k = dayOf(p, call.at, call.key);
   k.calls++;
   if (call.status >= 400) k.refused++;
-  if (call.code === "paid") k.paid += call.amount ?? 0;
   for (const d of Object.keys(p.days).sort().slice(0, -30)) delete p.days[d];
   const key = p.keys.find((x) => x.id === call.key);
   if (key) key.lastUsedAt = new Date(call.at).toISOString();

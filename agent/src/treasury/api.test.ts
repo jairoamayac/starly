@@ -103,6 +103,10 @@ test("what was refused gives its room back; what has no answer keeps it", async 
   assert.equal((await pay(20, "B")).body.error.code, "over_key_day");
   // The same bill again fits in its own room, whatever the letters of the address.
   mode = "already_paid"; assert.equal((await ask("POST", PAY, bill(40, "A", { to: TO.toLowerCase() }), k.secret)).status, 200); assert.equal(await used(), 40);
+  // Usage says what left, once, although it was the second call that found out.
+  const paid = async () => Object.values((await ask("GET", `${HOME}/usage`)).body.days as Record<string, Record<string, { paid: number }>>).reduce((n, d) => n + (d[k.id]?.paid ?? 0), 0);
+  assert.equal(await paid(), 40);
+  await ask("POST", PAY, bill(40, "A"), k.secret); assert.equal(await paid(), 40);
 });
 test("a network can be switched off or limited for every key, and for the console", async () => {
   const { ask, key } = setup(), k = await key({});
@@ -161,6 +165,11 @@ test("a wrong payment stops before anything is sent", () => {
     assert.throws(() => billOf({ ...good, ...bad } as any), BadRequest, JSON.stringify(bad));
   assert.throws(() => createUpbeat().treasury("CABC"), BadRequest);
   assert.equal(NETWORK_IDS.length, 6);
+});
+test("other networks take up to 6 decimals, as the contract does", () => {
+  assert.throws(() => billOf(bill(5.1234567) as any), BadRequest);
+  assert.equal(billOf(bill(5.123456) as any).amount, 5.123456);
+  assert.equal(billOf({ to: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5", amount: 5.1234567, reference: "A" } as any).amount, 5.1234567);
 });
 test("a payment that needs money back from yield is still allowed", () => {
   assert.equal(checkOf({ do: "recall", venue: "v", name: "V", amount: 1, code: "for_payment", reason: "r" }, 0).allowed, true);

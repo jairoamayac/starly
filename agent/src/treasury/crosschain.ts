@@ -12,7 +12,7 @@
 import { Address, Asset, Contract, Keypair, Operation, StrKey, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { Point } from "@noble/ed25519";
 export { payeeKey } from "./rules.ts";
-import { fromHex as unhex, toHex as hex, toUnits, type Treasury, sleep } from "./core.ts";
+import { again, fromHex as unhex, toHex as hex, toUnits, type Treasury, sleep, type Signer } from "./core.ts";
 
 const CIRCLE = "https://iris-api-sandbox.circle.com/v2";
 const STELLAR_DOMAIN = 27;
@@ -119,7 +119,7 @@ export function createCrosschain(t: Treasury) {
     const url = `${CIRCLE}/burn/USDC/fees/${STELLAR_DOMAIN}/${net.domain}?forward=true${net.kind === "solana" ? "&includeRecipientSetup=true" : ""}`;
     // Asking moves nothing, so a stumble of Circle's is asked again before a bill has to wait.
     for (let tries = 3; ; await sleep(700)) {
-      const list = await fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      const list = await fetch(url, { signal: AbortSignal.timeout(10_000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
       const q = Array.isArray(list) && list.find((x: any) => x.finalityThreshold === 2000);
       if (q?.forwardFee) return q.forwardFee.high / 1e6;
       if (--tries === 0) throw new Error("Circle did not quote a fee. Try again in a moment.");
@@ -129,21 +129,25 @@ export function createCrosschain(t: Treasury) {
   const balance = (who: string) => t.read(CIRCLE_USDC, "balance", addr(who)).then((v) => Number(v) / 1e7, () => 0);
 
   /** Buys Circle's test dollars with the faucet's test XLM. */
-  const buy = (kp: Keypair, amount: number) =>
+  const buy = (kp: Signer, amount: number) =>
     t.send(kp, Operation.changeTrust({ asset: USDC }), Operation.pathPaymentStrictReceive({
       sendAsset: Asset.native(), sendMax: String(Math.ceil(amount * 2 + 5)), destination: kp.publicKey(), destAsset: USDC, destAmount: amount.toFixed(7),
     }));
 
-  /** Testnet only: make sure the exchange has the dollars that a payment needs. */
-  async function stock(kp: Keypair, amount: number): Promise<void> {
-    const short = Math.round((amount - (await balance(t.cfg.cctp.exchange))) * 1e7) / 1e7;
-    if (short <= 0) return;
+  /**
+   * Testnet only: make sure the exchange has the dollars that a payment needs. It leaves a
+   * little more than that, so the next payment does not have to buy first.
+   */
+  async function stock(kp: Signer, amount: number, spare = 100): Promise<void> {
+    const there = await balance(t.cfg.cctp.exchange);
+    if (there >= amount) return;
+    const short = Math.round((amount + spare - there) * 1e7) / 1e7;
     await buy(kp, short);
     await t.send(kp, new Contract(CIRCLE_USDC).call("transfer", addr(kp.publicKey()), addr(t.cfg.cctp.exchange), i128(toUnits(short))));
   }
 
   /** Testnet only: swap Blend's test dollars for Circle's, one to one. Safe to repeat. */
-  async function prepare(from: Keypair, amount: number): Promise<void> {
+  async function prepare(from: Signer, amount: number): Promise<void> {
     const short = Math.round((amount - (await balance(from.publicKey()))) * 1e7) / 1e7;
     if (short <= 0) return;
     await buy(from, short);
@@ -155,12 +159,12 @@ export function createCrosschain(t: Treasury) {
    * `signed` before it is sent (see `outcome` in core.ts). The permission that goes first
    * moves nothing, so if that is where it stops, there is nothing to look for.
    */
-  async function burn(from: Keypair, net: Network, to: string, amount: number, maxFee: number, signed?: (hash: string) => void): Promise<string> {
+  async function burn(from: Signer, net: Network, to: string, amount: number, maxFee: number, signed?: (hash: string) => void): Promise<string> {
     if (!validAddress(net, to)) throw new Error("That address does not belong to this network");
     if (amount <= maxFee) throw new Error("The amount does not cover the delivery fee");
     const { recipient, hook } = await destination(net, to);
     const units = toUnits(amount);
-    const { sequence } = await t.server.getLatestLedger();
+    const { sequence } = await again(() => t.server.getLatestLedger());
     // Exactly this amount, for a few minutes: Circle's contract can never pull more.
     await t.send(from, new Contract(CIRCLE_USDC).call("approve", addr(from.publicKey()), addr(MESSENGER), i128(units), u32(sequence + 200)));
     const r = await t.sendNoted(from, [new Contract(MESSENGER).call("deposit_for_burn_with_hook",
@@ -169,7 +173,7 @@ export function createCrosschain(t: Treasury) {
   }
 
   async function arrival(burnTx: string): Promise<Arrival> {
-    const r = await fetch(`${CIRCLE}/messages/${STELLAR_DOMAIN}?transactionHash=${burnTx}`);
+    const r = await fetch(`${CIRCLE}/messages/${STELLAR_DOMAIN}?transactionHash=${burnTx}`, { signal: AbortSignal.timeout(10_000) });
     if (!r.ok) return { state: "sent" };
     const m = (await r.json()).messages?.[0];
     if (!m) return { state: "sent" };

@@ -1,0 +1,71 @@
+/** What the engine does when the network stumbles, and who can sign for the owner. Run: npm test */
+import assert from "node:assert/strict";
+import { test, type TestContext } from "node:test";
+import { Account, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
+import raw from "../../treasury.json" with { type: "json" };
+import { createTreasury, signWith, type Signer } from "./core.ts";
+import { createCrosschain } from "./crosschain.ts";
+import { createPayer } from "./pay.ts";
+import type { TreasuryState } from "./rules.ts";
+
+const kp = Keypair.random(), cfg = raw as any;
+const quick = (t: TestContext) => t.mock.method(globalThis, "setTimeout", (f: () => void) => { queueMicrotask(f); return 0; });
+/** A network that gives these answers when a transaction arrives, and then says how it ended. */
+function network(...answers: (string | Error)[]) {
+  const t = createTreasury(cfg), arrived: string[] = [];
+  Object.assign(t.server, {
+    getAccount: async () => new Account(kp.publicKey(), "1"),
+    sendTransaction: async (tx: any) => {
+      arrived.push(tx.hash().toString("hex"));
+      const a = answers[Math.min(arrived.length, answers.length) - 1];
+      if (a instanceof Error) throw a;
+      return { status: a, hash: arrived[0] };
+    },
+    getTransaction: async () => ({ status: "SUCCESS" }),
+  });
+  return { t, arrived, send: () => t.send(kp, Operation.bumpSequence({ bumpTo: "2" })) };
+}
+const cut = new TypeError("fetch failed");
+
+test("after a cut it sends the same signed transaction again, never another one", async (t) => {
+  quick(t);
+  const n = network(cut, cut, "PENDING");
+  const { hash } = await n.send();
+  assert.deepEqual([n.arrived.length, new Set(n.arrived).size, hash], [3, 1, n.arrived[0]]);
+});
+test("a no after a cut is not believed: the first one may have gone in", async (t) => {
+  quick(t);
+  assert.equal((await network(cut, "ERROR").send()).hash.length, 64);
+  await assert.rejects(network("ERROR").send(), /did not accept/);
+});
+test("if the network never comes back, the error says which transaction to look for", async (t) => {
+  quick(t);
+  await assert.rejects(network(cut).send(), (e: any) => /^[0-9a-f]{64}$/.test(e.hash));
+});
+test("an account that was just opened may take a moment to appear", async (t) => {
+  quick(t);
+  const n = network("PENDING"), real = n.t.server.getAccount;
+  let asked = 0;
+  n.t.server.getAccount = async (a: string) => { if (++asked < 3) throw new Error("Account not found: G"); return real(a); };
+  await n.send();
+  assert.equal(asked, 3);
+});
+
+test("the owner can sign somewhere else, and nobody can sign for them", async () => {
+  const tx = () => new TransactionBuilder(new Account(kp.publicKey(), "1"), { fee: "100", networkPassphrase: cfg.passphrase }).addOperation(Operation.bumpSequence({ bumpTo: "2" })).setTimeout(60).build();
+  const far: Signer = { publicKey: () => kp.publicKey(), sign: async (hash) => kp.sign(hash as any) };
+  const here = tx(), there = TransactionBuilder.fromXDR(here.toXDR(), cfg.passphrase);
+  here.sign(kp);
+  await signWith(far, there);
+  assert.equal(there.toXDR(), here.toXDR());
+  await assert.rejects(signWith({ ...far, sign: (hash) => Keypair.random().sign(hash as any) }, tx()));
+});
+
+test("a payment on Stellar waits if whoever gets it does not take the dollar", async () => {
+  const domain = 27, wallet = "ab".repeat(32), b = { domain, wallet, amount: 5, reference: "A" };
+  const s = { paused: false, payees: [{ domain, wallet, name: "Ana", allowed: true }], maxPayment: 10, cap: 10, maxFee: 1, left: 10, idle: 50, minIdle: 0, minPrice: 0, venues: [] } as unknown as TreasuryState;
+  for (const accepts of [true, false]) {
+    const t = { ...createTreasury(cfg), accepts: async () => accepts }, plan = await createPayer(t, createCrosschain(t)).planOf(s, b, 0);
+    assert.deepEqual([plan.do, plan.code], accepts ? ["pay", "pay"] : ["wait", "cannot_receive"]);
+  }
+});

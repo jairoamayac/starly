@@ -7,8 +7,8 @@
  * why when it has to wait. Like `decide`, it follows fixed rules: no language model.
  */
 import { Contract, Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
-import { Refused, fromHex, toUnits, type Sent, type Treasury } from "./core.ts";
-import { decidePay, gather, payeeKey, type Bill, type PayPlan } from "./rules.ts";
+import { Refused, fromHex, toUnits, type Sent, type Signer, type Treasury } from "./core.ts";
+import { decidePay, gather, payeeKey, type Bill, type PayPlan, type TreasuryState } from "./rules.ts";
 import { STELLAR, accountBytes, addressOf, networkByDomain, walletBytes, type Crosschain, type Network } from "./crosschain.ts";
 
 export { decidePay, held, type Bill, type PayPlan } from "./rules.ts";
@@ -23,18 +23,25 @@ export function createPayer(t: Treasury, x: Crosschain) {
 
   const payeeArgs = async (net: Network, address: string, name: string) => [u32(net.domain), bytes(walletBytes(net, address)), bytes(await accountBytes(net, address)), str(name)];
   /** Owner only, once per payee: the contract never lets it be edited. */
-  const approve = async (owner: Keypair, id: string, net: Network, address: string, name: string): Promise<Sent> =>
+  const approve = async (owner: Signer, id: string, net: Network, address: string, name: string): Promise<Sent> =>
     t.call(owner, id, "approve_payee", ...await payeeArgs(net, address, name));
-  const setPayee = (owner: Keypair, id: string, p: { domain: number; wallet: string }, allowed: boolean) =>
+  const setPayee = (owner: Signer, id: string, p: { domain: number; wallet: string }, allowed: boolean) =>
     t.call(owner, id, "set_payee", ...to(p), xdr.ScVal.scvBool(allowed));
   const isPaid = (id: string, b: Bill): Promise<boolean> => b.domain === STELLAR.domain ? t.paidDirect(id, addressOf(b), b.reference) : t.read(id, "is_paid", ...to(b), str(b.reference));
   const feeFor = (b: Bill) => x.fee(networkByDomain(b.domain)!);
+
+  /** What the rules say about a bill, and whether who gets it can take it. Used to ask and to pay. */
+  async function planOf(s: TreasuryState, b: Bill, fee: number): Promise<PayPlan> {
+    const plan = decidePay(s, b, fee);
+    if (plan.do === "wait" || b.domain !== STELLAR.domain || await t.accepts(addressOf(b))) return plan;
+    return { do: "wait", code: "cannot_receive", reason: "That account does not accept the treasury's dollar yet" };
+  }
 
   /** One review of one bill: at most one move. */
   async function step(agent: Keypair, id: string, b: Bill): Promise<{ plan: PayPlan; hash?: string; sentAt?: number; done: boolean }> {
     if (await isPaid(id, b)) return { plan: { do: "wait", code: "paid", reason: `Bill ${b.reference} is already paid` }, done: true };
     const [s, fee] = await Promise.all([t.state(id), feeFor(b)]);
-    const plan = decidePay(s, b, fee);
+    const plan = await planOf(s, b, fee);
     if (plan.do === "wait") return { plan, done: false };
     if (plan.do === "pay") {
       const home = b.domain === STELLAR.domain;
@@ -60,7 +67,7 @@ export function createPayer(t: Treasury, x: Crosschain) {
    * change. For other networks it goes to the owner's own account first, and travels from there.
    * `signed` is called with the hash before it is sent (see `outcome` in core.ts).
    */
-  async function payAsOwner(owner: Keypair, id: string, b: Bill, signed: (hash: string) => void): Promise<Sent> {
+  async function payAsOwner(owner: Signer, id: string, b: Bill, signed: (hash: string) => void): Promise<Sent> {
     if (await isPaid(id, b)) throw new Refused("AlreadyPaid");
     const s = await t.state(id);
     const name = s.payees.find((p) => payeeKey(p) === payeeKey(b))?.name ?? "someone new";
@@ -81,6 +88,6 @@ export function createPayer(t: Treasury, x: Crosschain) {
   const attemptApprove = (agent: Keypair, id: string, b: { domain: number; wallet: string }) =>
     t.attempt(agent, id, "approve_payee", [...to(b), bytes(fromHex(b.wallet)), str("Approved by the agent")]);
 
-  return { to, payeeArgs, attemptApprove, approve, setPayee, isPaid, feeFor, step, settle, payAsOwner, attemptPay };
+  return { to, payeeArgs, attemptApprove, approve, setPayee, isPaid, feeFor, planOf, step, settle, payAsOwner, attemptPay };
 }
 export type Payer = ReturnType<typeof createPayer>;

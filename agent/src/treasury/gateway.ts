@@ -77,8 +77,8 @@ export function createGateway({ upbeat, agents, adminKey, store, now = Date.now 
         const held = change(c.id, (p) => { const no = refusal(p, c.by, "pay", now(), bill); if (no) throw new Stop(no); return hold(p, c.by?.id ?? CONSOLE, bill, now()); });
         try {
           const r = await t.pay(bill);
-          // "already_paid" is this same bill: what counted it the first time still does.
-          if (r.status !== "already_paid" || held === "new") change(c.id, (p) => settle(p, bill, r.status === "paid"));
+          // "already_paid" and not ours: it does not count. Ours, from a call that never got its answer: it does.
+          change(c.id, (p) => settle(p, bill, r.status === "paid" || (r.status === "already_paid" && held === "again")));
           return { status: r.status === "not_paid" ? 409 : 200, body: r };
         } catch (e: any) {
           if (!e?.hash) change(c.id, (p) => settle(p, bill, false)); // never sent
