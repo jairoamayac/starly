@@ -12,7 +12,7 @@
 import { Address, Asset, Contract, Keypair, Operation, StrKey, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { Point } from "@noble/ed25519";
 export { payeeKey } from "./rules.ts";
-import { fromHex as unhex, toHex as hex, toUnits, type Treasury } from "./core.ts";
+import { fromHex as unhex, toHex as hex, toUnits, type Treasury, sleep } from "./core.ts";
 
 const CIRCLE = "https://iris-api-sandbox.circle.com/v2";
 const STELLAR_DOMAIN = 27;
@@ -116,11 +116,14 @@ export function createCrosschain(t: Treasury) {
   /** Circle's delivery fee, in dollars. It comes out of the amount sent. */
   async function fee(net: Network): Promise<number> {
     if (net.kind === "stellar") return 0;
-    const r = await fetch(`${CIRCLE}/burn/USDC/fees/${STELLAR_DOMAIN}/${net.domain}?forward=true${net.kind === "solana" ? "&includeRecipientSetup=true" : ""}`);
-    const list = await r.json().catch(() => null);
-    const q = Array.isArray(list) && list.find((x: any) => x.finalityThreshold === 2000);
-    if (!r.ok || !q?.forwardFee) throw new Error("Circle did not quote a fee. Try again in a moment.");
-    return q.forwardFee.high / 1e6;
+    const url = `${CIRCLE}/burn/USDC/fees/${STELLAR_DOMAIN}/${net.domain}?forward=true${net.kind === "solana" ? "&includeRecipientSetup=true" : ""}`;
+    // Asking moves nothing, so a stumble of Circle's is asked again before a bill has to wait.
+    for (let tries = 3; ; await sleep(700)) {
+      const list = await fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      const q = Array.isArray(list) && list.find((x: any) => x.finalityThreshold === 2000);
+      if (q?.forwardFee) return q.forwardFee.high / 1e6;
+      if (--tries === 0) throw new Error("Circle did not quote a fee. Try again in a moment.");
+    }
   }
 
   const balance = (who: string) => t.read(CIRCLE_USDC, "balance", addr(who)).then((v) => Number(v) / 1e7, () => 0);

@@ -69,7 +69,7 @@ export class Refused extends Error {
   }
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** Shared test nodes answer "queue full" now and then. Reads are safe to repeat; sends are not. */
 async function again<T>(job: () => Promise<T>): Promise<T> {
   for (let i = 0; ; i++) {
