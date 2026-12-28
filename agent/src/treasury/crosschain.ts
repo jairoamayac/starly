@@ -11,6 +11,7 @@
  */
 import { Address, Asset, Contract, Keypair, Operation, StrKey, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { Point } from "@noble/ed25519";
+export { payeeKey } from "./rules.ts";
 import { fromHex as unhex, toHex as hex, toUnits, type Treasury } from "./core.ts";
 
 const CIRCLE = "https://iris-api-sandbox.circle.com/v2";
@@ -91,7 +92,6 @@ export const addressOf = (p: { domain: number; wallet: string }) => {
   const kind = networkByDomain(p.domain)?.kind;
   return kind === "stellar" ? StrKey.encodeEd25519PublicKey(unhex(p.wallet) as any) : kind === "solana" ? base58(unhex(p.wallet)) : `0x${p.wallet.slice(24)}`;
 };
-export const payeeKey = (p: { domain: number; wallet: string }) => `${p.domain}:${p.wallet}`;
 export const accountBytes = async (net: Network, a: string) => (net.kind === "solana" ? solanaAccount(walletBytes(net, a)) : walletBytes(net, a));
 
 const HOOK = unhex("636374702d666f7277617264000000000000000000000000"); // "cctp-forward"

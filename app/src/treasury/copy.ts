@@ -85,7 +85,7 @@ const en = {
   moves: { deposited: "Deposit", withdrawn: "Withdrawal", allocated: "Put to work in", recalled: "Brought back from", collected: "Arrived from another network", policy_set: "Rules changed", agent_set: "Agent changed" } as Record<string, string>,
   ruleChange: (a: string, b: string) => `Up to ${a} a day, ${b} kept ready`,
   pausedOn: "Agent paused", pausedOff: "Agent resumed", venueOn: "Allowed", venueOff: "Blocked",
-  notDone: "It did not go through", badLimit: "Enter a number from 0 to 1,000,000",
+  notDone: "It did not go through", unsure: "No answer yet, so it may have gone through. Check Activity first. If it was a bill, press again: we ask the network before paying.", badLimit: "Enter a number from 0 to 1,000,000",
   code: "Code",
   send: {
     title: "Send to another network", lead: "It leaves your treasury on Stellar and lands on the network you pick. Only you can sign this.",
@@ -225,7 +225,7 @@ const es: typeof en = {
   moves: { deposited: "Depósito", withdrawn: "Retiro", allocated: "Puesto a rendir en", recalled: "Traído de vuelta desde", collected: "Llegó desde otra red", policy_set: "Reglas cambiadas", agent_set: "Agente cambiado" },
   ruleChange: (a, b) => `Hasta ${a} al día, ${b} siempre listos`,
   pausedOn: "Agente en pausa", pausedOff: "Agente reanudado", venueOn: "Permitido", venueOff: "Bloqueado",
-  notDone: "No se completó", badLimit: "Escribe un número entre 0 y 1.000.000",
+  notDone: "No se completó", unsure: "Todavía no hay respuesta, así que pudo haber salido. Mira primero Actividad. Si era una factura, vuelve a intentarlo: preguntamos a la red antes de pagar.", badLimit: "Escribe un número entre 0 y 1.000.000",
   code: "Código",
   send: {
     title: "Enviar a otra red", lead: "Sale de tu tesorería en Stellar y llega a la red que elijas. Solo tú puedes firmarlo.",

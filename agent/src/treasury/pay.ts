@@ -7,48 +7,11 @@
  * why when it has to wait. Like `decide`, it follows fixed rules: no language model.
  */
 import { Contract, Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
-import { fromHex, priceProblem, toUnits, type Plan, type Sent, type Treasury, type TreasuryState } from "./core.ts";
-import { STELLAR, accountBytes, addressOf, networkByDomain, payeeKey, walletBytes, type Crosschain, type Network } from "./crosschain.ts";
+import { Refused, fromHex, toUnits, type Sent, type Treasury } from "./core.ts";
+import { decidePay, gather, payeeKey, type Bill, type PayPlan } from "./rules.ts";
+import { STELLAR, accountBytes, addressOf, networkByDomain, walletBytes, type Crosschain, type Network } from "./crosschain.ts";
 
-/** Something to pay. The reference (an invoice number) is what stops it being paid twice. */
-export type Bill = { domain: number; wallet: string; amount: number; reference: string };
-export type PayPlan = Extract<Plan, { do: "wait" | "allocate" | "recall" }> | { do: "pay"; code: "pay"; name: string; amount: number; fee: number; reason: string };
-
-const cents = (n: number) => (Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`);
-const clean = (n: number) => Math.round(n * 1e7) / 1e7;
-
-/** `fee` is what Circle asks right now to deliver it. */
-export function decidePay(s: TreasuryState, b: Bill, fee: number): PayPlan {
-  const wait = (code: string, reason: string): PayPlan => ({ do: "wait", code, reason });
-  if (s.paused) return wait("paused", "Paused by the owner");
-  const payee = s.payees.find((p) => payeeKey(p) === payeeKey(b));
-  if (!payee) return wait("not_approved", "The owner never approved that recipient");
-  if (!payee.allowed) return wait("switched_off", `The owner switched ${payee.name} off`);
-  if (b.amount > s.maxPayment) return wait("over_payment", `${cents(b.amount)} is over the limit of ${cents(s.maxPayment)} for one payment`);
-  if (b.amount > s.cap) return wait("over_cap", `${cents(b.amount)} is over the whole daily limit of ${cents(s.cap)}`);
-  if (fee > s.maxFee) return wait("fee", `Delivery costs ${cents(fee)} now and the limit is ${cents(s.maxFee)}`);
-  if (fee >= b.amount) return wait("small", `Delivery costs ${cents(fee)}, more than the payment itself`);
-  if (b.amount > s.left) return wait("cap_used", `Only ${cents(s.left)} of the daily limit is left. It goes out when the limit resets`);
-  const price = priceProblem(s);
-  if (price) return { do: "wait", ...price };
-
-  const missing = clean(b.amount + s.minIdle - s.idle);
-  if (missing <= 0) return { do: "pay", code: "pay", name: payee.name, amount: b.amount, fee, reason: `Bill ${b.reference} from ${payee.name}` };
-  const places = s.venues.map((v) => ({ v, out: Math.min(v.value, v.rate?.available ?? v.value) })).filter((x) => x.out >= 0.01);
-  if (places.reduce((n, x) => n + x.out, 0) < missing) return wait("short", `${cents(Math.ceil(missing * 100) / 100)} is missing, counting the ${cents(s.minIdle)} that must stay ready`);
-  // Take it from where it earns least, and only what is missing.
-  places.sort((a, b) => Number(a.v.allowed) - Number(b.v.allowed) || (a.v.rate?.aprPct ?? 0) - (b.v.rate?.aprPct ?? 0));
-  const { v, out } = places[0];
-  return {
-    do: "recall", code: "for_payment", venue: v.id, name: v.name, amount: Math.min(out, Math.ceil(clean(missing * 100)) / 100),
-    reason: `Bill ${b.reference} from ${payee.name} needs it`,
-  };
-}
-
-/** Money to keep aside for bills that will go out once the limit, the fee or the price allows. */
-export function held(s: TreasuryState, bills: Bill[]): number {
-  return bills.filter((b) => b.amount <= Math.min(s.maxPayment, s.cap) && s.payees.some((p) => p.allowed && payeeKey(p) === payeeKey(b))).reduce((n, b) => n + b.amount, 0);
-}
+export { decidePay, held, type Bill, type PayPlan } from "./rules.ts";
 
 export function createPayer(t: Treasury, x: Crosschain) {
   const u32 = (v: number) => xdr.ScVal.scvU32(v);
@@ -89,6 +52,22 @@ export function createPayer(t: Treasury, x: Crosschain) {
     }
   }
 
+  /**
+   * A bill the agent cannot pay, paid by the owner: the agent's rules do not apply and do not
+   * change. For other networks it goes to the owner's own account first, and travels from there.
+   * `signed` is called with the hash before it is sent (see `outcome` in core.ts).
+   */
+  async function payAsOwner(owner: Keypair, id: string, b: Bill, signed: (hash: string) => void): Promise<Sent> {
+    if (await isPaid(id, b)) throw new Refused("AlreadyPaid");
+    const s = await t.state(id);
+    const name = s.payees.find((p) => payeeKey(p) === payeeKey(b))?.name ?? "someone new";
+    // What the bill needs and, if there is enough, what must stay ready too.
+    const { from, short } = gather(s, b.amount + s.minIdle - s.idle);
+    if (short > s.minIdle) throw new Refused("NotEnough");
+    for (const f of from) await t.ownerRecall(owner, id, f.venue, f.amount, `Bill ${b.reference} from ${name} needs it`);
+    return t.withdraw(owner, id, b.domain === STELLAR.domain ? addressOf(b) : owner.publicKey(), b.amount, signed);
+  }
+
   /** Orders a payment the rules forbid and really sends it, so the refusal is public. */
   async function attemptPay(agent: Keypair, id: string, b: Bill, fee = 0.2) {
     if (b.domain === STELLAR.domain) return t.attemptDirect(agent, id, addressOf(b), b.amount);
@@ -99,6 +78,6 @@ export function createPayer(t: Treasury, x: Crosschain) {
   const attemptApprove = (agent: Keypair, id: string, b: { domain: number; wallet: string }) =>
     t.attempt(agent, id, "approve_payee", [...to(b), bytes(fromHex(b.wallet)), str("Approved by the agent")]);
 
-  return { attemptApprove, approve, setPayee, isPaid, feeFor, step, settle, attemptPay };
+  return { attemptApprove, approve, setPayee, isPaid, feeFor, step, settle, payAsOwner, attemptPay };
 }
 export type Payer = ReturnType<typeof createPayer>;

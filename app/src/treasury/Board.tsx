@@ -8,7 +8,7 @@ import { Pay, type NewPayee } from "./Pay";
 import { Send, type Order } from "./Send";
 import { Hop } from "./brand";
 import { COPY, money, pct, planText, type Copy, type Lang } from "./copy";
-import { cross, payer, shareLink, t as net, type Demo, type Refusal, type Transfer } from "./session";
+import { cross, payer, shareLink, t as net, type Demo, type Refusal, type Transfer, type Waiting } from "./session";
 
 export type Tab = "home" | "rules" | "send" | "activity";
 type Rule = "cap" | "place" | "take" | "payee";
@@ -26,7 +26,7 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
   const [moves, setMoves] = useState<Move[] | null>(null);
   const [busy, setBusy] = useState<Busy>(null);
   const [down, setDown] = useState(false);
-  const [error, setError] = useState<{ at: Busy; text: string } | null>(null);
+  const [error, setError] = useState<{ at: Busy; text: string; unsure?: boolean } | null>(null);
   const [last, setLast] = useState<{ code: string; pay?: boolean } | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [way, setWay] = useState<"you" | "agent">("agent");
@@ -71,7 +71,9 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
     } catch (e) {
       ok = false;
       const text = e instanceof Refused ? c.refused[e.code] ?? e.message : (e as Error).message;
-      if (alive.current) setError({ at: kind, text });
+      // With a hash, it was sent and the answer never came: it may have gone through.
+      const unsure = !!(e as { hash?: string }).hash;
+      if (alive.current) setError({ at: kind, text: unsure ? c.unsure : text, unsure });
     } finally {
       await Promise.all([loadState(), loadMoves(), loadMine()]);
       lock.current = false;
@@ -128,7 +130,7 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
   const same = (a: Bill, b: Bill) => payeeKey(a) === payeeKey(b) && a.reference === b.reference;
   const drop = (b: Bill) => patch((d) => ({ bills: (d.bills ?? []).filter((x) => !same(x, b)) }));
   /** The bill is saved first, so a closed tab never loses it, and the contract never pays it twice. */
-  const pay = (b: Bill) => run("pay", async () => {
+  const pay = (b: Bill) => { const mine = demo?.bills?.find((x) => x.sent && same(x, b)); return mine ? payMine(mine) : run("pay", async () => {
     const keep = (why?: string) => patch((d) => ({ bills: [...(d.bills ?? []).filter((x) => !same(x, b)), { ...b, why }] }));
     keep();
     setNow("");
@@ -144,18 +146,17 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
     } finally {
       setNow("");
     }
-  });
+  }); };
 
   /** Each stage is saved as it happens, so trying again picks up where it stopped. */
-  const journey = async (o: Order, from?: Transfer, bill?: Bill & { name: string }) => {
+  const journey = async (o: Order, from?: Transfer) => {
     const to = networkOf(o.net), fee = await cross.fee(to);
     if (o.amount <= fee) throw new Error(c.send.small(usd(fee)));
     let x = from ? { ...from, fee } : null;
     if (!x) {
       const out = await net.withdraw(owner(), id, owner().publicKey(), o.amount);
-      x = { ...o, id: out.hash, at: new Date().toISOString(), fee, stage: "out", outTx: out.hash, bill: bill && { name: bill.name, reference: bill.reference } };
+      x = { ...o, id: out.hash, at: new Date().toISOString(), fee, stage: "out", outTx: out.hash };
       track(x);
-      if (bill) drop(bill); // it left the treasury: the agent must not pay it too
     }
     if (x.stage === "out") {
       await cross.prepare(owner(), o.amount);
@@ -171,23 +172,23 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
   };
   const travel = (o: Order, from?: Transfer) => run("send", () => journey(o, from));
   /** A bill outside the agent's rules: the owner pays this one, and the rules stay as they are. */
-  const payMine = (b: Bill) => { setWay("you"); return run("send", async () => {
-    const to = networkByDomain(b.domain)!, now = await net.state(id);
-    const name = now.payees.find((p) => payeeKey(p) === payeeKey(b))?.name ?? to.name;
-    // Bring back what the bill needs and, if there is enough, what must stay ready too.
-    let missing = b.amount + now.minIdle - now.idle;
-    for (const v of now.venues) {
-      if (missing <= 0) break;
-      const out = Math.min(v.value, v.rate?.available ?? v.value, Math.ceil(missing * 100) / 100);
-      if (out < 0.0001) continue;
-      await net.ownerRecall(owner(), id, v.id, out, `Bill ${b.reference} from ${name} needs it`);
-      missing -= out;
+  const payMine = (b: Waiting) => { setWay("you"); return run("send", async () => {
+    const to = networkByDomain(b.domain)!, home = to.id === "stellar", order: Order = { net: to.id, to: addressOf(b), amount: b.amount };
+    if (!home) { const fee = await cross.fee(to); if (b.amount <= fee) throw new Error(c.send.small(usd(fee))); }
+    let { sent } = b, seconds: number | undefined;
+    // An earlier try may have gone through without us hearing about it: ask before paying again.
+    if (!sent || await net.outcome(sent.tx, sent.at) === "never") {
+      await payer.payAsOwner(owner(), id, b, (tx) => {
+        sent = { tx, at: Date.now() };
+        patch((d) => ({ bills: (d.bills ?? []).map((x) => (same(x, b) ? { ...x, sent } : x)) }));
+      });
+      seconds = Math.round((Date.now() - sent!.at) / 1000);
     }
-    if (missing > now.minIdle) throw new Error(c.refused.NotEnough);
-    if (to.id !== "stellar") return journey({ net: to.id, to: addressOf(b), amount: b.amount }, undefined, { ...b, name });
-    const began = Date.now(), r = await net.withdraw(owner(), id, addressOf(b), b.amount);
-    drop(b);
-    track({ id: r.hash, at: new Date().toISOString(), net: "stellar", to: addressOf(b), amount: b.amount, fee: 0, stage: "arrived", seconds: Math.round((Date.now() - began) / 1000), outTx: r.hash, tx: r.hash, bill: { name, reference: b.reference } });
+    const { tx, at } = sent!;
+    const x: Transfer = { ...order, id: tx, at: new Date(at).toISOString(), fee: 0, stage: home ? "arrived" : "out", outTx: tx, ...(home && { tx, seconds }), bill: { name: s!.payees.find((p) => payeeKey(p) === payeeKey(b))?.name ?? to.name, reference: b.reference } };
+    // One save for both: the bill is either still waiting or already on its way, never both.
+    patch((d) => ({ transfers: [x, ...(d.transfers ?? [])], bills: (d.bills ?? []).filter((y) => !same(y, b)) }));
+    if (!home) await journey(order, x);
   }); };
   const waiting = (demo?.transfers ?? []).filter((x) => x.stage === "sent" || x.stage === "confirmed").map((x) => x.id).join();
   useEffect(() => {
@@ -208,7 +209,7 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
   review.current = () => {
     if (!demo || !s || s.paused || document.hidden) return;
     // Bills first. The fee is asked again when it pays, so here it only has to be possible.
-    const due = (demo.bills ?? []).find((b) => decidePay(s, b, 0).do !== "wait");
+    const due = (demo.bills ?? []).find((b) => !b.sent && decidePay(s, b, 0).do !== "wait");
     if (due) pay(due);
     else if (demo.started && decide(s, held(s, demo.bills ?? [])).do !== "wait") start();
   };
@@ -222,7 +223,7 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
 
   const plan = decide(s, held(s, demo?.bills ?? []));
   const working = s.total - s.idle >= 0.005 ? s.total - s.idle : 0; // ignore dust
-  const err = (...at: Busy[]) => error && at.includes(error.at) && <p className="ub-err" role="alert">{c.notDone}. {error.text}</p>;
+  const err = (...at: Busy[]) => error && at.includes(error.at) && <p className="ub-err" role="alert">{!error.unsure && `${c.notDone}. `}{error.text}</p>;
   const attempts = (
     <div className="ub-tries">
       {(["take", "payee", "cap", "place"] as const).filter((k) => k === "take" || (k === "payee" ? s.pays :  s.venues.some((v) => v.allowed === (k === "cap")))).map((k) => (

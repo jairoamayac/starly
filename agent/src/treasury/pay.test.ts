@@ -2,9 +2,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { StrKey } from "@stellar/stellar-sdk";
-import { decide, toHex, worstCase, type Holding, type TreasuryState } from "./core.ts";
+import { toHex } from "./core.ts";
 import { NETWORKS, addressOf, networkOf, throwaway, validAddress, walletBytes } from "./crosschain.ts";
-import { decidePay, held, type Bill } from "./pay.ts";
+import { decide, decidePay, gather, held, verdict, worstCase, type Bill, type Holding, type TreasuryState } from "./rules.ts";
 
 const base = networkOf("base");
 const wallet = toHex(walletBytes(base, "0x00000000000000000000000000000000000000Aa"));
@@ -88,4 +88,20 @@ test("a Stellar account is paid directly, with no delivery fee", () => {
   assert.deepEqual([p.do, p.do === "pay" && p.fee], ["pay", 0]);
   // The same key on another network is someone else.
   assert.equal(code(state({ payees: [{ domain: 5, wallet: b.wallet, name: "Accountant", allowed: true }] }), b, 0), "not_approved");
+});
+test("brings money back in one order for the agent and the owner", () => {
+  const s = state({ venues: [place("good", 100, 9), place("low", 30, 2), place("blocked", 10, 20, { allowed: false })] });
+  assert.deepEqual(gather(s, 55).from.map((f) => [f.venue, f.amount]), [["blocked", 10], ["low", 30], ["good", 15]]);
+  assert.equal(gather(s, 55).short, 0);
+  assert.equal(gather(s, 200).short, 60);
+  assert.deepEqual(gather(s, -5), { from: [], short: 0 });
+});
+test("only says a payment never happened when there is no doubt", () => {
+  const at = 1_000_000_000_000, s = at / 1000;
+  const seen = (status: string, latest: number, oldest = s - 86_400) => verdict({ status, latestLedgerCloseTime: latest, oldestLedgerCloseTime: oldest }, at);
+  assert.equal(seen("SUCCESS", s), "done");
+  assert.equal(seen("FAILED", s), "never");
+  assert.equal(seen("NOT_FOUND", s + 30), "wait"); // it can still enter
+  assert.equal(seen("NOT_FOUND", s + 62), "never"); // its time limit passed
+  assert.equal(seen("NOT_FOUND", s + 900_000, s + 1), "unknown"); // the network no longer remembers
 });

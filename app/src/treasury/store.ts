@@ -27,8 +27,11 @@ export type Transfer = {
   /** Set when the owner paid a bill the agent could not. */
   bill?: { name: string; reference: string };
 };
-/** A bill the agent has not paid yet, and why. */
-export type Waiting = Bill & { why?: string };
+/**
+ * A bill the agent has not paid yet, and why. `sent` is written before the owner's payment
+ * goes out, so a late answer or a closed tab never ends in paying it twice.
+ */
+export type Waiting = Bill & { why?: string; sent?: { tx: string; at: number } };
 export type Demo = { id: string; owner: string; agent: string; fromLedger: number; started: boolean; returned?: boolean; refusals: Refusal[]; transfers?: Transfer[]; bills?: Waiting[] };
 const KEY = "upbeat_demo";
 const OLD_KEY = "confluence_demo_treasury"; // demos opened before the product was renamed

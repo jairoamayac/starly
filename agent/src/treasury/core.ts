@@ -9,15 +9,10 @@ import {
   authorizeEntry, nativeToScVal, rpc, scValToNative, xdr,
 } from "@stellar/stellar-sdk";
 
-export type VenueKind = "Blend" | "Defindex";
-export type VenueInfo = {
-  id: string;
-  name: string;
-  kind: VenueKind;
-  address: string;
-  /** Whether new treasuries allow it. The contract's own list always wins. */
-  allowed: boolean;
-};
+import { decide, verdict, type Payee, type Plan, type Policy, type Rate, type Rules, type TreasuryState, type VenueInfo, type VenueKind } from "./rules.ts";
+
+export * from "./rules.ts";
+
 export type TreasuryConfig = {
   rpcUrl: string;
   passphrase: string;
@@ -36,76 +31,10 @@ export type TreasuryConfig = {
   venues: VenueInfo[];
   policy: Policy;
 };
-export type Policy = {
-  cap: number;
-  periodSeconds: number;
-  /** Always left in the treasury. */
-  minIdle: number;
-  /** Most the agent may send in one payment. */
-  maxPayment: number;
-  /** Most Circle may keep from one payment. */
-  maxFee: number;
-  /** The agent stops while a dollar is worth less than this. Zero turns it off. */
-  minPrice: number;
-};
-/** Treasuries created before 28 December 2026 only have the first three rules. */
-export type Rules = Policy | Pick<Policy, "cap" | "periodSeconds" | "minIdle">;
-/** Someone the agent may pay. `domain` is Circle's number for the network. */
-export type Payee = { domain: number; wallet: string; name: string; allowed: boolean };
-
 export const UNIT = 1e7;
 export const toUnits = (n: number) => BigInt(Math.round(n * UNIT));
 export const fromUnits = (v: bigint | number) => Number(v) / UNIT;
 
-export type Rate = {
-  aprPct: number;
-  /** Share of the place's money that is lent out right now. */
-  utilizationPct: number;
-  /** Money that can be taken out right now. */
-  available: number;
-  open: boolean;
-};
-export type Holding = VenueInfo & { value: number; rate: Rate | null };
-export type TreasuryState = {
-  id: string;
-  owner: string;
-  agent: string;
-  cap: number;
-  used: number;
-  left: number;
-  periodSeconds: number;
-  periodEndsAt: number;
-  minIdle: number;
-  maxPayment: number;
-  maxFee: number;
-  minPrice: number;
-  /** What the oracle says a dollar is worth. Null when it does not answer. */
-  price: { usd: number; at: number } | null;
-  payees: Payee[];
-  /** False in treasuries created before the agent could pay. */
-  pays: boolean;
-  paused: boolean;
-  idle: number;
-  principal: number;
-  total: number;
-  earned: number;
-  venues: Holding[];
-};
-/**
- * The most that could leave right now if someone stole the agent's key. It follows from the
- * contract's rules: a stranger gets nothing, and approved people get at most what is left of
- * the limit, counting what can be brought back and never the part that must stay ready. The
- * price and the delivery fee can only lower it. theft-e2e.ts tries it for real.
- */
-export function worstCase(s: TreasuryState): { out: number; stays: number; people: number } {
-  const people = s.payees.filter((p) => p.allowed).length;
-  const reach = s.idle + s.venues.reduce((n, v) => n + Math.min(v.value, v.rate?.available ?? v.value), 0);
-  const out = s.paused || !s.pays || !people || s.maxPayment <= 0 ? 0 : Math.max(0, Math.min(s.left, reach - s.minIdle));
-  return { out, stays: s.total - out, people };
-}
-export type Plan =
-  | { do: "allocate" | "recall"; venue: string; name: string; amount: number; reason: string; code: string }
-  | { do: "wait"; reason: string; code: string };
 export type Move = {
   kind: "deposited" | "withdrawn" | "allocated" | "recalled" | "collected" | "paid" | "payee_set" | "policy_set" | "venue_set" | "paused_set" | "agent_set";
   at: string;
@@ -167,63 +96,9 @@ const policyVal = (p: Rules) => struct({
   cap: i128(toUnits(p.cap)), period: u64(p.periodSeconds), min_idle: i128(toUnits(p.minIdle)),
   ...("maxPayment" in p && { max_payment: i128(toUnits(p.maxPayment)), max_fee: i128(toUnits(p.maxFee)), min_price: i128(toUnits(p.minPrice)) }),
 });
-/** The rules of a treasury, ready to change one of them. */
-export const rulesOf = (s: TreasuryState): Rules => ({
-  cap: s.cap, periodSeconds: s.periodSeconds, minIdle: s.minIdle, ...(s.pays && { maxPayment: s.maxPayment, maxFee: s.maxFee, minPrice: s.minPrice }),
-});
 const none = xdr.ScVal.scvVoid();
 export const toHex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 export const fromHex = (h: string) => Uint8Array.from(h.match(/../g) ?? [], (b) => parseInt(b, 16));
-
-/** The oldest price the contract accepts, in milliseconds. */
-const PRICE_AGE = 3_600_000;
-/** The contract refuses to send money out in these cases, so the agent does not even try. */
-export function priceProblem(s: TreasuryState): { code: string; reason: string } | null {
-  if (s.minPrice === 0) return null;
-  if (!s.price || Date.now() - s.price.at > PRICE_AGE) return { code: "no_price", reason: "There is no fresh price for the dollar" };
-  if (s.price.usd < s.minPrice) return { code: "low_price", reason: `The dollar is worth $${s.price.usd.toFixed(4)}, below the floor of $${s.minPrice}` };
-  return null;
-}
-
-/**
- * What the agent does next. Fixed rules, no model: the same numbers always give the same
- * move. The contract checks every limit again, so a mistake here cannot break the policy.
- * `hold` is money promised to payments that are waiting: it is not put to work. If there is
- * anyone to pay, room for one payment is also kept in the daily limit.
- */
-export function decide(s: TreasuryState, hold = 0): Plan {
-  if (s.paused) return { do: "wait", code: "paused", reason: "Paused by the owner" };
-  // A place is a candidate if the owner allows it, it is open, it pays, and money can leave it.
-  const ok = (v: Holding) => v.allowed && !!v.rate && v.rate.open && v.rate.aprPct > 0 && v.rate.utilizationPct < 95;
-  const best = s.venues.filter(ok).sort((a, b) => b.rate!.aprPct - a.rate!.aprPct)[0];
-
-  for (const v of s.venues.filter((x) => x.value >= 0.01)) {
-    const out = Math.min(v.value, v.rate?.available ?? v.value);
-    if (out < 0.01) continue;
-    if (!v.allowed) return { do: "recall", venue: v.id, name: v.name, amount: out, code: "not_allowed", reason: `${v.name} is no longer allowed` };
-    if (v.rate && (!v.rate.open || v.rate.utilizationPct >= 95))
-      return { do: "recall", venue: v.id, name: v.name, amount: out, code: "risk", reason: `${v.name} is closed or nearly out of cash` };
-    // Only move for a clear gain, and only if this period's limit lets the money go back out.
-    if (best && best.id !== v.id && v.rate && best.rate!.aprPct - v.rate.aprPct >= 1 && s.left >= 1)
-      return {
-        do: "recall", venue: v.id, name: v.name, amount: Math.min(out, s.left), code: "better_rate",
-        reason: `${best.name} pays ${best.rate!.aprPct.toFixed(2)}% and ${v.name} ${v.rate.aprPct.toFixed(2)}%`,
-      };
-  }
-  if (!best) return { do: "wait", code: "no_place", reason: "No allowed place pays and lets money out right now" };
-  const price = priceProblem(s);
-  if (price) return { do: "wait", ...price };
-  const room = s.payees.some((p) => p.allowed) ? Math.min(s.maxPayment, s.cap / 2) : 0;
-  const free = s.idle - s.minIdle - hold, left = s.left - Math.max(hold, room);
-  if (free < 1) return { do: "wait", code: "all_working", reason: `Only the ${s.minIdle} kept available is left` };
-  if (left < 1 && s.left >= 1) return { do: "wait", code: "held", reason: "What is left of the daily limit is kept for payments" };
-  if (left < 1) return { do: "wait", code: "cap_used", reason: `The limit of ${s.cap} for this period is used up` };
-  const amount = Math.floor(Math.min(free, left) * 100) / 100;
-  return {
-    do: "allocate", venue: best.id, name: best.name, amount, code: "best_rate",
-    reason: `Best allowed rate: ${best.name} at ${best.rate!.aprPct.toFixed(2)}%`,
-  };
-}
 
 /** Blend's published interest model applied to a reserve. */
 export function blendRate(reserve: any, bstopRate: number, status: number): Rate {
@@ -278,7 +153,8 @@ export function createTreasury(cfg: TreasuryConfig) {
 
   async function submit(tx: any): Promise<string> {
     for (let i = 0; i < 5; i++) {
-      const r = await server.sendTransaction(tx);
+      // A cut here leaves a doubt, so the error carries the hash. The errors below leave none.
+      const r = await server.sendTransaction(tx).catch((e) => { throw Object.assign(e, { hash: toHex(tx.hash()) }); });
       if (r.status === "ERROR") throw new Error(`The network did not accept it: ${JSON.stringify((r.errorResult as any)?.result?.type ?? "error")}`);
       if (r.status !== "TRY_AGAIN_LATER") return r.hash;
       await sleep(2000);
@@ -286,8 +162,12 @@ export function createTreasury(cfg: TreasuryConfig) {
     throw new Error("The network is busy. Try again in a moment.");
   }
 
-  /** Simulate, sign with `kp` and wait for the result. */
-  async function send(kp: Keypair, ...ops: xdr.Operation[]): Promise<Sent> {
+  const send = (kp: Keypair, ...ops: xdr.Operation[]) => sendNoted(kp, ops);
+  /**
+   * Simulate, sign with `kp` and wait for the result. `signed` gets the hash before anything
+   * is sent: whoever writes it down can ask later what happened, even after a crash.
+   */
+  async function sendNoted(kp: Keypair, ops: xdr.Operation[], signed?: (hash: string) => void): Promise<Sent> {
     const b = new TransactionBuilder(await again(() => server.getAccount(kp.publicKey())), { fee: "1000000", networkPassphrase: cfg.passphrase });
     ops.forEach((o) => b.addOperation(o));
     let tx: any = b.setTimeout(60).build();
@@ -303,11 +183,21 @@ export function createTreasury(cfg: TreasuryConfig) {
       tx = rpc.assembleTransaction(tx, sim).build();
     }
     tx.sign(kp);
+    signed?.(toHex(tx.hash()));
     const h = await submit(tx);
     // If the answer is late the operation may still go through, so the error carries its code.
     const r = await wait(h).catch((e) => { throw Object.assign(e, { hash: h }); });
     if (r.status !== "SUCCESS") throw new Error("The operation failed on the network");
     return { hash: h, result: r.returnValue ? scValToNative(r.returnValue) : null };
+  }
+  /** Whether a transaction signed at `signedAt` took effect. Waits until there is no doubt. */
+  async function outcome(hash: string, signedAt: number): Promise<"done" | "never"> {
+    for (;;) {
+      const v = verdict(await again(() => server.getTransaction(hash)) as any, signedAt);
+      if (v === "done" || v === "never") return v;
+      if (v === "unknown") throw new Error(`That payment is too old to check here. Look it up before paying again: ${link(hash)}`);
+      await sleep(2000);
+    }
   }
   const call = (kp: Keypair, id: string, method: string, ...args: xdr.ScVal[]) =>
     send(kp, new Contract(id).call(method, ...args));
@@ -411,7 +301,8 @@ export function createTreasury(cfg: TreasuryConfig) {
   const agentMove = (agent: Keypair, id: string, p: Exclude<Plan, { do: "wait" }>) =>
     call(agent, id, p.do, sym(p.venue), i128(toUnits(p.amount)), str(p.reason.slice(0, 200)));
   const deposit = (owner: Keypair, id: string, amount: number) => call(owner, id, "deposit", addr(owner.publicKey()), i128(toUnits(amount)));
-  const withdraw = (owner: Keypair, id: string, to: string, amount: number) => call(owner, id, "withdraw", addr(to), i128(toUnits(amount)));
+  const withdraw = (owner: Keypair, id: string, to: string, amount: number, signed?: (hash: string) => void) =>
+    sendNoted(owner, [new Contract(id).call("withdraw", addr(to), i128(toUnits(amount)))], signed);
   const setPaused = (owner: Keypair, id: string, paused: boolean) => call(owner, id, "set_paused", xdr.ScVal.scvBool(paused));
   const setPolicy = (owner: Keypair, id: string, p: Rules) => call(owner, id, "set_policy", policyVal(p));
   const setVenue = (owner: Keypair, id: string, v: VenueInfo, allowed: boolean) =>
@@ -561,7 +452,7 @@ export function createTreasury(cfg: TreasuryConfig) {
   }
 
   return {
-    cfg, server, link, read, send, call, attempt, refusedWith, priceOf, readsPrice, state, history, rate, step, agentMove, deposit, withdraw, setPaused, setPolicy, setVenue, ownerRecall,
+    cfg, server, link, read, send, outcome, call, attempt, refusedWith, priceOf, readsPrice, state, history, rate, step, agentMove, deposit, withdraw, setPaused, setPolicy, setVenue, ownerRecall,
     attemptAllocate, attemptTake, attemptDirect, payDirect, paidDirect, fund, getTestDollars, give, dollarsOf, deploy, deployContract,
   };
 }
