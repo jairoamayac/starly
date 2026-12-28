@@ -5,7 +5,7 @@
   </picture></a>
 </p>
 
-<h3 align="center">A treasury on Stellar that an agent can run and nobody can drain.</h3>
+<h3 align="center">A treasury on Stellar that an agent runs, inside limits a contract enforces.</h3>
 
 <p align="center">
   <a href="https://truway-xyz.github.io/upbeat/"><b>Open the app</b></a> ·
