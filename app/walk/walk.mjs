@@ -123,6 +123,21 @@ async function walk(device, { lang, width, height, theme }, part) {
       await see("localStorage.removeItem('walk_in')");
       await press(".ub-card.lilac .ub-btn.small"); await until("without a session, it asks who it is before signing", "document.querySelector('.ub-signin[open]')", 15);
       await signIn(email); await until("and the owner pauses the agent", `document.querySelector('.ub-plan').innerText.match(/${T("Paused", "En pausa")}/)`, 45);
+      // The console, from the home page: with the email, and with Google.
+      const leave = async () => { await see("localStorage.removeItem('upbeat_demo'); localStorage.removeItem('upbeat_projects'); localStorage.removeItem('walk_in'); sessionStorage.clear(); location.hash = ''"); await cmd("Page.reload"); await sleep(300); await until("signed out, back home", HOME); };
+      const inConsole = `location.hash === "#console/home" && document.querySelector('.ub-dev-pick select')?.value === "${mine.id}" && document.querySelectorAll('.ub-path li').length === 4`;
+      await leave();
+      await press(".ub-panel .ub-switch"); await until("the home page shows what switching a key off does", "document.querySelector('.ub-panel em.no')", 5); await fits("at home, with the console");
+      await press(".ub-control .ub-btn.ink"); await signIn(email); await until("the email opens the console itself", inConsole, 60);
+      await press(".ub-dev aside button", T("Sign out", "Cerrar sesión")); await until("the console can sign out", `${HOME} && !localStorage.getItem('upbeat_demo')`, 15);
+      await leave();
+      await see(`localStorage.setItem('walk_google', '${email}'); location.hash = 'console'`); await press(".ub-come .ub-btn"); await press(".ub-signin .ub-google");
+      await until("and so does Google, after leaving the page", inConsole, 60); say(!(await see("location.search")), "with nothing left in the address");
+      // A key: made, used, and switched off from the summary.
+      await see("location.hash = 'console/keys'"); await press(".ub-dev-page > header .gold"); await until("the form of a key", "document.querySelector('.ub-form input')", 15); await type(".ub-form input", "Walk"); await press(".ub-form .gold"); await until("a key is made", "document.querySelector('.ub-made')", 15);
+      await see("location.hash = 'console/home'"); await press(".ub-quick .ub-switch"); await until("the summary switches it off", "document.querySelector('.ub-quick .ub-switch').getAttribute('aria-checked') === 'false'", 15); await shot("console"); await fits("in the summary");
+      await see("location.hash = 'console/try'"); await until("the playground offers the key only while it is on", "document.querySelector('.ub-try select') && !document.querySelector('.ub-try select').innerText.includes('Walk')", 15);
+      await press(".ub-try .gold"); await until("and says the answer in words", "document.querySelector('.ub-said')?.innerText.length > 10", 30);
 
     } else {
       // The same, with a wallet instead of an email.

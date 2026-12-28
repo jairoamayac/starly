@@ -1,10 +1,17 @@
 import type { Plan } from "../../../agent/src/treasury/core";
+import type { NetworkId } from "../../../agent/src/treasury/crosschain";
 import { hasEmail } from "./account";
 
 export type Lang = "en" | "es";
 const en = {
   home: "Home page", out: "Home", console: "Console", built: "Built on", goMine: "Go to my treasury",
-  build: "Put a treasury in your own product", buildLead: "Give each app its own key, with permissions and limits. Payroll, wallets and other agents can pay with it, and the contract still has the last word.", buildGo: "Open the console",
+  control: {
+    h: "Control your APIs from one place", lead: "Every app, person or AI gets a key of its own. You decide what it can do, on which networks and how much it can spend, and you switch it off whenever you like.",
+    points: [["Keys with limits", "Permissions, networks, a maximum per payment and per day."], ["Every call, on record", "Who asked, what for, and what the answer was."], ["Risk and yield", "Move a limit and see what you earn and what you expose."], ["Ready to build with", "SDK, HTTP API, and a connection for Claude."]] as [string, string][],
+    email: "Sign in with your email", wallet: "Sign in with your wallet", open: "Open the console", look: "Look around first", note: "Gmail or any other. You get a code, so there is no password.",
+    keys: "API keys", key: "Key", example: "Example", hint: "Switch one off and see what its next call gets.", yes: "Allowed", no: "Refused: key paused",
+    rows: [["Payroll", "Can pay, up to $200 a day", "Pay $120", "stellar"], ["Claude", "Can pay, up to $50 a day", "Pay $40", "base"], ["Accounting", "Can only look", "Read the balance", ""]] as [string, string, string, NetworkId | ""][],
+  },
   net: "Test money",
   chapters: [
     ["Idle cash, now upbeat.", "An agent puts your startup's dollars to work and pays the bills, inside limits a contract enforces."],
@@ -30,7 +37,7 @@ const en = {
     badSend: "We could not send the code. Check the email and try again.", badCode: "That code did not work. Check it, or ask for another one.", wrong: "That is another account. Use the one you opened this treasury with.",
     or: "or with your wallet", get: "Get it", looking: "Looking for your wallets", waits: (w: string) => `Waiting for ${w}…`, badWallet: (w: string) => `${w} did not answer yes. Unlock it, set it to the test network and try again.`, notHere: "Do you use another one?",
     approve: "Approve it in your wallet", approveLead: (w: string) => `${w} shows you what you sign. Without your approval, nothing moves.`, openIt: (w: string) => `Open ${w}`, retry: "Try again", stopped: "You stopped it. You can go on whenever you like",
-    close: "Cancel", by: hasEmail ? "With an email, Privy keeps your key. With a wallet, you do." : "Your key never leaves your wallet.", finding: "Looking for your treasuries",
+    google: "Continue with Google", badGoogle: "Google did not finish signing you in. Try again.", close: "Cancel", by: hasEmail ? "With an email, Privy keeps your key. With a wallet, you do." : "Your key never leaves your wallet.", finding: "Looking for your treasuries",
     moved: "This treasury's agent works from another browser.", bring: "Bring it here", bringing: "Bringing it…",
     leave: "Sign out", leaveAsk: "Sign out on this computer? Nothing is lost: you open your treasury again with the same account.", yes: "Sign out", no: "Stay",
   },
@@ -155,7 +162,13 @@ const en = {
 };
 const es: typeof en = {
   home: "Página principal", out: "Inicio", console: "Consola", built: "Hecho sobre", goMine: "Ir a mi tesorería",
-  build: "Pon una tesorería en tu propio producto", buildLead: "Dale a cada app su llave, con permisos y límites. Nóminas, billeteras y otros agentes pueden pagar con ella, y el contrato sigue teniendo la última palabra.", buildGo: "Abrir la consola",
+  control: {
+    h: "Controla tus APIs desde un solo lugar", lead: "Cada app, persona o IA recibe su propia llave. Tú decides qué puede hacer, en qué redes y cuánto puede gastar, y la apagas cuando quieras.",
+    points: [["Llaves con límites", "Permisos, redes, y un máximo por pago y por día."], ["Cada llamada, registrada", "Quién la hizo, para qué y qué respuesta recibió."], ["Riesgo y rentabilidad", "Mueve un límite y mira qué ganas y qué expones."], ["Lista para construir", "SDK, API HTTP y conexión para Claude."]],
+    email: "Entrar con tu correo", wallet: "Entrar con tu billetera", open: "Abrir la consola", look: "Mirar primero", note: "Gmail o cualquier otro. Te llega un código, así que no hay contraseña.",
+    keys: "Llaves de API", key: "Llave", example: "Ejemplo", hint: "Apaga una y mira qué recibe su próxima llamada.", yes: "Permitida", no: "Rechazada: llave en pausa",
+    rows: [["Nómina", "Puede pagar, hasta $200 al día", "Pagar $120", "stellar"], ["Claude", "Puede pagar, hasta $50 al día", "Pagar $40", "base"], ["Contabilidad", "Solo puede mirar", "Leer el saldo", ""]],
+  },
   net: "Dinero de prueba",
   chapters: [
     ["Tu dinero quieto, ahora con ritmo.", "Un agente pone a rendir tus dólares y paga tus facturas, con límites que un contrato hace cumplir."],
@@ -181,7 +194,7 @@ const es: typeof en = {
     badSend: "No pudimos enviar el código. Revisa el correo e intenta de nuevo.", badCode: "Ese código no funcionó. Revísalo o pide otro.", wrong: "Esa es otra cuenta. Usa la misma con la que abriste esta tesorería.",
     or: "o con tu billetera", get: "Obtenerla", looking: "Buscando tus billeteras", waits: (w: string) => `Esperando a ${w}…`, badWallet: (w: string) => `${w} no dijo que sí. Desbloquéala, ponla en la red de pruebas e intenta de nuevo.`, notHere: "¿Usas otra?",
     approve: "Apruébalo en tu billetera", approveLead: (w: string) => `${w} te muestra lo que firmas. Sin tu aprobación no se mueve nada.`, openIt: (w: string) => `Abrir ${w}`, retry: "Intentar de nuevo", stopped: "Lo detuviste. Puedes seguir cuando quieras",
-    close: "Cancelar", by: hasEmail ? "Con un correo, Privy guarda tu llave. Con una billetera, la guardas tú." : "Tu llave nunca sale de tu billetera.", finding: "Buscando tus tesorerías",
+    google: "Continuar con Google", badGoogle: "Google no terminó de abrir tu sesión. Intenta de nuevo.", close: "Cancelar", by: hasEmail ? "Con un correo, Privy guarda tu llave. Con una billetera, la guardas tú." : "Tu llave nunca sale de tu billetera.", finding: "Buscando tus tesorerías",
     moved: "El agente de esta tesorería trabaja desde otro navegador.", bring: "Traerlo aquí", bringing: "Trayéndolo…",
     leave: "Cerrar sesión", leaveAsk: "¿Cerrar sesión en este computador? No se pierde nada: vuelves a abrir tu tesorería con la misma cuenta.", yes: "Cerrar sesión", no: "Quedarme",
   },

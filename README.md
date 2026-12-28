@@ -279,7 +279,7 @@ On a new computer the owner names a new agent, and the old one stops working at 
 | The new agent puts money to work | [546ae570…](https://stellar.expert/explorer/testnet/tx/546ae570483a2ae5def09152383545bb35a1185ef0ce58ca9608995e1984f071) |
 | The owner pauses it, signing from outside | [15821baf…](https://stellar.expert/explorer/testnet/tx/15821baf763dd2535590def5694352bff6146dd2f6538c3dc143967b394a5e26) |
 
-Both are in the public page. `npm run walk` tries them on testnet with a simulated wallet extension and a [stand-in](app/walk/door.js) for Privy, because a real code goes to a real inbox. To switch the email on in your copy, build [`account/`](account) and give the app your ID, as [`.env.example`](app/.env.example) explains.
+Both are in the public page, from the home page or from the console. Whoever signs in from the console goes straight to it. If the app in Privy also has Google on, the window offers it too; with it off, the button is not there. `npm run walk` tries them on testnet with a simulated wallet extension and a [stand-in](app/walk/door.js) for Privy, because a real code goes to a real inbox. To switch the email on in your copy, build [`account/`](account) and give the app your ID, as [`.env.example`](app/.env.example) explains.
 
 ## How to run
 

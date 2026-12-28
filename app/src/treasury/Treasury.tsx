@@ -2,10 +2,10 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import type { Tab } from "./Board";
 import { SignIn } from "./SignIn";
 import { Welcome } from "./Welcome";
-import { signIn, signOut, signsIn } from "./account";
+import { backFromGoogle, finishGoogle, signIn, signOut, signsIn } from "./account";
 import { Hop, Mark, StellarLogo } from "./brand";
 import { COPY, type Lang } from "./copy";
-import { demoStore, projects, sharedFrom, shareLink, showcase, type Demo, type Rules, type SetupStep } from "./store";
+import { demoStore, onServer, projects, sharedFrom, shareLink, showcase, type Demo, type Rules, type SetupStep } from "./store";
 import "./treasury.css";
 
 // The treasury screens and the Stellar SDK wait until someone opens a treasury.
@@ -13,7 +13,10 @@ const Board = lazy(() => import("./Board").then((m) => ({ default: m.Board })));
 
 const Console = lazy(() => import("../console/Console"));
 /** What to open: with some rules, with a name (from the console), or whatever that account has. */
-type Wanted = { rules?: Rules; name?: string; who?: string };
+type Wanted = { rules?: Rules; name?: string; who?: string; console?: boolean; again?: boolean };
+/** Google takes the page away: where whoever signs in was going. */
+const GOING = "upbeat_going";
+let returning = backFromGoogle();
 const isConsole = (hash: string) => /^#(console|developers)(\/|$)/.test(hash);
 
 const REPO = "https://github.com/truway-xyz/upbeat";
@@ -82,10 +85,10 @@ export default function Treasury() {
       made ??= await openDemo((s) => setDone((x) => [...x, s]), rules, w.who ?? (now && signsIn(now.owner) ? now.owner : undefined));
       projects.use(made);
       setDemo(made);
-      if (name) await import("../console/service").then((m) => { m.seen.set(made.id); return m.rename(made.id, name); });
+      if (name || w.console) await import("../console/service").then((m) => { m.seen.set(made.id); return name ? m.rename(made.id, name) : undefined; });
       setMaking(false);
       // Whoever left while it was opening stays where they are.
-      if (name && location.hash === "#treasury") location.hash = "console/home";
+      if ((name || w.console) && location.hash === "#treasury") location.hash = "console/home";
     } catch (e) {
       setError((e as Error).message || c.signin.stopped);
     } finally {
@@ -93,7 +96,14 @@ export default function Treasury() {
       setFinding(false);
     }
   }
-  const enter = () => signIn().then((who) => open({ who }), () => {});
+  const enter = (console = false) => { sessionStorage.setItem(GOING, console ? "console" : ""); return signIn().then((who) => open({ who, console }), () => {}); };
+  useEffect(() => {
+    if (!returning) return;
+    returning = false;
+    const console = sessionStorage.getItem(GOING) === "console";
+    setMaking(true); setFinding(true); go("treasury");
+    finishGoogle().then((who) => open({ who, console }), () => { wanted.current = { console, again: true }; setFinding(false); setError(c.signin.badGoogle); });
+  }, []);
   const mine = !!demo && signsIn(demo.owner);
   async function leave() {
     if (mine) { projects.forget(demo.owner); await signOut(demo.owner).catch(() => {}); }
@@ -127,7 +137,7 @@ export default function Treasury() {
         {board && nav("up")}
         <div className="ub-tools">
           {!welcome && <a className="ub-out" href="#home" title={c.home} aria-label={c.home}><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden><path d="M3 9.2 10 3.5l7 5.7V17h-4.6v-4.6H7.6V17H3Z" /></svg><span>{c.out}</span></a>}
-          {welcome && !mine && <button className="ub-enter" onClick={enter}>{c.signin.enter}</button>}
+          {(welcome || (inConsole && !onServer)) && !mine && <button className="ub-enter" onClick={() => enter(inConsole)}>{c.signin.enter}</button>}
           {!inConsole && <a href="#console" aria-label={c.console}><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden><path d="M3 4h14v12H3zM6 8l2.5 2L6 12M10.5 12.5H14" /></svg><span>{c.console}</span></a>}
           <button onClick={() => setLang(lang === "es" ? "en" : "es")} aria-label={lang === "es" ? "Switch to English" : "Cambiar a español"}>{lang === "es" ? "EN" : "ES"}</button>
           <button onClick={() => setDark(!dark)} aria-label={lang === "es" ? "Cambiar tema" : "Change theme"}>
@@ -142,11 +152,11 @@ export default function Treasury() {
           <dl className="ub-card">{c.creditsPage.items.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         </main>
       ) : inConsole ? (
-        <Console lang={lang} onNew={(name) => open({ name })} onUse={(d) => { projects.use(d); setDemo(d); }} onSite={() => go("home")} onApp={() => go("treasury")} />
+        <Console lang={lang} onNew={(name) => open({ name })} onUse={(d) => { projects.use(d); setDemo(d); }} onSite={() => go("home")} onApp={() => go("treasury")} onSignIn={mine || onServer ? undefined : () => enter(true)} onLeave={mine ? leave : undefined} />
       ) : shared ? (
         <Board key={shared.id} lang={lang} tab={tab} id={shared.id} fromLedger={shared.fromLedger} refusals={shared.refusals} transfers={shared.transfers} onOpen={() => open()} />
       ) : welcome ? (
-        <Welcome lang={lang} has={!!demo} onOpen={(rules) => open({ rules })} onSignIn={mine ? undefined : enter} onWatch={showcase ? () => { location.href = shareLink(showcase!.id, showcase!.fromLedger); } : undefined} />
+        <Welcome lang={lang} has={!!demo} onOpen={(rules) => open({ rules })} onSignIn={mine ? undefined : () => enter()} onConsole={() => (mine || onServer ? go("console") : enter(true))} mine={mine} onWatch={showcase ? () => { location.href = shareLink(showcase!.id, showcase!.fromLedger); } : undefined} />
       ) : making ? (
         <main className="ub-setup">
           <Hop size={120} />
@@ -159,7 +169,7 @@ export default function Treasury() {
               return <li key={s} className={ok ? "ok" : active ? "on" : ""}><i aria-hidden />{c.steps[s]}</li>;
             })}
           </ol>}
-          {error && <div className="ub-error" role="alert"><p>{c.notDone}. {error}</p><button className="ub-btn gold" onClick={() => open(wanted.current)}>{c.retry}</button></div>}
+          {error && <div className="ub-error" role="alert"><p>{c.notDone}. {error}</p><button className="ub-btn gold" onClick={() => (wanted.current.again ? enter(wanted.current.console) : open(wanted.current))}>{c.retry}</button></div>}
         </main>
       ) : demo && (
         <Board key={demo.id} lang={lang} tab={tab} id={demo.id} fromLedger={demo.fromLedger} refusals={demo.refusals} transfers={demo.transfers} demo={demo} save={save} onTab={(t) => { setTab(t); scrollTo(0, 0); }}

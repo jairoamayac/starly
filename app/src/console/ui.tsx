@@ -15,6 +15,12 @@ export type Ctx = {
   reload: () => Promise<void>; refresh: () => Promise<void>; act: (...a: OwnerAction[]) => Promise<void>; onNew: () => void;
 };
 
+/** One for each page. */
+export const ICONS = {
+  home: "M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z", keys: "M12.5 3a4.5 4.5 0 1 1-3.6 7.2L3 16v1.5h3V15h2v-2h2l.9-1.2M13.5 6.6v.1", usage: "M3 17V9M8 17V4M13 17v-6M18 17V7",
+  risk: "M10 2l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V5zM7 10l2 2 4-4", networks: "M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14M3 10h14M10 3c-5 5-5 9 0 14M10 3c5 5 5 9 0 14", protocols: "M10 2l8 4-8 4-8-4zM2 10l8 4 8-4M2 14l8 4 8-4",
+  try: "M3 4h14v12H3zM6 8l2.5 2L6 12M10.5 12.5H14", ai: "M10 2.5l1.8 5.7 5.7 1.8-5.7 1.8L10 17.5l-1.8-5.7L2.5 10l5.7-1.8z", sdk: "M7 5l-5 5 5 5M13 5l5 5-5 5", api: "M3 6h14M3 10h9M3 14h6M15 11v6M12 14h6", contract: "M5 2h7l4 4v12H5zM12 2v4h4M8 11h5M8 14h3",
+};
 export const Icon = ({ d }: { d: string }) => <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden><path d={d} /></svg>;
 export const Head = ({ h, lead, children }: { h: string; lead: string; children?: ReactNode }) => <header><div><h1>{h}</h1><p>{lead}</p></div>{children}</header>;
 export const Part = ({ h, lead, side, children }: { h: string; lead?: string; side?: ReactNode; children?: ReactNode }) => (

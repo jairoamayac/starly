@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { Rate } from "../../../agent/src/treasury/core";
 import { COPY, money, pct, type Lang } from "./copy";
+import { Control } from "./Control";
 import { Story } from "./Story";
 import { DEMO_CASH, cfg, file, type Rules } from "./store";
 
-export function Welcome({ lang, has, onOpen, onWatch, onSignIn }: { lang: Lang; has: boolean; onOpen: (r?: Rules) => void; onWatch?: () => void; onSignIn?: () => void }) {
+export function Welcome({ lang, has, onOpen, onWatch, onSignIn, onConsole, mine }: { lang: Lang; has: boolean; mine: boolean; onConsole: () => void; onOpen: (r?: Rules) => void; onWatch?: () => void; onSignIn?: () => void }) {
   const c = COPY[lang], label = has ? c.goMine : c.open;
   const open = <button className="ub-btn ink" onPointerEnter={() => import("./session")} onClick={() => onOpen()}>{label}</button>;
   return (
@@ -12,6 +13,7 @@ export function Welcome({ lang, has, onOpen, onWatch, onSignIn }: { lang: Lang; 
       <Story lang={lang} end={<div className="ub-row"><button className="ub-btn gold" onClick={() => onOpen()}>{label}</button></div>}
         first={<><div className="ub-row">{open}{onWatch && <button className="ub-btn line" onClick={onWatch}>{c.watch}</button>}</div><small>{c.openNote}{onSignIn && <span className="ub-again"> {c.or} <button className="ub-inline" onClick={onSignIn}>{c.signin.go}</button></span>}</small></>} />
 
+      <Control lang={lang} mine={mine} onEnter={onConsole} />
       <div className="ub-cols wide">
         <Planner lang={lang} onUse={onOpen} />
         <Rates lang={lang} />
@@ -20,10 +22,6 @@ export function Welcome({ lang, has, onOpen, onWatch, onSignIn }: { lang: Lang; 
         {c.why.map(([img, h, p]) => (
           <article key={img} className={img}><img src={file(`art/${img}.webp`)} alt="" width="720" height="720" loading="lazy" decoding="async" /><h2>{h}</h2><p>{p}</p></article>
         ))}
-      </section>
-      <section className="ub-card lilac ub-build">
-        <div><h2>{c.build}</h2><p>{c.buildLead}</p></div>
-        <button className="ub-btn ink" onClick={() => { location.hash = "console"; }}>{c.buildGo}</button>
       </section>
       <section className="ub-last">
         <div><h2>{c.last}</h2><p>{c.lastLead}</p>{open}</div>

@@ -86,32 +86,43 @@ function Form({ c, id, view, from, onClose, onDone }: Ctx & { from: Key | null; 
 }
 
 const dayOf = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+type Sum = { calls: number; refused: number; paid: number };
+const add = (list: Sum[]): Sum => list.reduce((a, b) => ({ calls: a.calls + b.calls, refused: a.refused + b.refused, paid: a.paid + b.paid }), { calls: 0, refused: 0, paid: 0 });
+/** The last 14 days, of every key or of one. */
+export const fortnight = (used: Used | null, only = "") => Array.from({ length: 14 }, (_, i) => dayOf(13 - i)).map((d) => ({ d, ...add(Object.entries(used?.days[d] ?? {}).filter(([key]) => !only || key === only).map(([, v]) => v)) }));
+export function Bars({ c, lang, usd, days, low }: Pick<Ctx, "c" | "lang" | "usd"> & { days: ReturnType<typeof fortnight>; low?: boolean }) {
+  const u = c.usage, [over, setOver] = useState<number | null>(null), top = Math.max(1, ...days.map((d) => d.calls));
+  const say = (d: (typeof days)[number]) => u.day(new Date(`${d.d}T12:00`).toLocaleDateString(lang === "es" ? "es-CO" : "en-US", { day: "numeric", month: "short" }), d.calls, d.refused, usd(d.paid));
+  return (
+    <>
+      <p className="ub-muted" aria-live="polite">{over === null ? u.hint : say(days[over])}</p>
+      <ul className={`ub-bars ${low ? "low" : ""}`} onPointerLeave={() => setOver(null)}>{days.map((d, i) => <li key={d.d} tabIndex={0} aria-label={say(d)} className={over === i ? "on" : ""} onPointerEnter={() => setOver(i)} onFocus={() => setOver(i)} onBlur={() => setOver(null)}>{d.calls > 0 && d.calls === top && <b>{d.calls}</b>}<i style={{ height: `${(d.calls / top) * 100}%` }} /><span>{Number(d.d.slice(8))}</span></li>)}</ul>
+    </>
+  );
+}
 export function Usage({ c, id, lang, usd }: Ctx) {
   const u = c.usage, [used, , error] = useRead<Used>(`${home(id)}/usage`, 10_000), [keys] = useRead<Key[]>(`${home(id)}/keys`);
-  const [only, setOnly] = useState(""), [over, setOver] = useState<number | null>(null);
-  const name = (key: string) => (key === "console" ? u.console : keys?.find((y) => y.id === key)?.name ?? key);
-  const add = (list: { calls: number; refused: number; paid: number }[]) => list.reduce((a, b) => ({ calls: a.calls + b.calls, refused: a.refused + b.refused, paid: a.paid + b.paid }), { calls: 0, refused: 0, paid: 0 });
-  const days = Array.from({ length: 14 }, (_, i) => dayOf(13 - i)).map((d) => ({ d, ...add(Object.entries(used?.days[d] ?? {}).filter(([key]) => !only || key === only).map(([, v]) => v)) }));
-  const all = add(days), top = Math.max(1, ...days.map((d) => d.calls)), who = [...new Set(Object.values(used?.days ?? {}).flatMap((d) => Object.keys(d)))];
-  const calls = used?.calls.filter((y) => !only || y.key === only).slice(0, 50) ?? [], say = (d: (typeof days)[number]) => u.day(new Date(`${d.d}T12:00`).toLocaleDateString(lang === "es" ? "es-CO" : "en-US", { day: "numeric", month: "short" }), d.calls, d.refused, usd(d.paid));
+  const [only, setOnly] = useState(""); const name = (key: string) => (key === "console" ? u.console : keys?.find((y) => y.id === key)?.name ?? key);
+  const days = fortnight(used, only);
+  const all = add(days), who = [...new Set(Object.values(used?.days ?? {}).flatMap((d) => Object.keys(d)))];
+  const calls = used?.calls.filter((y) => !only || y.key === only).slice(0, 50) ?? [];
   return (
     <>
       <Head h={u.h} lead={u.lead}><label className="ub-field"><div><select aria-label={u.key} value={only} onChange={(e) => setOnly(e.target.value)}><option value="">{u.every}</option>{who.map((w) => <option key={w} value={w}>{name(w)}</option>)}</select></div></label></Head>
       {error && <p className="ub-err">{error}</p>}
       <dl className="ub-tiles three"><Tile k={u.calls} v={used ? `${all.calls}` : undefined} cls="gold" /><Tile k={u.refused} v={used ? `${all.refused}` : undefined} /><Tile k={u.paid} v={used ? usd(all.paid) : undefined} cls="lilac" /></dl>
-      <Part h={u.chart}>
-        <p className="ub-muted" aria-live="polite">{over === null ? u.hint : say(days[over])}</p>
-        <ul className="ub-bars" onPointerLeave={() => setOver(null)}>{days.map((d, i) => <li key={d.d} tabIndex={0} aria-label={say(d)} className={over === i ? "on" : ""} onPointerEnter={() => setOver(i)} onFocus={() => setOver(i)} onBlur={() => setOver(null)}>{d.calls > 0 && d.calls === top && <b>{d.calls}</b>}<i style={{ height: `${(d.calls / top) * 100}%` }} /><span>{Number(d.d.slice(8))}</span></li>)}</ul>
-      </Part>
+      <Part h={u.chart}><Bars c={c} lang={lang} usd={usd} days={days} /></Part>
       {who.length > 0 && <Part h={u.byKey}><div className="ub-scroll"><table><thead><tr><th>{u.key}</th><th>{u.count}</th><th>{u.refused}</th><th>{u.sum}</th></tr></thead><tbody>{who.map((w) => { const s = add(days.map((d) => used!.days[d.d]?.[w]).filter(Boolean)); return <tr key={w}><td>{name(w)}</td><td>{s.calls}</td><td>{s.refused}</td><td>{usd(s.paid)}</td></tr>; })}</tbody></table></div></Part>}
       <Part h={u.log}>{calls.length ? <Calls c={c} calls={calls} name={name} usd={usd} /> : <p className="ub-muted">{u.empty}</p>}</Part>
     </>
   );
 }
+/** A check that says no is a good call with a no inside. */
+const YES = ["ok", "paid", "already_paid", "sent", "confirmed", "arrived"];
 export function Calls({ c, calls, name, usd }: { c: Ctx["c"]; calls: Used["calls"]; name: (k: string) => string; usd: Ctx["usd"] }) {
   const u = c.usage;
   return (
     <div className="ub-scroll"><table className="ub-calls-log"><thead><tr><th>{u.when}</th><th>{u.key}</th><th>{u.action}</th><th>{u.result}</th><th>{u.took}</th></tr></thead>
-      <tbody>{calls.map((y, i) => <tr key={`${y.at}${i}`}><td>{ago(y.at, c)}</td><td>{name(y.key)}</td><td>{u.names[y.action] ?? y.action}{y.amount !== undefined && ` ${usd(y.amount)}`}{y.network && ` · ${y.network}`}</td><td><em className={y.status < 400 ? "ok" : "no"}>{y.code}</em></td><td>{(y.ms / 1000).toFixed(1)} s</td></tr>)}</tbody></table></div>
+      <tbody>{calls.map((y, i) => <tr key={`${y.at}${i}`}><td>{ago(y.at, c)}</td><td>{name(y.key)}</td><td>{u.names[y.action] ?? y.action}{y.amount !== undefined && ` ${usd(y.amount)}`}{y.network && ` · ${y.network}`}</td><td><em className={y.status < 400 && YES.includes(y.code) ? "ok" : "no"}>{y.code}</em></td><td>{(y.ms / 1000).toFixed(1)} s</td></tr>)}</tbody></table></div>
   );
 }

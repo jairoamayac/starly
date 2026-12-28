@@ -22,4 +22,7 @@ export const open = async () => ({
   enter: async (code) => { await nap(200); if (code !== "123456") throw new Error("wrong code"); localStorage.setItem("walk_in", asked); return account(asked); },
   who: async () => { const email = localStorage.getItem("walk_in"); return email ? account(email) : null; },
   leave: async () => localStorage.removeItem("walk_in"),
+  // Google takes the page away and brings it back with something in the address.
+  google: async () => { localStorage.setItem("walk_in", localStorage.getItem("walk_google")); location.href = `${location.pathname}?privy_oauth_state=walk&privy_oauth_provider=google&privy_oauth_code=walk`; },
+  back: async () => { await nap(300); return account(localStorage.getItem("walk_in")); },
 });

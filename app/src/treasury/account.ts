@@ -14,6 +14,16 @@ let opening: Promise<Door> | undefined;
 export const door = (): Promise<Door> =>
   (opening ??= import(/* @vite-ignore */ new URL(file("account/index.js"), document.baseURI).href).then((m) => m.open(APP_ID)).catch((e) => { opening = undefined; throw e; }));
 
+/** Google sends the page back with this in the address: whoever left to sign in is back. */
+export const backFromGoogle = () => hasEmail && new URLSearchParams(location.search).has("privy_oauth_code");
+export async function finishGoogle(): Promise<string> {
+  try { return (await (await door()).back()).address; } finally {
+    const u = new URL(location.href);
+    [...u.searchParams.keys()].filter((k) => k.startsWith("privy_")).forEach((k) => u.searchParams.delete(k));
+    history.replaceState(null, "", u);
+  }
+}
+
 /** The wallet used last: which one and its public address. Nothing in it is secret. */
 export type Used = { id: string; address: string };
 const WALLET = "upbeat_wallet";

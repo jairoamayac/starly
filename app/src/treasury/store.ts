@@ -8,6 +8,8 @@ import type { Bill } from "../../../agent/src/treasury/pay";
 import type { Trip } from "../../../agent/src/treasury/trip";
 import raw from "../../../agent/treasury.json";
 
+/** Your own server is showing this page (npm run api), not the public site. */
+export const onServer = !!document.querySelector('meta[name="upbeat-server"]');
 /** A file of `public/`, wherever the page is served from. */
 export const file = (path: string) => `${import.meta.env.BASE_URL}${path}`;
 

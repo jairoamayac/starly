@@ -9,7 +9,7 @@ export function SignIn({ lang }: { lang: Lang }) {
   const [ask, setAsk] = useState<Ask | null>(null);
   const [email, setEmail] = useState(""), [code, setCode] = useState("");
   const [sent, setSent] = useState(false), [busy, setBusy] = useState(""), [error, setError] = useState("");
-  const [wallets, setWallets] = useState<Wallet[] | null>(null);
+  const [wallets, setWallets] = useState<Wallet[] | null>(null), [google, setGoogle] = useState(false);
   const box = useRef<HTMLDialogElement>(null), turn = useRef(0); // what a closed or older question answers is ignored
 
   useEffect(() => onAsk((a) => { turn.current++; setAsk(a); setSent(false); setCode(""); setError(""); setBusy(""); }), []);
@@ -19,7 +19,7 @@ export function SignIn({ lang }: { lang: Lang }) {
     if ("sign" in ask) { import("./wallets").then((w) => { const mine = w.walletOf(ask.sign.id); setWallets([mine]); if (!mine.opensWindow) approve(mine); }, () => setError(COPY[lang].notDone)); return; }
     setWallets(null);
     import("./wallets").then((w) => w.list()).then(setWallets, () => setWallets([]));
-    if (hasEmail) door().catch(() => {});
+    if (hasEmail) door().then((d) => setGoogle(!!d.google), () => {});
   }, [ask]);
   if (!ask) return null;
 
@@ -51,6 +51,7 @@ export function SignIn({ lang }: { lang: Lang }) {
       await d.leave(); setSent(false); setCode(""); setError(c.wrong);
     });
   };
+  const withGoogle = () => run("google", c.badGoogle, async () => { const d = await door(); if (await d.who()) await d.leave(); await d.google!(); await new Promise(() => {}); });
   // Called straight from the click: a wallet that opens a window is blocked otherwise.
   const connect = (w: Wallet) => run(w.id, c.badWallet(w.name), async (still) => {
     const address = await (await import("./wallets")).connect(w.id);
@@ -89,6 +90,7 @@ export function SignIn({ lang }: { lang: Lang }) {
             <button className="ub-btn gold full" disabled={busy === "email"}>{busy === "email" ? <><i className="ub-spin" />{sent ? c.entering : c.sending}</> : sent ? c.enter : c.send}</button>
           </form>}
           {!sent && <>
+            {google && <button type="button" className="ub-btn full ub-google" disabled={!!busy} onClick={withGoogle}>{busy === "google" ? <i className="ub-spin" /> : <Google />}{c.google}</button>}
             {hasEmail && <span className="ub-or">{c.or}</span>}
             {!wallets ? <p className="ub-muted"><i className="ub-spin" /> {c.looking}</p> : <>
               <ul className="ub-wallets">{wallets.filter((w) => w.here).map((w) => <li key={w.id}><button type="button" onClick={() => connect(w)}><img src={w.icon} alt="" width="28" height="28" /><b>{busy === w.id ? c.waits(w.name) : w.name}</b>{busy === w.id && <i className="ub-spin" />}</button></li>)}</ul>
@@ -103,3 +105,4 @@ export function SignIn({ lang }: { lang: Lang }) {
     </dialog>
   );
 }
+const Google = () => <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden><path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8a10 10 0 0 1-4.4 6.6v5.5h7.1c4.2-3.8 6.6-9.5 6.6-16.1z" /><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.4l-7.1-5.5a13.2 13.2 0 0 1-19.7-7H4.3v5.7A22 22 0 0 0 24 46z" /><path fill="#FBBC05" d="M11.7 28.2a13.2 13.2 0 0 1 0-8.4v-5.7H4.3a22 22 0 0 0 0 19.8z" /><path fill="#EA4335" d="M24 10.8c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3A22 22 0 0 0 4.3 14.1l7.4 5.7A13.1 13.1 0 0 1 24 10.8z" /></svg>;

@@ -2,7 +2,8 @@ import type { Lang } from "../treasury/copy";
 
 /** Words of the console. It loads only there, so it does not weigh on the first page. */
 const en = {
-  title: "Console", site: "Home page", app: "Open the treasury", projects: "Projects", project: "Project", build: "Build",
+  title: "Console", site: "Home page", app: "Open the treasury", projects: "Projects", project: "Project", build: "Build", groups: { keys: "Your APIs", money: "The treasury", build: "Build" },
+  enter: { h: "Sign in", lead: "With Gmail or any other email, or with your wallet. Your treasuries and their limits open on any computer.", leadWallet: "With your wallet. Your treasuries and their limits open on any computer.", go: "Sign in with your email", goWallet: "Sign in with your wallet", note: "The API keys you make stay in this browser.", out: "Sign out" },
   nav: { home: "Overview", keys: "API keys", usage: "Usage", risk: "Risk and yield", networks: "Networks", protocols: "Protocols", try: "Playground", ai: "Connect an AI", sdk: "SDK", api: "HTTP API", contract: "Contract" },
   example: "Public example", unnamed: "My treasury", readOnly: "Read only",
   exampleNote: "This is a public example, so you can look but not change it.", open: "Open your own", copy: "Copy", copied: "Copied", never: "Never", now: "Just now", ago: (t: string) => `${t} ago`,
@@ -14,7 +15,9 @@ const en = {
   home: {
     lead: "What this treasury has, what it earns and what could go wrong.", total: "Total balance", working: "working", yearly: "Earns in a year", yearlyNote: (r: string) => `At today's test rate, ${r}`, stolen: "Could leave if the key is stolen", stolenNote: "Only to people you approved",
     agent: "The agent", on: "It can move money inside your limits.", off: "Paused. Nothing leaves, whoever asks.", steps: "Get it running", left: "Can still go out today",
-    todo: { work: ["Put idle money to work", "Do it"], person: ["Approve who can be paid", "Networks"], key: ["Create an API key", "API keys"], call: ["Make a call with it", "Playground"] } as Record<"work" | "person" | "key" | "call", [string, string]>, done: "Done", rename: "Rename", recent: "Latest calls", all: "See all",
+    todo: { work: ["Put idle money to work", "Do it"], person: ["Approve who can be paid", "Networks"], key: ["Create an API key", "API keys"], call: ["Make a call with it", "Playground"] } as Record<"work" | "person" | "key" | "call", [string, string]>, done: "Done", noKeys: "None yet. Make one for each app, person or AI, and switch it on and off from here.",
+    path: { h: "How a payment gets out", lead: "Each step can say no. Open one to change it.", app: "Your app or AI", appNote: "Asks for the payment", left: (m: string) => `${m} left today`, people: (n: number) => (n === 1 ? "1 person approved" : n ? `${n} people approved` : "Nobody approved") },
+    rename: "Rename", recent: "Latest calls", all: "See all",
   },
   keys: {
     h: "API keys", lead: "One for each app or person that uses this treasury. Each has its own permissions, networks and limits, on top of the contract's.",
@@ -57,6 +60,7 @@ const en = {
     calls: { state: "Read the treasury", check: "Check a payment", pay: "Pay", review: "Put idle money to work", arrival: "Follow a payment abroad", activity: "List what happened" },
     who: "Who gets paid", stranger: "Someone never approved", other: "Another address", network: "Network", to: "Address", amount: "Amount in dollars", reference: "Bill number", hold: "Keep ready, in dollars", tx: "Payment to follow",
     run: "Send request", running: "Waiting for Stellar…", needs: "This call moves money, so it needs a treasury of yours.", key: "Key", admin: "Console, all permissions", paste: "Paste a key", pasted: "Your key",
+    said: { yes: "Yes, this payment can go out.", no: "No, it would not go out.", paid: "Paid. The proof is in the answer.", already: "It was already paid, so nothing went out again.", notPaid: "Not paid.", wait: "Nothing moved.", moved: "Done. The idle money is moving.", done: "Done. This is what your code gets.", refused: "The call was refused." },
     response: "Response", empty: "Send a request to see the answer here.", proof: "Open the proof",
     log: "Requests", logEmpty: "What you send appears here. It is not saved.", when: "Time", call: "Call", result: "Result", took: "Took",
     
@@ -90,17 +94,23 @@ const en = {
   api: {
     h: "HTTP API", lead: "You run it next to your backend, with this same console to manage it. It holds the agent's key, never the owner's, and the contract keeps its limits even if someone takes the server.",
     start: "Start it", startLead: "The first run saves two keys in agent/.env.treasury: one for the console and one for your code.", call: "Call it", endpoints: "To use the treasury", manage: "To manage the project", spec: "Download the OpenAPI file",
-    body: "Body", params: "Parameters", example: "Example", required: "required", answers: "Answers",
+    body: "Body", params: "Parameters", example: "Example", required: "required", answers: "Answers", names: {} as Record<string, string>,
   },
   contract: {
     h: "Contract", lead: "Everything above ends here. Anyone can read it, and nobody can replace its code.",
     treasury: "This treasury", code: "Code hash", terminal: "From a terminal", terminalLead: "Reading is free. Any account you have in the Stellar CLI works as the source.",
     rust: "From another contract", rustLead: "Download the code once and import it. Your contract can read the balance, the limits, and if a bill sent to another network was paid.",
-    errors: "Why it says no", errorsLead: "The number in the network's error, and its name.", explorer: "Open in Stellar Expert",
+    errors: "Why it says no", errorsLead: "The number in the network's error, its name, and what it means.", why: {
+      BadAmount: "The amount is not valid.", BadPolicy: "Those limits do not make sense together.", Paused: "The owner paused the agent.", VenueNotAllowed: "The owner did not allow that place.", OverCap: "It goes over the daily limit.", BelowMinIdle: "It would leave less than must stay ready.",
+      UnknownVenue: "The treasury does not have that place.", VenueAddressFixed: "A place's address cannot change.", TooManyVenues: "There is no room for more places.", NotEnough: "There is not enough money.", ReasonTooLong: "The reason is too long.", VenueMismatch: "That place did not take or give back the exact amount.",
+      PayeeNotApproved: "The owner never approved that recipient.", OverMaxPayment: "It goes over the limit for one payment.", FeeTooHigh: "Delivery costs more than you allow.", AlreadyPaid: "That bill was already paid.", PayeeFixed: "An approved name and address cannot change.", BadPayee: "That address is not valid.",
+      TooManyPayees: "There is no room for more recipients.", BurnMismatch: "What left for the other network does not match.", BadText: "A text is empty or too long.", PriceTooLow: "The dollar is below your floor.", NoFreshPrice: "There is no recent price for the dollar.", NotAPayment: "That is not a payment.",
+    } as Record<string, string>, explorer: "Open in Stellar Expert",
   },
 };
 const es: typeof en = {
-  title: "Consola", site: "Página principal", app: "Abrir la tesorería", projects: "Proyectos", project: "Proyecto", build: "Construir",
+  title: "Consola", site: "Página principal", app: "Abrir la tesorería", projects: "Proyectos", project: "Proyecto", build: "Construir", groups: { keys: "Tus APIs", money: "La tesorería", build: "Construir" },
+  enter: { h: "Entra a tu cuenta", lead: "Con Gmail o cualquier otro correo, o con tu billetera. Tus tesorerías y sus límites se abren en cualquier computador.", leadWallet: "Con tu billetera. Tus tesorerías y sus límites se abren en cualquier computador.", go: "Entrar con tu correo", goWallet: "Entrar con tu billetera", note: "Las llaves de API que crees se quedan en este navegador.", out: "Cerrar sesión" },
   nav: { home: "Resumen", keys: "Llaves de API", usage: "Uso", risk: "Riesgo y rentabilidad", networks: "Redes", protocols: "Protocolos", try: "Probar", ai: "Conectar una IA", sdk: "SDK", api: "API HTTP", contract: "Contrato" },
   example: "Ejemplo público", unnamed: "Mi tesorería", readOnly: "Solo lectura",
   exampleNote: "Este es un ejemplo público: puedes mirarlo, pero no cambiarlo.", open: "Abrir la tuya", copy: "Copiar", copied: "Copiado", never: "Nunca", now: "Ahora mismo", ago: (t) => `Hace ${t}`,
@@ -112,7 +122,9 @@ const es: typeof en = {
   home: {
     lead: "Cuánto tiene esta tesorería, cuánto gana y qué podría salir mal.", total: "Saldo total", working: "rindiendo", yearly: "Gana en un año", yearlyNote: (r) => `Con la tasa de prueba de hoy, ${r}`, stolen: "Podría salir si roban la llave", stolenNote: "Solo a personas que aprobaste",
     agent: "El agente", on: "Puede mover dinero dentro de tus límites.", off: "En pausa. No sale nada, lo pida quien lo pida.", steps: "Ponla en marcha", left: "Todavía puede salir hoy",
-    todo: { work: ["Poner a rendir el dinero quieto", "Hacerlo"], person: ["Aprobar a quién se le paga", "Redes"], key: ["Crear una llave de API", "Llaves"], call: ["Hacer una llamada con ella", "Probar"] }, done: "Listo", rename: "Cambiar nombre", recent: "Últimas llamadas", all: "Ver todas",
+    todo: { work: ["Poner a rendir el dinero quieto", "Hacerlo"], person: ["Aprobar a quién se le paga", "Redes"], key: ["Crear una llave de API", "Llaves"], call: ["Hacer una llamada con ella", "Probar"] }, done: "Listo", noKeys: "Todavía no hay. Crea una para cada app, persona o IA, y préndela o apágala desde aquí.",
+    path: { h: "Cómo sale un pago", lead: "Cada paso puede decir que no. Abre uno para cambiarlo.", app: "Tu app o tu IA", appNote: "Pide el pago", left: (m) => `Quedan ${m} hoy`, people: (n) => (n === 1 ? "1 persona aprobada" : n ? `${n} personas aprobadas` : "Nadie aprobado") },
+    rename: "Cambiar nombre", recent: "Últimas llamadas", all: "Ver todas",
   },
   keys: {
     h: "Llaves de API", lead: "Una para cada app o persona que use esta tesorería. Cada una tiene sus permisos, redes y límites, además de los del contrato.",
@@ -155,6 +167,7 @@ const es: typeof en = {
     calls: { state: "Leer la tesorería", check: "Revisar un pago", pay: "Pagar", review: "Poner a rendir el dinero quieto", arrival: "Seguir un pago a otra red", activity: "Ver lo que pasó" },
     who: "Quién recibe", stranger: "Alguien que nunca se aprobó", other: "Otra dirección", network: "Red", to: "Dirección", amount: "Monto en dólares", reference: "Número de factura", hold: "Dejar listo, en dólares", tx: "Pago a seguir",
     run: "Enviar", running: "Esperando a Stellar…", needs: "Esta llamada mueve dinero, así que necesita una tesorería tuya.", key: "Llave", admin: "Consola, todos los permisos", paste: "Pegar una llave", pasted: "Tu llave",
+    said: { yes: "Sí, este pago puede salir.", no: "No, este pago no saldría.", paid: "Pagado. La prueba está en la respuesta.", already: "Ya estaba pagado, así que no salió nada otra vez.", notPaid: "No se pagó.", wait: "No se movió nada.", moved: "Listo. El dinero quieto se está moviendo.", done: "Listo. Esto es lo que recibe tu código.", refused: "La llamada fue rechazada." },
     response: "Respuesta", empty: "Envía una llamada para ver aquí la respuesta.", proof: "Abrir la prueba",
     log: "Llamadas", logEmpty: "Aquí aparece lo que envías. No se guarda.", when: "Hora", call: "Llamada", result: "Resultado", took: "Tardó",
     
@@ -189,12 +202,18 @@ const es: typeof en = {
     h: "API HTTP", lead: "La corres junto a tu backend, con esta misma consola para administrarla. Guarda la llave del agente, nunca la del dueño, y el contrato mantiene sus límites aunque alguien tome el servidor.",
     start: "Iniciarla", startLead: "La primera vez guarda dos llaves en agent/.env.treasury: una para la consola y otra para tu código.", call: "Llamarla", endpoints: "Para usar la tesorería", manage: "Para administrar el proyecto", spec: "Descargar el archivo OpenAPI",
     body: "Cuerpo", params: "Parámetros", example: "Ejemplo", required: "obligatorio", answers: "Respuestas",
+    names: { getTreasury: "Leer una tesorería", renameTreasury: "Cambiar el nombre", checkPayment: "Revisar un pago", createPayment: "Pagar", review: "Poner a rendir el dinero quieto", listActivity: "Ver lo que pasó", prepareOwnerAction: "Preparar lo que solo hace el dueño", getArrival: "Seguir un pago a otra red", submitTransaction: "Enviar lo que firmó el dueño", getRisk: "Riesgo y rentabilidad", listTreasuries: "Ver los proyectos", listKeys: "Ver las llaves", createKey: "Crear una llave", changeKey: "Cambiar, pausar o revocar una llave", getUsage: "Uso", listNetworks: "Ver las redes", changeNetwork: "Apagar o limitar una red" },
   },
   contract: {
     h: "Contrato", lead: "Todo lo anterior termina aquí. Cualquiera puede leerlo y nadie puede reemplazar su código.",
     treasury: "Esta tesorería", code: "Hash del código", terminal: "Desde una terminal", terminalLead: "Leer es gratis. Sirve cualquier cuenta que tengas en la CLI de Stellar.",
     rust: "Desde otro contrato", rustLead: "Descarga el código una vez e impórtalo. Tu contrato puede leer el saldo, los límites y si ya se pagó una factura enviada a otra red.",
-    errors: "Por qué dice que no", errorsLead: "El número que trae el error de la red y su nombre.", explorer: "Abrir en Stellar Expert",
+    errors: "Por qué dice que no", errorsLead: "El número que trae el error de la red, su nombre y qué significa.", why: {
+      BadAmount: "El monto no es válido.", BadPolicy: "Esos límites no tienen sentido juntos.", Paused: "El dueño puso en pausa al agente.", VenueNotAllowed: "El dueño no permitió ese lugar.", OverCap: "Supera el límite del día.", BelowMinIdle: "Dejaría menos de lo que siempre debe estar listo.",
+      UnknownVenue: "La tesorería no tiene ese lugar.", VenueAddressFixed: "La dirección de un lugar no se puede cambiar.", TooManyVenues: "No caben más lugares.", NotEnough: "No hay dinero suficiente.", ReasonTooLong: "El motivo es demasiado largo.", VenueMismatch: "Ese lugar no recibió o no devolvió el monto exacto.",
+      PayeeNotApproved: "El dueño nunca aprobó a ese destinatario.", OverMaxPayment: "Supera el límite por pago.", FeeTooHigh: "La entrega cuesta más de lo que permites.", AlreadyPaid: "Esa factura ya se pagó.", PayeeFixed: "Un nombre y una dirección aprobados no se pueden cambiar.", BadPayee: "Esa dirección no es válida.",
+      TooManyPayees: "No caben más destinatarios.", BurnMismatch: "Lo que salió hacia la otra red no coincide.", BadText: "Un texto está vacío o es demasiado largo.", PriceTooLow: "El dólar está por debajo de tu mínimo.", NoFreshPrice: "No hay un precio reciente del dólar.", NotAPayment: "Eso no es un pago.",
+    }, explorer: "Abrir en Stellar Expert",
   },
 };
 export const DEV: Record<Lang, typeof en> = { en, es };

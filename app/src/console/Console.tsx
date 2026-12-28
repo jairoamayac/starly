@@ -2,8 +2,9 @@
  * The console: a company's projects, and inside each one its keys, usage, risk, networks and
  * protocols, next to what a developer needs to build with it.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EXAMPLE, type OwnerAction, type Unsigned } from "../../../agent/src/treasury/sdk";
+import { hasEmail } from "../treasury/account";
 import { money, type Lang } from "../treasury/copy";
 import { projects as opened, type Demo } from "../treasury/store";
 import { Ai, Api, OnChain, Sdk, Try } from "./Build";
@@ -11,25 +12,21 @@ import { DEV } from "./copy";
 import { Keys, Usage } from "./Keys";
 import { Networks, Overview, Protocols, Risk } from "./Manage";
 import { ask, home, listProjects, onServer, seen, session, signHere, type Listed } from "./service";
-import { Code, Copier, Field, Head, Icon, Spin, useJob, useRead, type Copy, type Ctx } from "./ui";
+import { Code, Copier, Field, Head, ICONS, Icon, Spin, useJob, useRead, type Copy, type Ctx } from "./ui";
 import type { View } from "../../../agent/src/treasury/sdk";
 import "./console.css";
 
-const MANAGE = ["home", "keys", "usage", "risk", "networks", "protocols"] as const, BUILD = ["try", "ai", "sdk", "api", "contract"] as const;
-type Page = (typeof MANAGE)[number] | (typeof BUILD)[number];
+/** The menu, in groups: what is for the keys, what is for the money, and what is for building. */
+const MENU = { keys: ["keys", "usage"], money: ["risk", "networks", "protocols"], build: ["try", "ai", "sdk", "api", "contract"] } as const;
+type Page = "home" | (typeof MENU)[keyof typeof MENU][number];
 const PAGES: Record<Page, (x: Ctx) => React.ReactNode> = { home: Overview, keys: Keys, usage: Usage, risk: Risk, networks: Networks, protocols: Protocols, try: Try, ai: Ai, sdk: Sdk, api: Api, contract: OnChain };
-const ICONS: Record<Page, string> = {
-  home: "M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z", keys: "M12.5 3a4.5 4.5 0 1 1-3.6 7.2L3 16v1.5h3V15h2v-2h2l.9-1.2M13.5 6.6v.1", usage: "M3 17V9M8 17V4M13 17v-6M18 17V7",
-  risk: "M10 2l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V5zM7 10l2 2 4-4", networks: "M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14M3 10h14M10 3c-5 5-5 9 0 14M10 3c5 5 5 9 0 14", protocols: "M10 2l8 4-8 4-8-4zM2 10l8 4 8-4M2 14l8 4 8-4",
-  try: "M3 4h14v12H3zM6 8l2.5 2L6 12M10.5 12.5H14", ai: "M10 2.5l1.8 5.7 5.7 1.8-5.7 1.8L10 17.5l-1.8-5.7L2.5 10l5.7-1.8z", sdk: "M7 5l-5 5 5 5M13 5l5 5-5 5", api: "M3 6h14M3 10h9M3 14h6M15 11v6M12 14h6", contract: "M5 2h7l4 4v12H5zM12 2v4h4M8 11h5M8 14h3",
-};
 /** #console is the list of projects; #developers is the old address of the building part. */
 const pageOf = (hash: string): Page | null => {
   const [root, page] = hash.slice(1).split("/");
   return Object.hasOwn(PAGES, page ?? "") ? (page as Page) : root === "developers" ? "sdk" : null;
 };
 
-export default function Console(p: { lang: Lang; onNew: (name: string) => void; onUse: (d: Demo) => void; onSite: () => void; onApp: () => void }) {
+export default function Console(p: { lang: Lang; onNew: (name: string) => void; onUse: (d: Demo) => void; onSite: () => void; onApp: () => void; onSignIn?: () => void; onLeave?: () => void }) {
   const [inside, setInside] = useState(!!session.get());
   return inside ? <Inside {...p} onOut={() => { session.clear(); setInside(false); }} /> : <Login c={DEV[p.lang]} onIn={() => setInside(true)} />;
 }
@@ -46,7 +43,7 @@ function Login({ c, onIn }: { c: Copy; onIn: () => void }) {
   );
 }
 
-function Inside({ lang, onNew, onUse, onSite, onApp, onOut }: Parameters<typeof Console>[0] & { onOut: () => void }) {
+function Inside({ lang, onNew, onUse, onSite, onApp, onSignIn, onLeave, onOut }: Parameters<typeof Console>[0] & { onOut: () => void }) {
   const c = DEV[lang], usd = useMemo(() => money(lang), [lang]);
   const [page, setPage] = useState(() => pageOf(location.hash));
   const [list, setList] = useState<Listed[] | null>(null), [down, setDown] = useState(false);
@@ -90,26 +87,27 @@ function Inside({ lang, onNew, onUse, onSite, onApp, onOut }: Parameters<typeof 
             <select aria-label={c.project} value={id} onChange={(e) => pick(e.target.value, page)}>{(list ?? [{ id, name: "" } as Listed]).map((p) => <option key={p.id} value={p.id}>{nameOf(p)}</option>)}</select>
             <div><code title={id}>{id.slice(0, 5)}…{id.slice(-5)}</code><Copier c={c} text={id} className="tiny" /></div>
           </div>
-          <nav ref={menu} aria-label={c.title}>{MANAGE.map(link)}<b>{c.build}</b>{BUILD.map(link)}</nav>
-          <div className="ub-dev-out">{demo && <button onClick={onApp}>{c.app}</button>}<button onClick={onSite}>{c.site}</button>{onServer && <button onClick={onOut}>{c.login.out}</button>}</div>
+          <nav ref={menu} aria-label={c.title}>{link("home")}{(Object.keys(MENU) as (keyof typeof MENU)[]).map((g) => <Fragment key={g}><b>{c.groups[g]}</b>{MENU[g].map(link)}</Fragment>)}</nav>
+          <div className="ub-dev-out">{demo && <button onClick={onApp}>{c.app}</button>}<button onClick={onSite}>{c.site}</button>{onLeave && <button onClick={onLeave}>{c.enter.out}</button>}{onServer && <button onClick={onOut}>{c.login.out}</button>}</div>
         </aside>
       )}
       <div className="ub-dev-page" key={`${page}${id}`}>
         {(error || down) && <p className="ub-err" role="alert">{c.offline}</p>}
-        {Show ? <>{!ctx.canMove && list && MANAGE.includes(page as never) && <p className="ub-look"><span>{c.exampleNote}</span><button className="ub-btn small" onClick={start}>{c.open}</button></p>}<Show {...ctx} /></>
-          : <Projects c={c} list={list} usd={usd} nameOf={nameOf} onPick={pick} onNew={onNew} onSite={onSite} />}
+        {Show ? <>{!ctx.canMove && list && !MENU.build.includes(page as never) && <p className="ub-look"><span>{c.exampleNote}</span><button className="ub-btn small" onClick={start}>{c.open}</button></p>}<Show {...ctx} /></>
+          : <Projects c={c} list={list} usd={usd} nameOf={nameOf} onPick={pick} onNew={onNew} onSite={onSite} onSignIn={onSignIn} />}
       </div>
       {paper && <Paper c={c} {...paper} />}
     </main>
   );
 }
 
-function Projects({ c, list, usd, nameOf, onPick, onNew, onSite }: { c: Copy; list: Listed[] | null; usd: Ctx["usd"]; nameOf: (p: Listed) => string; onPick: (id: string) => void; onNew: (name: string) => void; onSite: () => void }) {
+function Projects({ c, list, usd, nameOf, onPick, onNew, onSite, onSignIn }: { onSignIn?: () => void; c: Copy; list: Listed[] | null; usd: Ctx["usd"]; nameOf: (p: Listed) => string; onPick: (id: string) => void; onNew: (name: string) => void; onSite: () => void }) {
   const l = c.list, [name, setName] = useState("");
   return (
     <>
       <button className="ub-dev-back" onClick={onSite}><Icon d="M12 4l-6 6 6 6" />{c.site}</button>
       <Head h={l.h} lead={l.lead} />
+      {onSignIn && <section className="ub-card lilac ub-come"><div><h2>{c.enter.h}</h2><p>{hasEmail ? c.enter.lead : c.enter.leadWallet} {c.enter.note}</p></div><button className="ub-btn ink" onClick={onSignIn}>{hasEmail ? c.enter.go : c.enter.goWallet}</button></section>}
       <div className="ub-projects">
         {list?.map((p) => <Project key={p.id} c={c} p={p} usd={usd} name={nameOf(p)} onPick={() => onPick(p.id)} />) ?? <i className="ub-skel" />}
         {!onServer && (

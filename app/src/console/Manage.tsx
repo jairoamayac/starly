@@ -6,13 +6,20 @@ import { NETWORK_IDS, type NetworkId, type OwnerAction, type View } from "../../
 import { pct, reasonIn } from "../treasury/copy";
 import { cfg } from "../treasury/store";
 import { NetworkLogo } from "../treasury/networks";
-import { Calls } from "./Keys";
+import { Bars, Calls, fortnight } from "./Keys";
 import { ask, home, rename, type Key, type Net, type Usage } from "./service";
-import { By, Field, Head, Part, Spin, Switch, Tile, toLimit, useJob, useRead, type Ctx } from "./ui";
+import { By, Field, Head, ICONS, Icon, Part, Spin, Switch, Tile, toLimit, useJob, useRead, type Ctx } from "./ui";
 
 export function Overview({ c, id, name, view, canMove, lang, usd, act, reload, refresh }: Ctx) {
   const o = c.home, job = useJob(), risk = view && outlook(view);
-  const [keys] = useRead<Key[]>(`${home(id)}/keys`), [used, reused] = useRead<Usage>(`${home(id)}/usage`);
+  const [keys, rekeyed] = useRead<Key[]>(`${home(id)}/keys`, 10_000), [used, reused] = useRead<Usage>(`${home(id)}/usage`, 10_000);
+  const live = keys?.filter((k) => k.state !== "revoked") ?? [], days = fortnight(used), people = view?.recipients.filter((r) => r.allowed) ?? [];
+  const path: [keyof typeof ICONS, string, string, boolean][] = [
+    ["ai", o.path.app, o.path.appNote, true],
+    ["keys", c.nav.keys, keys ? c.list.keys(live.filter((k) => k.state === "on" && !k.expired).length) : "…", true],
+    ["contract", c.nav.contract, view ? (view.paused ? c.keys.state.paused : o.path.left(usd(view.limits.left))) : "…", !view?.paused],
+    ["networks", c.nav.networks, view ? o.path.people(people.length) : "…", !view || people.length > 0],
+  ];
   const [editing, setEditing] = useState<string | null>(null);
   const steps: [keyof typeof o.todo, boolean, string][] = [
     ["work", !!view && view.balance.working > 0.01, ""], ["person", !!view?.recipients.some((r) => r.allowed), "networks"],
@@ -32,6 +39,19 @@ export function Overview({ c, id, name, view, canMove, lang, usd, act, reload, r
         <Tile k={o.yearly} v={risk ? usd(risk.yearly) : undefined} note={risk ? o.yearlyNote(pct(lang, risk.rate)) : ""} />
         <Tile k={o.stolen} v={risk ? usd(risk.stolenNow) : undefined} note={o.stolenNote} cls="lilac" />
       </dl>
+      <Part h={o.path.h} lead={o.path.lead}>
+        <ol className="ub-path">{path.map(([k, name, note, fine]) => <li key={k} className={fine ? "" : "no"}><a href={`#console/${k === "contract" ? "risk" : k}`}><Icon d={ICONS[k]} /><b>{name}</b><small>{note}</small></a></li>)}</ol>
+      </Part>
+      <div className="ub-two">
+        <Part h={c.nav.keys} side={<a href="#console/keys">{live.length ? o.all : canMove ? c.keys.new : o.all}</a>}>
+          {!keys ? <i className="ub-skel" /> : !live.length ? <p className="ub-muted">{o.noKeys}</p> : <ul className="ub-quick">{live.slice(0, 5).map((k) => (
+            <li key={k.id}><div><b>{k.name}</b><small>{k.can.includes("pay") ? `${usd(k.spentToday)}${k.daily === null ? "" : ` / ${usd(k.daily)}`} ${c.keys.spent}` : c.keys.cannotPay}</small></div>
+              <Switch on={k.state === "on" && !k.expired} label={k.name} busy={job.busy === k.id} disabled={!canMove || k.expired} onChange={(on) => job.run(k.id, async () => { await ask("PATCH", `${home(id)}/keys/${k.id}`, { state: on ? "on" : "paused" }); await rekeyed(); })} />
+              {k.can.includes("pay") && k.daily !== null && <div className="ub-meter"><i><b style={{ width: `${k.daily ? Math.min(100, (k.spentToday / k.daily) * 100) : 100}%` }} /></i></div>}{job.fail(k.id)}</li>
+          ))}</ul>}
+        </Part>
+        <Part h={c.usage.chart} side={<a href="#console/usage">{o.all}</a>}>{used ? <Bars c={c} lang={lang} usd={usd} days={days} low /> : <i className="ub-skel" />}</Part>
+      </div>
       <section className="ub-card">
         <div className="ub-between"><div><h2>{o.agent} <By c={c} who="contract" /></h2><p className="ub-muted">{view?.paused ? o.off : o.on}</p></div>
           <Switch on={!!view && !view.paused} label={o.agent} busy={job.busy === "pause"} disabled={!canMove || !view} onChange={(on) => job.run("pause", () => act({ do: "pause", paused: !on }))} /></div>

@@ -8,9 +8,9 @@ import type { ApiKey, Call, Day, NetworkRules, Store } from "../../../agent/src/
 import { EXAMPLE, createUpbeat, type NetworkId, type Unsigned } from "../../../agent/src/treasury/sdk";
 import { signWith } from "../../../agent/src/treasury/core";
 import { ownerOf } from "../treasury/session";
-import { projects, type Demo } from "../treasury/store";
+import { onServer, projects, type Demo } from "../treasury/store";
 
-export const onServer = !!document.querySelector('meta[name="upbeat-server"]');
+export { onServer };
 export type Key = Omit<ApiKey, "hash"> & { expired: boolean; spentToday: number };
 export type Net = NetworkRules & { network: NetworkId; spentToday: number };
 export type Usage = { days: Record<string, Day>; calls: Call[] };

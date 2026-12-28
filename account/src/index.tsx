@@ -6,19 +6,19 @@
  * It is its own package because Privy weighs more than everything else together, and nobody
  * needs it to try a demo, run the tests or build the app.
  */
-import { Captcha, PrivyProvider, useLoginWithEmail, usePrivy } from "@privy-io/react-auth";
+import { Captcha, PrivyProvider, useLoginWithEmail, useLoginWithOAuth, usePrivy } from "@privy-io/react-auth";
 import { useCreateWallet, useSignRawHash } from "@privy-io/react-auth/extended-chains";
 import { createRoot } from "react-dom/client";
 import type { Account, Door } from "./door";
 
 export type { Account, Door } from "./door";
 
-type Live = Pick<ReturnType<typeof usePrivy>, "ready" | "authenticated" | "user" | "logout"> & ReturnType<typeof useCreateWallet> & ReturnType<typeof useSignRawHash> & Pick<ReturnType<typeof useLoginWithEmail>, "sendCode" | "loginWithCode">;
+type Live = Pick<ReturnType<typeof usePrivy>, "ready" | "authenticated" | "user" | "logout"> & ReturnType<typeof useCreateWallet> & ReturnType<typeof useSignRawHash> & Pick<ReturnType<typeof useLoginWithEmail>, "sendCode" | "loginWithCode"> & Pick<ReturnType<typeof useLoginWithOAuth>, "initOAuth">;
 /** Privy only talks through hooks, and each one is good until the next render: this is the latest. */
 let live: Live | undefined;
 function Inside() {
-  const { ready, authenticated, user, logout } = usePrivy(), { sendCode, loginWithCode } = useLoginWithEmail();
-  live = { ready, authenticated, user, logout, ...useCreateWallet(), ...useSignRawHash(), sendCode, loginWithCode };
+  const { ready, authenticated, user, logout } = usePrivy(), { sendCode, loginWithCode } = useLoginWithEmail(), { initOAuth } = useLoginWithOAuth();
+  live = { ready, authenticated, user, logout, ...useCreateWallet(), ...useSignRawHash(), sendCode, loginWithCode, initOAuth };
   return <Captcha />;
 }
 
@@ -39,24 +39,30 @@ async function account(): Promise<Account> {
   if (!addressOf()) await (making ??= live!.createWallet({ chainType: "stellar" }).finally(() => { making = undefined; }));
   const address = await until(addressOf, 20);
   return {
-    address, email: live!.user?.email?.address ?? "",
+    address, email: live!.user?.email?.address ?? live!.user?.google?.email ?? "",
     sign: async (hash) => bytes((await live!.signRawHash({ address, chainType: "stellar", hash: `0x${hex(hash)}` })).signature),
   };
 }
 
+/** Which ways in the app has on. It is public, and Privy's own code asks for the same. */
+const hasGoogle = (appId: string) => fetch(`https://auth.privy.io/api/v1/apps/${appId}`, { headers: { "privy-app-id": appId } }).then((r) => r.json()).then((a) => a.google_oauth === true, () => false);
+
 export async function open(appId: string): Promise<Door> {
+  const google = hasGoogle(appId);
   createRoot(document.body.appendChild(document.createElement("div"))).render(
-    <PrivyProvider appId={appId} config={{ loginMethods: ["email"], embeddedWallets: { showWalletUIs: false, ethereum: { createOnLogin: "off" }, solana: { createOnLogin: "off" } } }}>
+    <PrivyProvider appId={appId} config={{ loginMethods: (await google) ? ["email", "google"] : ["email"], embeddedWallets: { showWalletUIs: false, ethereum: { createOnLogin: "off" }, solana: { createOnLogin: "off" } } }}>
       <Inside />
     </PrivyProvider>,
   );
   await until(() => live?.ready, 25);
+  const came = async () => { await until(() => live!.authenticated && live!.user, 20); return account(); };
   return {
+    ...((await google) && { google: () => live!.initOAuth({ provider: "google" }) }),
+    back: came,
     sendCode: (email) => live!.sendCode({ email }),
     enter: async (code) => {
       await live!.loginWithCode({ code });
-      await until(() => live!.authenticated && live!.user, 20);
-      return account();
+      return came();
     },
     who: async () => (live!.authenticated && live!.user ? account() : null),
     leave: () => live!.logout(),

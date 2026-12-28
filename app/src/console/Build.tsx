@@ -8,6 +8,7 @@ import spec from "../../../agent/openapi.json";
 import { REFUSALS } from "../../../agent/src/treasury/core";
 import { networkOf, throwaway } from "../../../agent/src/treasury/crosschain";
 import { NETWORK_IDS, type NetworkId } from "../../../agent/src/treasury/sdk";
+import { reasonIn } from "../treasury/copy";
 import { cfg, showcase } from "../treasury/store";
 import { secrets } from "./Keys";
 import { call as request, home, onServer, session, type Key } from "./service";
@@ -41,7 +42,7 @@ export function Try({ c, lang, id, canMove, view, reload, onNew }: Ctx) {
   const [reference, setReference] = useState(() => `API-${Math.floor(1000 + Math.random() * 9000)}`);
   const sent = showcase?.transfers?.find((x) => x.net !== "stellar" && x.agent);
   const [follow, setFollow] = useState<{ tx: string; network: NetworkId }>({ tx: sent?.tx ?? "", network: sent?.net ?? "base" });
-  const [answer, setAnswer] = useState<{ ok: boolean; status: string; body: unknown } | null>(null);
+  const [answer, setAnswer] = useState<{ ok: boolean; status: string; body: unknown; said: string } | null>(null);
   const [busy, setBusy] = useState(false), [log, setLog] = useState<Entry[]>([]);
   const alive = useRef(true); useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
@@ -68,10 +69,12 @@ const answer = await ${line[call]};`;
     setBusy(true); setAnswer(null);
     const { status, body, ms } = await request(...(http[call].length === 3 ? http[call] : [...http[call], undefined]) as [string, string, object?], secret).catch((e) => ({ status: 0, body: { error: { code: "offline", message: e?.message || c.offline } }, ms: 0 })) as { status: number; body: any; ms: number };
     if (!alive.current) return;
-    const ok = status > 0 && status < 400 && body.allowed !== false, said = body.error?.code ?? (body.allowed === true ? "allowed" : body.code ?? body.status ?? body.state ?? body.do ?? "ok");
+    const ok = status > 0 && status < 400 && body.allowed !== false, code = body.error?.code ?? (body.allowed === true ? "allowed" : body.code ?? body.status ?? body.state ?? body.do ?? "ok");
     if (body.status === "paid" && target.network !== "stellar") setFollow({ tx: body.tx, network: target.network });
-    setAnswer({ ok, status: `${status || ""} ${said}`.trim(), body }); setBusy(false);
-    setLog((l) => [{ n: l.length, at: new Date(), call, result: `${status || ""} ${said}`.trim(), ok, ms }, ...l].slice(0, 30));
+    const why = body.error?.message ?? body.reason, because = why ? ` ${reasonIn(lang, why)}.` : "", s = p.said;
+    const said = body.error ? `${s.refused}${because}` : call === "check" ? (body.allowed ? s.yes : `${s.no}${because}`) : call === "pay" ? (body.status === "paid" ? s.paid : body.status === "already_paid" ? s.already : `${s.notPaid}${because}`) : call === "review" ? (body.do === "wait" ? `${s.wait}${because}` : s.moved) : s.done;
+    setAnswer({ ok, said, status: `${status || ""} ${code}`.trim(), body }); setBusy(false);
+    setLog((l) => [{ n: l.length, at: new Date(), call, result: `${status || ""} ${code}`.trim(), ok, ms }, ...l].slice(0, 30));
     if (moves) reload();
   }
 
@@ -100,6 +103,7 @@ const answer = await ${line[call]};`;
         </form>
         <div className="ub-side">
           <Code c={c} tabs={[["SDK", js], ["cURL", curl(...(http[call] as [string, string, object?]))]]} />
+          {answer && <p className={`ub-said ${answer.ok ? "" : "no"}`} role="status">{answer.said}</p>}
           <div className="ub-code answer" aria-live="polite">
             <div><b>{p.response}</b>{answer && <em className={answer.ok ? "ok" : "no"}>{answer.status}</em>}{link && <a href={link} target="_blank" rel="noreferrer">{p.proof}</a>}</div>
             {answer ? <pre tabIndex={0}><code>{paintAll(JSON.stringify(answer.body, null, 2))}</code></pre> : <p>{busy ? p.running : p.empty}</p>}
@@ -169,7 +173,7 @@ export function Api({ c, id }: Ctx) {
             const rows: [string, Schema, boolean][] = [...o.parameters.map((x: any) => [x.name, { ...x.schema, description: x.description }, !!x.required]), ...Object.entries(body.properties ?? {}).map(([k, v]) => [k, v, !!body.required?.includes(k)] as [string, Schema, boolean])];
             return (
               <details key={o.operationId} className="ub-route">
-                <summary><b className={o.method}>{o.method}</b><code>{o.path}</code><span>{o.summary}</span></summary>
+                <summary><b className={o.method}>{o.method}</b><code>{o.path}</code><span>{a.names[o.operationId] ?? o.summary}</span></summary>
                 <p>{o.description}</p>
                 {rows.length > 0 && <ul className="ub-args">{rows.map(([k, v, must]) => <li key={k}><code>{k}</code><i>{typeOf(solve(v))}{must && ` · ${a.required}`}</i>{v.description && <span>{v.description}</span>}</li>)}</ul>}
                 <Code c={c} text={curl(o.method, o.path.replace("{id}", id).replace("{tx}", "TX").replace("{key}", "key_…").replace("{network}", "base"), example, manage ? "$UPBEAT_ADMIN_KEY" : undefined)} />
@@ -196,7 +200,7 @@ export function OnChain({ c, id }: Ctx) {
       </section>
       <Part h={k.terminal} lead={k.terminalLead}><Code c={c} text={`stellar contract invoke --network testnet --source YOUR_ACCOUNT --send=no \\\n  --id ${id} \\\n  -- state`} /></Part>
       <Part h={k.rust} lead={k.rustLead}><Code c={c} text={`stellar contract fetch --network testnet --out-file policy_treasury.wasm \\\n  --wasm-hash ${cfg.wasmHash}`} /><Code c={c} text={`mod treasury {\n    soroban_sdk::contractimport!(file = "policy_treasury.wasm");\n}\n\nlet client = treasury::Client::new(&env, &treasury_id);\nlet ready: i128 = client.state().idle;\nlet paid: bool = client.is_paid(&domain, &wallet, &reference);`} /></Part>
-      <Part h={k.errors} lead={k.errorsLead}><ul className="ub-args two">{Object.entries(REFUSALS).filter(([n]) => Number(n) < 200).map(([n, name]) => <li key={n}><code>#{n}</code><span>{name}</span></li>)}</ul></Part>
+      <Part h={k.errors} lead={k.errorsLead}><ul className="ub-args two">{Object.entries(REFUSALS).filter(([n]) => Number(n) < 200).map(([n, name]) => <li key={n}><code>#{n}</code><span><b>{name}</b> {k.why[name]}</span></li>)}</ul></Part>
     </>
   );
 }

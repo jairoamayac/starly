@@ -13,4 +13,8 @@ export type Door = {
   /** Whoever is already in, from this visit or an earlier one. */
   who(): Promise<Account | null>;
   leave(): Promise<void>;
+  /** Only when the app in Privy has Google on. The page goes to Google and comes back with `?privy_oauth_…`. */
+  google?(): Promise<void>;
+  /** Finishes coming in after Google sent the page back. */
+  back(): Promise<Account>;
 };
