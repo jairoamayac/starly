@@ -21,6 +21,8 @@
     "orbit:e2e": "tsx src/treasury/orbit-e2e.ts",
     "theft:e2e": "tsx src/treasury/theft-e2e.ts",
     "proofs": "tsx src/treasury/proofs.ts",
+    "api": "tsx src/treasury/api-cli.ts",
+    "api:e2e": "tsx src/treasury/api-e2e.ts",
     "test": "node --import tsx --test src/treasury/*.test.ts"
   },
   "license": "Apache-2.0",

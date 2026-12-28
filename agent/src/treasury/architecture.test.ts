@@ -25,7 +25,7 @@ test("modules never import each other in a circle", () => {
 });
 test("the app only uses the agent's modules, never its scripts or a server (ADR 5)", () => {
   for (const f of readdirSync(new URL(app, import.meta.url)).filter((x) => /\.tsx?$/.test(x)))
-    for (const i of imports(app + f)) if (i.from.includes("agent/src")) assert.match(i.from, /treasury\/(rules|trip|core|crosschain|pay)$/, `${f} imports ${i.from}`);
+    for (const i of imports(app + f)) if (i.from.includes("agent/src")) assert.match(i.from, /treasury\/(rules|trip|core|crosschain|pay|demo|sdk)$/, `${f} imports ${i.from}`);
 });
 test("the first page loads without the Stellar SDK", () => {
   for (const f of ["store.ts", "Welcome.tsx", "Treasury.tsx", "copy.ts"])

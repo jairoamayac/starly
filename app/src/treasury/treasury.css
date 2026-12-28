@@ -52,6 +52,8 @@ html:has(.ub) { overflow-x: clip; }
 .ub-tools { display: flex; margin-left: auto; }
 .ub-tools button { display: grid; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 50%; background: none; font-weight: 600; font-size: 14px; }
 .ub-tools button:hover { background: var(--sink); }
+.ub .ub-tools a { display: grid; place-items: center; height: 42px; padding: 0 14px; border-radius: 99px; font-size: 14px; font-weight: 600; text-decoration: none; }
+.ub .ub-tools a:hover { background: var(--sink); }
 .ub-tools svg, .ub-tabs svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
 .ub-tabs { display: flex; gap: 4px; padding: 5px; border-radius: 99px; background: #0f0f0f; color: #fff; }
 :root[data-theme="dark"] .ub-tabs { background: #2a2a28; }

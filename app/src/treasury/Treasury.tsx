@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import type { Tab } from "./Board";
 import { Welcome } from "./Welcome";
 import { Hop, Mark, StellarLogo } from "./brand";
@@ -8,6 +8,9 @@ import "./treasury.css";
 
 // The treasury screens and the Stellar SDK wait until someone opens a treasury.
 const Board = lazy(() => import("./Board").then((m) => ({ default: m.Board })));
+
+const Developers = lazy(() => import("./Developers"));
+const isDev = () => /^#developers(\/|$)/.test(location.hash);
 
 const REPO = "https://github.com/truway-xyz/upbeat";
 const STEPS: SetupStep[] = ["accounts", "rules", "dollars", "deposit", "payee"];
@@ -26,6 +29,8 @@ export default function Treasury() {
   const [shared, setShared] = useState(() => sharedFrom(location.hash));
   const [mode, setMode] = useState<"welcome" | "setup" | "demo">(() => (demoStore.get() ? "demo" : "welcome"));
   const [credits, setCredits] = useState(() => location.hash === "#credits");
+  const [dev, setDev] = useState(isDev);
+  const toDev = useRef(false); // where to go once the demo is ready
   const [tab, setTab] = useState<Tab>("home");
   const [done, setDone] = useState<SetupStep[]>([]);
   const [rules, setRules] = useState<Rules>();
@@ -35,7 +40,7 @@ export default function Treasury() {
   useEffect(() => { document.documentElement.dataset.theme = dark ? "dark" : "light"; localStorage.setItem("theme", dark ? "dark" : "light"); }, [dark]);
   useEffect(() => { document.documentElement.lang = lang; localStorage.setItem("lang", lang); }, [lang]);
   useEffect(() => {
-    const on = () => { setShared(sharedFrom(location.hash)); setCredits(location.hash === "#credits"); setTab("home"); scrollTo(0, 0); };
+    const on = () => { setShared(sharedFrom(location.hash)); setCredits(location.hash === "#credits"); setDev(isDev()); setTab("home"); scrollTo(0, 0); };
     addEventListener("hashchange", on);
     return () => removeEventListener("hashchange", on);
   }, []);
@@ -46,9 +51,10 @@ export default function Treasury() {
     return () => removeEventListener("storage", on);
   }, []);
   const save = useCallback((d: Demo | null) => { demoStore.set(d); setDemo(d); }, []);
-  const closeShared = () => { history.replaceState(null, "", location.pathname + location.search); setShared(null); setCredits(false); setTab("home"); };
+  const closeShared = () => { history.replaceState(null, "", location.pathname + location.search); setShared(null); setCredits(false); setDev(false); setTab("home"); };
 
-  async function open(r?: Rules) {
+  async function open(r?: Rules, back = false) {
+    toDev.current = back;
     closeShared();
     // One demo per browser: opening another would throw away the only keys to the first.
     if (demo) return setMode("demo");
@@ -62,13 +68,15 @@ export default function Treasury() {
       const made = await openDemo((s) => setDone((x) => [...x, s]), r);
       save(demoStore.get() ?? made); // another tab may have opened one meanwhile
       setMode("demo");
+      if (toDev.current) location.hash = "developers/try";
     } catch (e) {
       setError((e as Error).message);
     }
   }
 
-  const board = !credits && (!!shared || (mode === "demo" && !!demo));
-  const welcome = !credits && !shared && mode === "welcome";
+  const page = credits || dev;
+  const board = !page && (!!shared || (mode === "demo" && !!demo));
+  const welcome = !page && !shared && mode === "welcome";
   // Sending needs the owner's key, so a view-only link does not offer it.
   const tabs = shared ? TABS.filter((t) => t !== "send") : TABS;
   const nav = (where: string) => (
@@ -90,6 +98,7 @@ export default function Treasury() {
         <a className="ub-stellar" href="https://stellar.org" target="_blank" rel="noreferrer"><span>{c.built}</span><StellarLogo /></a>
         {board && nav("up")}
         <div className="ub-tools">
+          {!board && !dev && <a href="#developers">{c.developers}</a>}
           <button onClick={() => setLang(lang === "es" ? "en" : "es")} aria-label={lang === "es" ? "Switch to English" : "Cambiar a español"}>{lang === "es" ? "EN" : "ES"}</button>
           <button onClick={() => setDark(!dark)} aria-label={lang === "es" ? "Cambiar tema" : "Change theme"}>
             <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden><circle cx="10" cy="10" r="7" /><path d="M10 3a7 7 0 0 1 0 14Z" fill="currentColor" stroke="none" /></svg>
@@ -102,6 +111,8 @@ export default function Treasury() {
           <div className="ub-head"><h1>{c.creditsPage.title}</h1><button className="ub-btn gold" onClick={closeShared}>{c.creditsPage.back}</button></div>
           <dl className="ub-card">{c.creditsPage.items.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         </main>
+      ) : dev ? (
+        <Developers lang={lang} demo={demo} onOpen={() => open(undefined, true)} onBack={closeShared} />
       ) : shared ? (
         <Board key={shared.id} lang={lang} tab={tab} id={shared.id} fromLedger={shared.fromLedger} refusals={shared.refusals} transfers={shared.transfers} onOpen={() => open()} />
       ) : mode === "welcome" ? (
@@ -118,14 +129,14 @@ export default function Treasury() {
               return <li key={s} className={ok ? "ok" : active ? "on" : ""}><i aria-hidden />{c.steps[s]}</li>;
             })}
           </ol>
-          {error && <div className="ub-error" role="alert"><p>{c.notDone}. {error}</p><button className="ub-btn gold" onClick={() => open(rules)}>{c.retry}</button></div>}
+          {error && <div className="ub-error" role="alert"><p>{c.notDone}. {error}</p><button className="ub-btn gold" onClick={() => open(rules, toDev.current)}>{c.retry}</button></div>}
         </main>
       ) : demo && (
         <Board key={demo.id} lang={lang} tab={tab} id={demo.id} fromLedger={demo.fromLedger} refusals={demo.refusals} transfers={demo.transfers} demo={demo} save={save} onTab={(t) => { setTab(t); scrollTo(0, 0); }}
           onLeave={() => { save(null); setMode("welcome"); setTab("home"); }} />
       )}</Suspense>
 
-      <footer className="ub-foot"><span><a href="#credits">{c.credits}</a><a href={REPO} target="_blank" rel="noreferrer">{c.code}</a></span>
+      <footer className="ub-foot"><span><a href="#developers">{c.developers}</a><a href="#credits">{c.credits}</a><a href={REPO} target="_blank" rel="noreferrer">{c.code}</a></span>
       </footer>
       {board && nav("down")}
     </div>

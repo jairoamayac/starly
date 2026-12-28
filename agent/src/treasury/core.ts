@@ -209,6 +209,19 @@ export function createTreasury(cfg: TreasuryConfig) {
       await sleep(2000);
     }
   }
+  /** For keys we never see: the transaction to sign, and then the way to send it. */
+  async function unsigned(account: string, op: xdr.Operation) {
+    const b = new TransactionBuilder(await again(() => server.getAccount(account)), { fee: "1000000", networkPassphrase: cfg.passphrase });
+    const tx = b.addOperation(op).setTimeout(300).build(), sim = await again(() => server.simulateTransaction(tx));
+    if (!rpc.Api.isSimulationSuccess(sim)) throw refusal((sim as any).error ?? "failed");
+    return { xdr: rpc.assembleTransaction(tx, sim).build().toXDR(), signer: account, networkPassphrase: cfg.passphrase };
+  }
+  async function submitSigned(signedXdr: string): Promise<{ hash: string }> {
+    const hash = await submit(TransactionBuilder.fromXDR(signedXdr, cfg.passphrase));
+    const r = await wait(hash).catch((e) => { throw Object.assign(e, { hash }); });
+    if (r.status !== "SUCCESS") throw new Error("The operation failed on the network");
+    return { hash };
+  }
   const call = (kp: Keypair, id: string, method: string, ...args: xdr.ScVal[]) =>
     send(kp, new Contract(id).call(method, ...args));
 
@@ -476,7 +489,7 @@ export function createTreasury(cfg: TreasuryConfig) {
   }
 
   return {
-    cfg, server, link, read, send, sendNoted, outcome, call, attempt, refusedWith, priceOf, readsPrice, state, history, rate, step, agentMove, deposit, withdraw, setPaused, setPolicy, setVenue, ownerRecall,
+    cfg, server, link, read, policyVal, unsigned, submitSigned, send, sendNoted, outcome, call, attempt, refusedWith, priceOf, readsPrice, state, history, rate, step, agentMove, deposit, withdraw, setPaused, setPolicy, setVenue, ownerRecall,
     attemptAllocate, attemptTake, attemptDirect, payDirect, paidDirect, signedPayment, fund, getTestDollars, give, dollarsOf, deploy, deployContract,
   };
 }

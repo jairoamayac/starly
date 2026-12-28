@@ -1,0 +1,86 @@
+{
+  "at": "2026-12-28T18:47:12.808Z",
+  "treasury": "CCJN2TIPRUADLLA4DWY4W7TZYCRT2ZFKR37EOTIWURJVMQEU5U25PLQQ",
+  "checks": [
+    {
+      "check": "without the key nobody gets in",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "check": "reads the treasury",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "check": "puts idle money to work",
+      "ok": true,
+      "note": "https://stellar.expert/explorer/testnet/tx/a1e20cd49902cc17b06e571bb383eeb7bb0dc4dfc8c9f75aed95f1a2da998b3a"
+    },
+    {
+      "check": "says yes before paying",
+      "ok": true,
+      "note": "Bill INV-001 from Design studio needs it"
+    },
+    {
+      "check": "the same bill sent twice at once is paid once",
+      "ok": true,
+      "note": "https://stellar.expert/explorer/testnet/tx/3dfd1b6fc289296f5febde37805f4985e6433e012a8ef13fff749dbd060c959e"
+    },
+    {
+      "check": "it brought back only what was missing",
+      "ok": true,
+      "note": "30"
+    },
+    {
+      "check": "the money that left is the bill, to the cent",
+      "ok": true,
+      "note": "420.0000172"
+    },
+    {
+      "check": "says no to a bill already paid",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "check": "a stranger is not paid",
+      "ok": true,
+      "note": "The owner never approved that recipient"
+    },
+    {
+      "check": "over the limit is not paid",
+      "ok": true,
+      "note": "$120 is over the limit of $100 for one payment"
+    },
+    {
+      "check": "the agent's key cannot approve anyone",
+      "ok": true,
+      "note": "The network did not accept it: \"txBadAuth\""
+    },
+    {
+      "check": "the owner approves it in their own wallet",
+      "ok": true,
+      "note": "https://stellar.expert/explorer/testnet/tx/b48e10989d8ab761e54522aabf80916e88d1d27a06fd11ac2ab063cb31101a90"
+    },
+    {
+      "check": "and it is paid on Stellar",
+      "ok": true,
+      "note": "https://stellar.expert/explorer/testnet/tx/e70e63a040c07d5a06731a1779d5481d0f50cfd9678a7e3ada3a9d61cafddfe4"
+    },
+    {
+      "check": "paused by the owner, nothing leaves",
+      "ok": true,
+      "note": "https://stellar.expert/explorer/testnet/tx/e675468243f1577c3be019abf6be40b69867cc269bfb4bcd0892251ad5929221"
+    },
+    {
+      "check": "the payment abroad arrived",
+      "ok": true,
+      "note": "https://sepolia.basescan.org/tx/0x0c90ed39867d76e11991e67f30b3faccf49b9577843fc8c2657483d5937fc16c"
+    },
+    {
+      "check": "the record has both payments",
+      "ok": true,
+      "note": "9 entries"
+    }
+  ]
+}

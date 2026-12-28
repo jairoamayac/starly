@@ -2,7 +2,7 @@ import type { Plan } from "../../../agent/src/treasury/core";
 
 export type Lang = "en" | "es";
 const en = {
-  built: "Built on",
+  developers: "Developers", built: "Built on",
   net: "Test money",
   chapters: [
     ["Idle cash, now upbeat.", "An agent puts your startup's dollars to work and pays the bills, inside limits a contract enforces."],
@@ -141,7 +141,7 @@ const en = {
   },
 };
 const es: typeof en = {
-  built: "Hecho sobre",
+  developers: "Developers", built: "Hecho sobre",
   net: "Dinero de prueba",
   chapters: [
     ["Tu dinero quieto, ahora con ritmo.", "Un agente pone a rendir tus dólares y paga tus facturas, con límites que un contrato hace cumplir."],

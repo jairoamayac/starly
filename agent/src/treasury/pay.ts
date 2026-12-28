@@ -21,9 +21,10 @@ export function createPayer(t: Treasury, x: Crosschain) {
   const to = (b: { domain: number; wallet: string }) => [u32(b.domain), bytes(fromHex(b.wallet))];
   const args = (b: Bill, fee: number, reason: string) => [...to(b), i128(b.amount), i128(fee), str(b.reference), str(reason.slice(0, 200))];
 
+  const payeeArgs = async (net: Network, address: string, name: string) => [u32(net.domain), bytes(walletBytes(net, address)), bytes(await accountBytes(net, address)), str(name)];
   /** Owner only, once per payee: the contract never lets it be edited. */
   const approve = async (owner: Keypair, id: string, net: Network, address: string, name: string): Promise<Sent> =>
-    t.call(owner, id, "approve_payee", u32(net.domain), bytes(walletBytes(net, address)), bytes(await accountBytes(net, address)), str(name));
+    t.call(owner, id, "approve_payee", ...await payeeArgs(net, address, name));
   const setPayee = (owner: Keypair, id: string, p: { domain: number; wallet: string }, allowed: boolean) =>
     t.call(owner, id, "set_payee", ...to(p), xdr.ScVal.scvBool(allowed));
   const isPaid = (id: string, b: Bill): Promise<boolean> => b.domain === STELLAR.domain ? t.paidDirect(id, addressOf(b), b.reference) : t.read(id, "is_paid", ...to(b), str(b.reference));
@@ -80,6 +81,6 @@ export function createPayer(t: Treasury, x: Crosschain) {
   const attemptApprove = (agent: Keypair, id: string, b: { domain: number; wallet: string }) =>
     t.attempt(agent, id, "approve_payee", [...to(b), bytes(fromHex(b.wallet)), str("Approved by the agent")]);
 
-  return { attemptApprove, approve, setPayee, isPaid, feeFor, step, settle, payAsOwner, attemptPay };
+  return { to, payeeArgs, attemptApprove, approve, setPayee, isPaid, feeFor, step, settle, payAsOwner, attemptPay };
 }
 export type Payer = ReturnType<typeof createPayer>;

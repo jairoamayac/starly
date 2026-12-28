@@ -79,4 +79,4 @@ export function sharedFrom(hash: string): Showcase | null {
 export const DEMO_CASH = 500;
 export type Rules = { cap: number; minIdle: number };
 
-export type SetupStep = "accounts" | "rules" | "dollars" | "deposit" | "payee";
+export type { SetupStep } from "../../../agent/src/treasury/demo";

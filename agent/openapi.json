@@ -1,0 +1,1304 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Upbeat API",
+    "version": "0.1.0",
+    "summary": "Payments and yield from a Stellar treasury, inside limits a contract enforces.",
+    "description": "You run this server next to your own backend. It holds the agent's key, never the owner's. Stellar testnet, not audited.",
+    "license": {
+      "name": "Apache 2.0",
+      "identifier": "Apache-2.0"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8788",
+      "description": "npm run api"
+    }
+  ],
+  "security": [
+    {
+      "apiKey": []
+    }
+  ],
+  "paths": {
+    "/v1/treasuries/{id}": {
+      "get": {
+        "operationId": "getTreasury",
+        "summary": "Read a treasury",
+        "description": "Balance, limits, who it can pay and where the money works.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^C[A-Z2-7]{55}$"
+            },
+            "description": "The treasury's address",
+            "example": "CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The treasury now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Treasury"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is wrong; nothing was sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The network did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/treasuries/{id}/payments/check": {
+      "post": {
+        "operationId": "checkPayment",
+        "summary": "Check a payment",
+        "description": "Would the rules let it out right now? Sends nothing.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^C[A-Z2-7]{55}$"
+            },
+            "description": "The treasury's address",
+            "example": "CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "network": {
+                    "type": "string",
+                    "enum": [
+                      "stellar",
+                      "base",
+                      "solana",
+                      "arc",
+                      "arbitrum",
+                      "avalanche"
+                    ],
+                    "default": "stellar"
+                  },
+                  "to": {
+                    "type": "string",
+                    "description": "The recipient's address on that network"
+                  },
+                  "amount": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "description": "Dollars, up to 7 decimals"
+                  },
+                  "reference": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "description": "Your invoice number. The same one is never paid twice (on Stellar, for about a day)"
+                  }
+                },
+                "required": [
+                  "to",
+                  "amount",
+                  "reference"
+                ]
+              },
+              "example": {
+                "network": "base",
+                "to": "0x8ba1f109551bD432803012645Ac136ddd64DBA72",
+                "amount": 20,
+                "reference": "INV-001"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer, with the reason",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Check"
+                },
+                "example": {
+                  "allowed": false,
+                  "code": "over_payment",
+                  "reason": "$120 is over the limit of $100 for one payment",
+                  "fee": 0.05
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is wrong; nothing was sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The network did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/treasuries/{id}/payments": {
+      "post": {
+        "operationId": "createPayment",
+        "summary": "Pay",
+        "description": "Brings back from yield only what is missing, and pays. Safe to repeat with the same reference.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^C[A-Z2-7]{55}$"
+            },
+            "description": "The treasury's address",
+            "example": "CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "network": {
+                    "type": "string",
+                    "enum": [
+                      "stellar",
+                      "base",
+                      "solana",
+                      "arc",
+                      "arbitrum",
+                      "avalanche"
+                    ],
+                    "default": "stellar"
+                  },
+                  "to": {
+                    "type": "string",
+                    "description": "The recipient's address on that network"
+                  },
+                  "amount": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "description": "Dollars, up to 7 decimals"
+                  },
+                  "reference": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "description": "Your invoice number. The same one is never paid twice (on Stellar, for about a day)"
+                  }
+                },
+                "required": [
+                  "to",
+                  "amount",
+                  "reference"
+                ]
+              },
+              "example": {
+                "network": "base",
+                "to": "0x8ba1f109551bD432803012645Ac136ddd64DBA72",
+                "amount": 20,
+                "reference": "INV-001"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Paid, now or before",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Paid"
+                },
+                "example": {
+                  "status": "paid",
+                  "tx": "9f…",
+                  "link": "https://stellar.expert/explorer/testnet/tx/9f…",
+                  "fee": 0.05,
+                  "broughtBack": []
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This server has no agent key for that treasury",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The rules do not allow it. The field retry says whether the same request may work later",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotPaid"
+                },
+                "example": {
+                  "status": "not_paid",
+                  "code": "cap_used",
+                  "reason": "Only $5 of the daily limit is left. It goes out when the limit resets",
+                  "retry": true
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Sent, and still no answer. Repeat the same request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is wrong; nothing was sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The network did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/arrivals/{id}": {
+      "get": {
+        "operationId": "getArrival",
+        "summary": "Follow a payment abroad",
+        "description": "How far a payment to another network got.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "description": "The `tx` that the payment returned"
+          },
+          {
+            "name": "network",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "stellar",
+                "base",
+                "solana",
+                "arc",
+                "arbitrum",
+                "avalanche"
+              ]
+            },
+            "description": "Adds a link to the arrival"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Where it is",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Arrival"
+                },
+                "example": {
+                  "state": "arrived",
+                  "tx": "0x4c…"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is wrong; nothing was sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The network did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/treasuries/{id}/review": {
+      "post": {
+        "operationId": "review",
+        "summary": "Put idle money to work",
+        "description": "The agent looks once and makes at most one move, or says why it waits.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^C[A-Z2-7]{55}$"
+            },
+            "description": "The treasury's address",
+            "example": "CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "hold": {
+                    "type": "number",
+                    "default": 0,
+                    "description": "Dollars to keep ready for bills on the way"
+                  }
+                },
+                "required": []
+              },
+              "example": {
+                "hold": 50
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The move, or the reason to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Review"
+                },
+                "example": {
+                  "do": "allocate",
+                  "venue": "blend_v21",
+                  "name": "Blend v2.1",
+                  "amount": 400,
+                  "code": "best_rate",
+                  "reason": "Best allowed rate: Blend v2.1 at 7.44%",
+                  "tx": "9f…",
+                  "link": "https://stellar.expert/explorer/testnet/tx/9f…"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This server has no agent key for that treasury",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The contract refused it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Sent, and still no answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is wrong; nothing was sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The network did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/treasuries/{id}/activity": {
+      "get": {
+        "operationId": "listActivity",
+        "summary": "List what happened",
+        "description": "Newest first, with who was paid and why. The network keeps about a week.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^C[A-Z2-7]{55}$"
+            },
+            "description": "The treasury's address",
+            "example": "CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Activity"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is wrong; nothing was sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The network did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/treasuries/{id}/owner-actions": {
+      "post": {
+        "operationId": "prepareOwnerAction",
+        "summary": "Prepare what only the owner can do",
+        "description": "Approve or switch off a recipient, change limits, pause, deposit or withdraw. You get a transaction for the owner's wallet to sign: this server never sees that key.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^C[A-Z2-7]{55}$"
+            },
+            "description": "The treasury's address",
+            "example": "CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnerAction"
+              },
+              "example": {
+                "do": "approve",
+                "network": "base",
+                "to": "0x8ba1f109551bD432803012645Ac136ddd64DBA72",
+                "name": "Design studio"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The transaction to sign",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unsigned"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The contract would refuse it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is wrong; nothing was sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The network did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/transactions": {
+      "post": {
+        "operationId": "submitTransaction",
+        "summary": "Send what the owner signed",
+        "description": "Takes the signed transaction and waits for the network.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "xdr": {
+                    "type": "string",
+                    "description": "The signed transaction"
+                  }
+                },
+                "required": [
+                  "xdr"
+                ]
+              },
+              "example": {
+                "xdr": "AAAA…"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tx": {
+                      "type": "string"
+                    },
+                    "link": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "tx",
+                    "link"
+                  ]
+                },
+                "example": {
+                  "tx": "9f…",
+                  "link": "https://stellar.expert/explorer/testnet/tx/9f…"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Sent, and still no answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is wrong; nothing was sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The network did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "apiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "UPBEAT_API_KEY in agent/.env.treasury"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "tx": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "Treasury": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "agent": {
+            "type": "string"
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "balance": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "number"
+              },
+              "ready": {
+                "type": "number"
+              },
+              "working": {
+                "type": "number"
+              },
+              "earned": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "total",
+              "ready",
+              "working",
+              "earned"
+            ]
+          },
+          "limits": {
+            "type": "object",
+            "properties": {
+              "cap": {
+                "type": "number"
+              },
+              "periodSeconds": {
+                "type": "number"
+              },
+              "minIdle": {
+                "type": "number"
+              },
+              "maxPayment": {
+                "type": "number"
+              },
+              "maxFee": {
+                "type": "number"
+              },
+              "minPrice": {
+                "type": "number"
+              },
+              "used": {
+                "type": "number"
+              },
+              "left": {
+                "type": "number"
+              },
+              "resetsAt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "cap",
+              "periodSeconds",
+              "minIdle",
+              "used",
+              "left",
+              "resetsAt"
+            ]
+          },
+          "recipients": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "network": {
+                  "type": "string"
+                },
+                "to": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "allowed": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "network",
+                "to",
+                "name",
+                "allowed"
+              ]
+            }
+          },
+          "places": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "allowed": {
+                  "type": "boolean"
+                },
+                "amount": {
+                  "type": "number"
+                },
+                "yearlyRate": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "allowed",
+                "amount",
+                "yearlyRate"
+              ]
+            }
+          },
+          "ifAgentKeyIsStolen": {
+            "type": "object",
+            "properties": {
+              "toStrangers": {
+                "type": "number"
+              },
+              "toRecipientsNow": {
+                "type": "number"
+              },
+              "toRecipientsAfterReset": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "toStrangers",
+              "toRecipientsNow",
+              "toRecipientsAfterReset"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "owner",
+          "agent",
+          "paused",
+          "balance",
+          "limits",
+          "recipients",
+          "places",
+          "ifAgentKeyIsStolen"
+        ]
+      },
+      "Check": {
+        "type": "object",
+        "properties": {
+          "allowed": {
+            "type": "boolean"
+          },
+          "code": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "fee": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "allowed",
+          "code",
+          "reason",
+          "fee"
+        ]
+      },
+      "Paid": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "paid",
+              "already_paid"
+            ]
+          },
+          "tx": {
+            "type": "string"
+          },
+          "link": {
+            "type": "string"
+          },
+          "fee": {
+            "type": "number"
+          },
+          "broughtBack": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "number"
+                },
+                "tx": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "from",
+                "amount",
+                "tx"
+              ]
+            }
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "NotPaid": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "const": "not_paid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "retry": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "status",
+          "code",
+          "reason",
+          "retry"
+        ]
+      },
+      "Arrival": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "sent",
+              "confirmed",
+              "arrived",
+              "failed"
+            ]
+          },
+          "tx": {
+            "type": "string"
+          },
+          "link": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "Review": {
+        "type": "object",
+        "properties": {
+          "do": {
+            "type": "string",
+            "enum": [
+              "allocate",
+              "recall",
+              "wait"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "venue": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "tx": {
+            "type": "string"
+          },
+          "link": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "do",
+          "code",
+          "reason"
+        ]
+      },
+      "Activity": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "tx": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "network": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "venue": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "at",
+          "tx"
+        ]
+      },
+      "Unsigned": {
+        "type": "object",
+        "properties": {
+          "xdr": {
+            "type": "string"
+          },
+          "signer": {
+            "type": "string"
+          },
+          "networkPassphrase": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "xdr",
+          "signer",
+          "networkPassphrase"
+        ]
+      },
+      "OwnerAction": {
+        "type": "object",
+        "properties": {
+          "do": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "allow",
+              "limits",
+              "pause",
+              "deposit",
+              "withdraw"
+            ]
+          },
+          "network": {
+            "type": "string",
+            "enum": [
+              "stellar",
+              "base",
+              "solana",
+              "arc",
+              "arbitrum",
+              "avalanche"
+            ]
+          },
+          "to": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "allowed": {
+            "type": "boolean"
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "limits": {
+            "type": "object",
+            "properties": {
+              "cap": {
+                "type": "number"
+              },
+              "periodSeconds": {
+                "type": "number"
+              },
+              "minIdle": {
+                "type": "number"
+              },
+              "maxPayment": {
+                "type": "number"
+              },
+              "maxFee": {
+                "type": "number"
+              },
+              "minPrice": {
+                "type": "number"
+              }
+            },
+            "required": []
+          }
+        },
+        "required": [
+          "do"
+        ]
+      }
+    }
+  }
+}
