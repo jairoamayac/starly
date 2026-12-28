@@ -48,6 +48,8 @@ export type Policy = {
   /** The agent stops while a dollar is worth less than this. Zero turns it off. */
   minPrice: number;
 };
+/** Treasuries created before 28 December 2026 only have the first three rules. */
+export type Rules = Policy | Pick<Policy, "cap" | "periodSeconds" | "minIdle">;
 /** Someone the agent may pay. `domain` is Circle's number for the network. */
 export type Payee = { domain: number; wallet: string; name: string; allowed: boolean };
 
@@ -80,6 +82,8 @@ export type TreasuryState = {
   /** What the oracle says a dollar is worth. Null when it does not answer. */
   price: { usd: number; at: number } | null;
   payees: Payee[];
+  /** False in treasuries created before the agent could pay. */
+  pays: boolean;
   paused: boolean;
   idle: number;
   principal: number;
@@ -147,9 +151,13 @@ const struct = (o: Record<string, xdr.ScVal>) =>
   xdr.ScVal.scvMap(Object.keys(o).sort().map((k) => new xdr.ScMapEntry({ key: sym(k), val: o[k] })));
 const venueVal = (v: { kind: VenueKind; address: string; allowed: boolean }) =>
   struct({ kind: xdr.ScVal.scvVec([sym(v.kind)]), address: addr(v.address), allowed: xdr.ScVal.scvBool(v.allowed) });
-const policyVal = (p: Policy) => struct({
+const policyVal = (p: Rules) => struct({
   cap: i128(toUnits(p.cap)), period: u64(p.periodSeconds), min_idle: i128(toUnits(p.minIdle)),
-  max_payment: i128(toUnits(p.maxPayment)), max_fee: i128(toUnits(p.maxFee)), min_price: i128(toUnits(p.minPrice)),
+  ...("maxPayment" in p && { max_payment: i128(toUnits(p.maxPayment)), max_fee: i128(toUnits(p.maxFee)), min_price: i128(toUnits(p.minPrice)) }),
+});
+/** The rules of a treasury, ready to change one of them. */
+export const rulesOf = (s: TreasuryState): Rules => ({
+  cap: s.cap, periodSeconds: s.periodSeconds, minIdle: s.minIdle, ...(s.pays && { maxPayment: s.maxPayment, maxFee: s.maxFee, minPrice: s.minPrice }),
 });
 const none = xdr.ScVal.scvVoid();
 export const toHex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -168,7 +176,8 @@ export function priceProblem(s: TreasuryState): { code: string; reason: string }
 /**
  * What the agent does next. Fixed rules, no model: the same numbers always give the same
  * move. The contract checks every limit again, so a mistake here cannot break the policy.
- * `hold` is money promised to payments that are waiting: it is not put to work.
+ * `hold` is money promised to payments that are waiting: it is not put to work. If there is
+ * anyone to pay, room for one payment is also kept in the daily limit.
  */
 export function decide(s: TreasuryState, hold = 0): Plan {
   if (s.paused) return { do: "wait", code: "paused", reason: "Paused by the owner" };
@@ -192,9 +201,10 @@ export function decide(s: TreasuryState, hold = 0): Plan {
   if (!best) return { do: "wait", code: "no_place", reason: "No allowed place pays and lets money out right now" };
   const price = priceProblem(s);
   if (price) return { do: "wait", ...price };
-  const free = s.idle - s.minIdle - hold, left = s.left - hold;
+  const room = s.payees.some((p) => p.allowed) ? Math.min(s.maxPayment, s.cap / 2) : 0;
+  const free = s.idle - s.minIdle - hold, left = s.left - Math.max(hold, room);
   if (free < 1) return { do: "wait", code: "all_working", reason: `Only the ${s.minIdle} kept available is left` };
-  if (left < 1 && s.left >= 1) return { do: "wait", code: "held", reason: "What is left of the limit is kept for a payment" };
+  if (left < 1 && s.left >= 1) return { do: "wait", code: "held", reason: "What is left of the daily limit is kept for payments" };
   if (left < 1) return { do: "wait", code: "cap_used", reason: `The limit of ${s.cap} for this period is used up` };
   const amount = Math.floor(Math.min(free, left) * 100) / 100;
   return {
@@ -332,7 +342,8 @@ export function createTreasury(cfg: TreasuryConfig) {
       const [value, r] = await Promise.all([v.id in onchain ? read(id, "venue_value", sym(v.id)) : 0n, rate(v)]);
       return { ...v, value: fromUnits(value), rate: r };
     }));
-    const price = await priceOf(s.oracle);
+    const pays = !!s.cctp;
+    const price = pays ? await priceOf(s.oracle) : null;
     const idle = fromUnits(s.idle);
     const total = idle + venues.reduce((a, v) => a + v.value, 0);
     const cap = fromUnits(s.policy.cap);
@@ -340,8 +351,8 @@ export function createTreasury(cfg: TreasuryConfig) {
     return {
       id, owner: s.owner, agent: s.agent, cap, used, left: Math.max(0, cap - used),
       periodSeconds: Number(s.policy.period), periodEndsAt: (Number(s.window.start) + Number(s.policy.period)) * 1000,
-      minIdle: fromUnits(s.policy.min_idle), maxPayment: fromUnits(s.policy.max_payment), maxFee: fromUnits(s.policy.max_fee), minPrice: fromUnits(s.policy.min_price),
-      price, payees: s.payees.map((p: any): Payee => ({ domain: p.domain, wallet: toHex(p.wallet), name: String(p.name), allowed: p.allowed })), paused: s.paused, idle, principal: fromUnits(s.principal),
+      minIdle: fromUnits(s.policy.min_idle), pays, maxPayment: fromUnits(s.policy.max_payment ?? 0), maxFee: fromUnits(s.policy.max_fee ?? 0), minPrice: fromUnits(s.policy.min_price ?? 0),
+      price, payees: (s.payees ?? []).map((p: any): Payee => ({ domain: p.domain, wallet: toHex(p.wallet), name: String(p.name), allowed: p.allowed })), paused: s.paused, idle, principal: fromUnits(s.principal),
       total, earned: total - fromUnits(s.principal), venues,
     };
   }
@@ -380,7 +391,7 @@ export function createTreasury(cfg: TreasuryConfig) {
   const deposit = (owner: Keypair, id: string, amount: number) => call(owner, id, "deposit", addr(owner.publicKey()), i128(toUnits(amount)));
   const withdraw = (owner: Keypair, id: string, to: string, amount: number) => call(owner, id, "withdraw", addr(to), i128(toUnits(amount)));
   const setPaused = (owner: Keypair, id: string, paused: boolean) => call(owner, id, "set_paused", xdr.ScVal.scvBool(paused));
-  const setPolicy = (owner: Keypair, id: string, p: Policy) => call(owner, id, "set_policy", policyVal(p));
+  const setPolicy = (owner: Keypair, id: string, p: Rules) => call(owner, id, "set_policy", policyVal(p));
   const setVenue = (owner: Keypair, id: string, v: VenueInfo, allowed: boolean) =>
     call(owner, id, "set_venue", sym(v.id), venueVal({ ...v, allowed }));
   const ownerRecall = (owner: Keypair, id: string, venue: string, amount: number, reason: string) =>

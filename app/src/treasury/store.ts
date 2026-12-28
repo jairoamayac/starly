@@ -4,10 +4,11 @@
  */
 import type { TreasuryConfig } from "../../../agent/src/treasury/core";
 import type { NetworkId } from "../../../agent/src/treasury/crosschain";
+import type { Bill } from "../../../agent/src/treasury/pay";
 import raw from "../../../agent/treasury.json";
 
 export type Refusal = { rule: string; at: string; tx: string };
-export type Showcase = { id: string; fromLedger: number; refusals: Refusal[] };
+export type Showcase = { id: string; fromLedger: number; refusals: Refusal[]; transfers?: Transfer[] };
 const { showcase: sc, ...config } = raw as unknown as TreasuryConfig & { showcase: Showcase | null };
 export const showcase = sc;
 export const cfg: TreasuryConfig = config;
@@ -21,8 +22,12 @@ export type Transfer = {
   stage: "out" | "ready" | "sent" | "confirmed" | "arrived" | "failed";
   /** Withdrawal from the treasury, departure from Stellar, arrival on the other network. */
   outTx: string; tx?: string; landed?: string; seconds?: number;
+  /** Set when the agent paid it: who, and the invoice. */
+  agent?: { name: string; reference: string };
 };
-export type Demo = { id: string; owner: string; agent: string; fromLedger: number; started: boolean; returned?: boolean; refusals: Refusal[]; transfers?: Transfer[] };
+/** A bill the agent has not paid yet, and why. */
+export type Waiting = Bill & { why?: string };
+export type Demo = { id: string; owner: string; agent: string; fromLedger: number; started: boolean; returned?: boolean; refusals: Refusal[]; transfers?: Transfer[]; bills?: Waiting[] };
 const KEY = "upbeat_demo";
 const OLD_KEY = "confluence_demo_treasury"; // demos opened before the product was renamed
 export const demoStore = {
@@ -64,4 +69,4 @@ export function sharedFrom(hash: string): Showcase | null {
 export const DEMO_CASH = 500;
 export type Rules = { cap: number; minIdle: number };
 
-export type SetupStep = "accounts" | "rules" | "dollars" | "deposit";
+export type SetupStep = "accounts" | "rules" | "dollars" | "deposit" | "payee";

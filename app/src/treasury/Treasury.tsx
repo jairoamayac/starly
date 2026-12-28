@@ -10,7 +10,7 @@ import "./treasury.css";
 const Board = lazy(() => import("./Board").then((m) => ({ default: m.Board })));
 
 const REPO = "https://github.com/truway-xyz/confluence";
-const STEPS: SetupStep[] = ["accounts", "rules", "dollars", "deposit"];
+const STEPS: SetupStep[] = ["accounts", "rules", "dollars", "deposit", "payee"];
 const TABS: Tab[] = ["home", "rules", "send", "activity"];
 const ICONS: Record<Tab, string> = {
   home: "M3 9l7-6 7 6v8H3zM8 17v-5h4v5",
@@ -96,7 +96,7 @@ export default function Treasury() {
           <dl className="ub-card">{c.creditsPage.items.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         </main>
       ) : shared ? (
-        <Board key={shared.id} lang={lang} tab={tab} id={shared.id} fromLedger={shared.fromLedger} refusals={shared.refusals} onOpen={() => open()} />
+        <Board key={shared.id} lang={lang} tab={tab} id={shared.id} fromLedger={shared.fromLedger} refusals={shared.refusals} transfers={shared.transfers} onOpen={() => open()} />
       ) : mode === "welcome" ? (
         <Welcome lang={lang} onOpen={open} onWatch={showcase ? () => { location.href = shareLink(showcase!.id, showcase!.fromLedger); } : undefined} />
       ) : mode === "setup" ? (
@@ -114,7 +114,7 @@ export default function Treasury() {
           {error && <div className="ub-error" role="alert"><p>{c.notDone}. {error}</p><button className="ub-btn gold" onClick={() => open(rules)}>{c.retry}</button></div>}
         </main>
       ) : demo && (
-        <Board key={demo.id} lang={lang} tab={tab} id={demo.id} fromLedger={demo.fromLedger} refusals={demo.refusals} demo={demo} save={save} onTab={(t) => { setTab(t); scrollTo(0, 0); }}
+        <Board key={demo.id} lang={lang} tab={tab} id={demo.id} fromLedger={demo.fromLedger} refusals={demo.refusals} transfers={demo.transfers} demo={demo} save={save} onTab={(t) => { setTab(t); scrollTo(0, 0); }}
           onLeave={() => { save(null); setMode("welcome"); setTab("home"); }} />
       )}</Suspense>
 

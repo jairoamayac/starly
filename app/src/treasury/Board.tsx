@@ -1,22 +1,24 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Keypair } from "@stellar/stellar-sdk";
-import { Refused, decide, type Holding, type Move, type TreasuryState } from "../../../agent/src/treasury/core";
-import { networkOf } from "../../../agent/src/treasury/crosschain";
+import { Refused, decide, rulesOf, toHex, type Holding, type Move, type TreasuryState } from "../../../agent/src/treasury/core";
+import { addressOf, networkByDomain, networkOf, payeeKey, throwaway, walletBytes } from "../../../agent/src/treasury/crosschain";
+import { decidePay, held, type Bill } from "../../../agent/src/treasury/pay";
 import { Activity, record } from "./Activity";
+import { Pay, type NewPayee } from "./Pay";
 import { Send, type Order } from "./Send";
 import { Hop } from "./brand";
 import { COPY, money, pct, planText, type Copy, type Lang } from "./copy";
-import { cross, shareLink, t as net, type Demo, type Refusal, type Transfer } from "./session";
+import { cross, payer, shareLink, t as net, type Demo, type Refusal, type Transfer } from "./session";
 
 export type Tab = "home" | "rules" | "send" | "activity";
-type Rule = "cap" | "place" | "take";
-type Busy = null | "agent" | "back" | "pause" | "limit" | "keep" | "cash" | "place_set" | "send" | Rule;
+type Rule = "cap" | "place" | "take" | "payee";
+type Busy = null | "agent" | "back" | "pause" | "limit" | "keep" | "cash" | "place_set" | "send" | "pay" | "approve" | "payee_set" | "maxPayment" | "maxFee" | "minPrice" | Rule;
 type Props = {
-  lang: Lang; tab: Tab; id: string; fromLedger: number; refusals: Refusal[];
+  lang: Lang; tab: Tab; id: string; fromLedger: number; refusals: Refusal[]; transfers?: Transfer[];
   demo?: Demo; save?: (d: Demo) => void; onLeave?: () => void; onTab?: (t: Tab) => void; onOpen?: () => void;
 };
 
-export function Board({ lang, tab, id, fromLedger, refusals, demo, save, onLeave, onTab, onOpen }: Props) {
+export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], demo, save, onLeave, onTab, onOpen }: Props) {
   const c = COPY[lang];
   const usd = money(lang);
   const [s, setS] = useState<TreasuryState | null>(null);
@@ -25,8 +27,10 @@ export function Board({ lang, tab, id, fromLedger, refusals, demo, save, onLeave
   const [busy, setBusy] = useState<Busy>(null);
   const [down, setDown] = useState(false);
   const [error, setError] = useState<{ at: Busy; text: string } | null>(null);
-  const [last, setLast] = useState<"ok" | string | null>(null);
+  const [last, setLast] = useState<{ code: string; pay?: boolean } | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [way, setWay] = useState<"you" | "agent">("agent");
+  const [now, setNow] = useState("");
   const lock = useRef(false);
   // Several saves can happen inside one operation, so each starts from the newest copy.
   const latestDemo = useRef(demo);
@@ -79,15 +83,16 @@ export function Board({ lang, tab, id, fromLedger, refusals, demo, save, onLeave
   const owner = () => Keypair.fromSecret(demo!.owner);
   const agent = () => Keypair.fromSecret(demo!.agent);
   const start = () => run("agent", async () => {
+    const hold = held(s!, demo!.bills ?? []);
     if (s!.paused) await net.setPaused(owner(), id, false);
     let sent = false;
     // Up to a few moves in a row: bringing back and sending out are separate, checked steps.
     for (let i = 0; i < 3; i++) {
-      const { plan } = await net.step(agent(), id);
+      const { plan } = await net.step(agent(), id, hold);
       if (plan.do === "wait") break;
       sent ||= plan.do === "allocate";
     }
-    if (sent) setLast("ok");
+    if (sent) setLast({ code: "ok" });
     patch(() => ({ started: true }));
   });
   const back = () => run("back", async () => {
@@ -103,15 +108,38 @@ export function Board({ lang, tab, id, fromLedger, refusals, demo, save, onLeave
   const attempt = (rule: Rule) => run(rule, async () => {
     const target = s!.venues.find((v) => v.allowed);
     const blocked = s!.venues.find((v) => !v.allowed);
-    const a = rule === "take" ? await net.attemptTake(agent(), id, 10)
+    const stranger = networkOf("base");
+    const a = rule === "payee" ? await payer.attemptPay(agent(), id, { domain: stranger.domain, wallet: toHex(walletBytes(stranger, throwaway(stranger))), amount: 5, reference: `TEST-${Date.now()}` })
+      : rule === "take" ? await net.attemptTake(agent(), id, 10)
       : rule === "cap" ? await net.attemptAllocate(agent(), id, target!.id, s!.left + 1)
       : await net.attemptAllocate(agent(), id, blocked!.id, 1);
     if (!a.refused) throw new Error(c.notDone);
-    setLast(a.code);
+    setLast({ code: a.code, pay: rule === "payee" });
     patch((d) => ({ refusals: [{ rule: a.code, at: new Date().toISOString(), tx: a.hash }, ...d.refusals].slice(0, 20) }));
   });
-  const setRules = (kind: "limit" | "keep", n: number) => run(kind, () =>
-    net.setPolicy(owner(), id, { cap: kind === "limit" ? n : s!.cap, periodSeconds: s!.periodSeconds, minIdle: kind === "keep" ? n : s!.minIdle }));
+  const setRules = (kind: "limit" | "keep" | "maxPayment" | "maxFee" | "minPrice", n: number) => run(kind, () =>
+    net.setPolicy(owner(), id, { ...rulesOf(s!), [kind === "limit" ? "cap" : kind === "keep" ? "minIdle" : kind]: n }));
+
+  const approve = (p: NewPayee) => run("approve", () => payer.approve(owner(), id, networkOf(p.net), p.to, p.name));
+  const same = (a: Bill, b: Bill) => payeeKey(a) === payeeKey(b) && a.reference === b.reference;
+  const drop = (b: Bill) => patch((d) => ({ bills: (d.bills ?? []).filter((x) => !same(x, b)) }));
+  /** The bill is saved first, so a closed tab never loses it, and the contract never pays it twice. */
+  const pay = (b: Bill) => run("pay", async () => {
+    const keep = (why?: string) => patch((d) => ({ bills: [...(d.bills ?? []).filter((x) => !same(x, b)), { ...b, why }] }));
+    keep();
+    setNow("");
+    try {
+      const r = await payer.settle(agent(), id, b, (p) => p.do === "recall" && setNow(planText(lang, p, usd)));
+      if (!r.done) return keep(r.plan.reason);
+      drop(b);
+      if (r.plan.do !== "pay") throw new Error(c.refused.AlreadyPaid);
+      setLast({ code: "ok", pay: true });
+      const at = new Date().toISOString();
+      track({ id: r.hash!, at, net: networkByDomain(b.domain)!.id, to: addressOf(b), amount: b.amount, fee: r.plan.fee, stage: "sent", outTx: r.hash!, tx: r.hash, agent: { name: r.plan.name, reference: b.reference } });
+    } finally {
+      setNow("");
+    }
+  });
 
   /** Each stage is saved as it happens, so trying again picks up where it stopped. */
   const travel = (o: Order, from?: Transfer) => run("send", async () => {
@@ -151,7 +179,13 @@ export function Board({ lang, tab, id, fromLedger, refusals, demo, save, onLeave
 
   // While the page is open the agent reviews once a minute, like the one in the terminal.
   const review = useRef(() => {});
-  review.current = () => { if (demo?.started && s && !s.paused && !document.hidden && decide(s).do !== "wait") start(); };
+  review.current = () => {
+    if (!demo || !s || s.paused || document.hidden) return;
+    // Bills first. The fee is asked again when it pays, so here it only has to be possible.
+    const due = (demo.bills ?? []).find((b) => decidePay(s, b, 0).do !== "wait");
+    if (due) pay(due);
+    else if (demo.started && decide(s, held(s, demo.bills ?? [])).do !== "wait") start();
+  };
   useEffect(() => {
     if (!demo) return;
     const timer = setInterval(() => review.current(), 60_000);
@@ -160,18 +194,18 @@ export function Board({ lang, tab, id, fromLedger, refusals, demo, save, onLeave
 
   if (!s) return <main className="ub-loading" aria-live="polite"><Hop />{down ? c.offline : c.loading}</main>;
 
-  const plan = decide(s);
+  const plan = decide(s, held(s, demo?.bills ?? []));
   const working = s.total - s.idle >= 0.005 ? s.total - s.idle : 0; // ignore dust
   const err = (...at: Busy[]) => error && at.includes(error.at) && <p className="ub-err" role="alert">{c.notDone}. {error.text}</p>;
   const attempts = (
     <div className="ub-tries">
-      {(["take", "cap", "place"] as const).filter((k) => k === "take" || s.venues.some((v) => v.allowed === (k === "cap"))).map((k) => (
+      {(["take", "payee", "cap", "place"] as const).filter((k) => k === "take" || (k === "payee" ? s.pays :  s.venues.some((v) => v.allowed === (k === "cap")))).map((k) => (
         <button key={k} disabled={!!busy} onClick={() => attempt(k)}>{busy === k ? <><i className="ub-spin" />{c.sending}</> : c.tries[k]}</button>
       ))}
     </div>
   );
   const latest = refusals[0];
-  const checked = last && <Checks c={c} code={last} proof={last !== "ok" && latest ? net.link(latest.tx) : undefined} />;
+  const checked = last && <Checks c={c} code={last.code} pay={last.pay} proof={last.code !== "ok" && latest ? net.link(latest.tx) : undefined} />;
 
   return (
     <main className="ub-stack">
@@ -193,7 +227,7 @@ export function Board({ lang, tab, id, fromLedger, refusals, demo, save, onLeave
 
           <div className={demo ? "ub-cols" : "ub-stack"}>
             {demo && <div className="ub-stack"><Guide c={c} demo={demo} started={demo.started || working > 0.01} busy={busy} attempts={attempts} canStart={plan.do !== "wait" || s.paused} canReturn={working >= 0.01}
-              onStart={start} onBack={back} error={err("agent", "back", "cap", "place", "take")} next={<button className="ub-btn ink" onClick={() => onTab!("send")}>{c.next}</button>} />
+              onStart={start} onBack={back} error={err("agent", "back", "cap", "place", "take", "payee")} next={<button className="ub-btn ink" onClick={() => onTab!("send")}>{c.next}</button>} />
               <Cash c={c} usd={usd} ready={s.idle} mine={mine} busy={busy} error={err("cash")}
                 onMove={(way, n) => run("cash", () => way === "out" ? net.withdraw(owner(), id, owner().publicKey(), n) : net.deposit(owner(), id, n))} /></div>}
             <div className="ub-stack">
@@ -231,6 +265,17 @@ export function Board({ lang, tab, id, fromLedger, refusals, demo, save, onLeave
               {err("keep")}
             </section>
           </div>
+          {s.pays && (
+            <div className="ub-three">
+              {([["maxPayment", c.pay.each, c.pay.eachNote], ["maxFee", c.pay.feeLimit, c.pay.feeNote], ["minPrice", c.pay.floor, s.price ? c.pay.floorNow(usd(s.price.usd, 4)) : c.pay.floorNone]] as const).map(([k, label, text]) => (
+                <section key={k} className="ub-card">
+                  <Limit key={`${k}${s[k]}`} c={c} label={label} value={s[k]} d={k === "maxPayment" ? 0 : 2} usd={usd} saving={busy === k} disabled={!!busy} onSave={demo && ((n) => setRules(k, n))} />
+                  <p className="ub-muted">{text}</p>
+                  {err(k)}
+                </section>
+              ))}
+            </div>
+          )}
           <section className="ub-card">
             <h2>{c.places}</h2>
             <ul className="ub-places">
@@ -242,7 +287,7 @@ export function Board({ lang, tab, id, fromLedger, refusals, demo, save, onLeave
           </section>
           {demo && (
             <div className="ub-cols">
-              <section className="ub-card"><h2>{c.test}</h2><p className="ub-muted">{c.testLead}</p>{attempts}{err("cap", "place", "take")}</section>
+              <section className="ub-card"><h2>{c.test}</h2><p className="ub-muted">{c.testLead}</p>{attempts}{err("cap", "place", "take", "payee")}</section>
               {checked}
             </div>
           )}
@@ -251,15 +296,19 @@ export function Board({ lang, tab, id, fromLedger, refusals, demo, save, onLeave
 
       {tab === "send" && demo && (
         <>
-          <div className="ub-head"><div><h1>{c.send.title}</h1><p className="ub-muted">{c.send.lead}</p></div></div>
-          <Send c={c} usd={usd} ready={s.idle} busy={!!busy} working={busy === "send"} last={demo.transfers?.[0]} error={err("send")}
-            onSend={(o) => travel(o)} onRetry={(x) => travel(x, x)} />
+          <div className="ub-head"><div><h1>{c.send.title}</h1><p className="ub-muted">{way === "agent" && s.pays ? c.pay.lead : c.send.lead}</p></div>
+            {s.pays && <div className="ub-seg">{(["agent", "you"] as const).map((w) => <button key={w} aria-pressed={way === w} onClick={() => { setWay(w); setError(null); }}>{c.pay.ways[w]}</button>)}</div>}</div>
+          {way === "agent" && s.pays ? <Pay c={c} lang={lang} usd={usd} s={s} busy={!!busy} working={busy === "pay" || busy === "approve" || busy === "payee_set" || busy === "payee" ? busy : null} now={now} bills={demo.bills ?? []}
+            last={transfers.find((x) => x.agent)} paid={transfers.filter((x) => x.agent).length} error={err("pay", "approve", "payee_set", "payee")} refusal={last?.pay && last.code !== "ok" && checked}
+            onApprove={approve} onSet={(p, on) => run("payee_set", () => payer.setPayee(owner(), id, p, on))} onPay={pay} onDrop={drop} onTry={() => attempt("payee")} />
+          : <Send c={c} usd={usd} ready={s.idle} busy={!!busy} working={busy === "send"} last={transfers.find((x) => !x.agent)} error={err("send")}
+            onSend={(o) => travel(o)} onRetry={(x) => travel(x, x)} />}
         </>
       )}
 
       {tab === "activity" && (
         <>
-          <Activity c={c} lang={lang} s={s} id={id} moves={moves ?? []} loading={moves === null} items={record(c, lang, s, moves ?? [], refusals, demo?.transfers ?? [])} share={<Share c={c} url={shareLink(id, fromLedger)} />} />
+          <Activity c={c} lang={lang} s={s} id={id} moves={moves ?? []} loading={moves === null} items={record(c, lang, s, moves ?? [], refusals, transfers)} share={<Share c={c} url={shareLink(id, fromLedger)} />} />
           {onLeave && (leaving
             ? <div className="ub-note"><span>{c.leaveAsk}</span><div className="ub-row"><button className="ub-btn" onClick={onLeave}>{c.yes}</button><button className="ub-btn gold" onClick={() => setLeaving(false)}>{c.no}</button></div></div>
             : <button className="ub-link" onClick={() => setLeaving(true)}>{c.leave}</button>)}
@@ -307,8 +356,12 @@ function Guide({ c, demo, started, busy, attempts, canStart, canReturn, onStart,
 }
 
 /** The contract's checks, in its own order, up to the one that stopped the order. */
-function Checks({ c, code, proof }: { c: Copy; code: string; proof?: string }) {
-  const order = [["Paused", c.checks.paused], ["VenueNotAllowed", c.checks.place], ["OverCap", c.checks.cap], ["BelowMinIdle", c.checks.idle]];
+function Checks({ c, code, pay, proof }: { c: Copy; code: string; pay?: boolean; proof?: string }) {
+  const order = [
+    ["Paused", c.checks.paused],
+    ...(pay ? [["PayeeNotApproved", c.checks.payee], ["OverMaxPayment", c.checks.each], ["FeeTooHigh", c.checks.fee], ["AlreadyPaid", c.checks.once]] : [["VenueNotAllowed", c.checks.place]]),
+    ["OverCap", c.checks.cap], ["BelowMinIdle", c.checks.idle], ["PriceTooLow", c.checks.price],
+  ];
   const stop = order.findIndex(([k]) => k === code);
   const list = code === "NotOwner" ? [["NotOwner", c.checks.signer]] : stop < 0 ? order : order.slice(0, stop + 1);
   return (
@@ -320,7 +373,7 @@ function Checks({ c, code, proof }: { c: Copy; code: string; proof?: string }) {
   );
 }
 
-function Limit({ c, label, value, usd, saving, disabled, onSave }: { c: Copy; label: string; value: number; usd: (n: number, d?: number) => string; saving: boolean; disabled: boolean; onSave?: (n: number) => void }) {
+function Limit({ c, label, value, d = 0, usd, saving, disabled, onSave }: { c: Copy; label: string; value: number; d?: number; usd: (n: number, d?: number) => string; saving: boolean; disabled: boolean; onSave?: (n: number) => void }) {
   const [text, setText] = useState<string | null>(null);
   const [bad, setBad] = useState(false);
   const submit = () => {
@@ -333,7 +386,7 @@ function Limit({ c, label, value, usd, saving, disabled, onSave }: { c: Copy; la
     <div className="ub-limit">
       <span>{label}</span>
       {text === null ? (
-        <div className="ub-between"><strong>{usd(value, 0)}</strong>{onSave && <button className="ub-btn small" disabled={disabled} onClick={() => setText(String(value))}>{c.change}</button>}</div>
+        <div className="ub-between"><strong>{usd(value, d)}</strong>{onSave && <button className="ub-btn small" disabled={disabled} onClick={() => setText(String(value))}>{c.change}</button>}</div>
       ) : (
         <form onSubmit={(e) => { e.preventDefault(); submit(); }}>
           <input autoFocus inputMode="decimal" aria-label={label} value={text} onChange={(e) => setText(e.target.value)} />

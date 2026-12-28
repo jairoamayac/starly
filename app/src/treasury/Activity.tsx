@@ -1,50 +1,56 @@
 /** The record: what moved, who signed it, why, and the proof of each thing. */
 import { useState, type ReactNode } from "react";
-import { networkOf } from "../../../agent/src/treasury/crosschain";
+import { addressOf, networkByDomain, networkOf } from "../../../agent/src/treasury/crosschain";
 import type { Move, TreasuryState } from "../../../agent/src/treasury/core";
 import { dayOf, hour, money, reasonIn, short, type Copy, type Lang } from "./copy";
 import { t as net, type Refusal, type Transfer } from "./session";
 
 type Kind = "agent" | "owner" | "refused" | "sent";
 type Item = {
+  by: "agent" | "owner" | "anyone";
   key: string; at: string; kind: Kind; icon: string; tone: string; title: string; amount?: number; sign?: "+" | "−"; why?: string; where?: string;
   state?: string; ok: boolean; tx: string; landed?: { href: string; name: string }; to?: string; fee?: number;
 };
-const ICON: Record<string, string> = { deposited: "+", withdrawn: "−", allocated: "↗", recalled: "↙" };
+const ICON: Record<string, string> = { deposited: "+", withdrawn: "−", allocated: "↗", recalled: "↙", collected: "+" };
 
 export function record(c: Copy, lang: Lang, s: TreasuryState, moves: Move[], refusals: Refusal[], transfers: Transfer[]): Item[] {
   const usd = money(lang), a = c.activity;
   const name = (v?: string) => s.venues.find((x) => x.id === v)?.name ?? v ?? "";
   // A trip to another network already tells the story of its withdrawal.
   const trips = new Set(transfers.map((x) => x.outTx));
+  const net_ = (d?: number) => networkByDomain(d ?? 0)?.name ?? "";
   return [
-    ...moves.filter((m) => !(m.kind === "withdrawn" && trips.has(m.tx))).map((m, i): Item => {
+    ...moves.filter((m) => !((m.kind === "withdrawn" || m.kind === "paid") && trips.has(m.tx))).map((m, i): Item => {
       const byAgent = m.kind === "allocated" || (m.kind === "recalled" && m.reason !== "Owner brings it back");
       const place = name(m.venue);
+      if (m.kind === "paid") return { key: `${m.tx}-${i}`, at: m.at, tx: m.tx, ok: true, by: "agent", kind: "sent", icon: "→", tone: "sent", title: a.sentTo(net_(m.domain)), amount: m.amount, sign: "−", why: reasonIn(lang, m.reason ?? ""), to: addressOf({ domain: m.domain!, wallet: m.wallet! }), fee: m.maxFee };
       return {
-        key: `${m.tx}-${i}`, at: m.at, tx: m.tx, ok: true, kind: byAgent ? "agent" : "owner", icon: ICON[m.kind] ?? "•", tone: m.kind, amount: m.amount,
-        sign: m.kind === "deposited" ? "+" : m.kind === "withdrawn" ? "−" : undefined, where: place || undefined,
-        title: m.kind === "paused_set" ? (m.paused ? c.pausedOn : c.pausedOff) : m.kind === "venue_set" ? `${m.allowed ? c.venueOn : c.venueOff}: ${place}`
+        key: `${m.tx}-${i}`, at: m.at, tx: m.tx, ok: true, by: m.kind === "collected" ? "anyone" : byAgent ? "agent" : "owner", kind: byAgent ? "agent" : "owner", icon: ICON[m.kind] ?? "•", tone: m.kind, amount: m.amount,
+        sign: m.kind === "deposited" || m.kind === "collected" ? "+" : m.kind === "withdrawn" ? "−" : undefined, where: place || undefined,
+        title: m.kind === "paused_set" ? (m.paused ? c.pausedOn : c.pausedOff) : m.kind === "payee_set" ? `${m.allowed ? c.pay.approved : c.pay.switchedOff}: ${m.name}, ${net_(m.domain)}` : m.kind === "venue_set" ? `${m.allowed ? c.venueOn : c.venueOff}: ${place}`
           : m.kind === "allocated" || m.kind === "recalled" ? `${c.moves[m.kind]} ${place}` : c.moves[m.kind] ?? m.kind,
         why: m.kind === "policy_set" ? c.ruleChange(usd(m.cap ?? 0, 0), usd(m.minIdle ?? 0, 0)) : m.reason ? reasonIn(lang, m.reason) : undefined,
       };
     }),
-    ...refusals.map((r): Item => ({ key: r.tx, at: r.at, tx: r.tx, ok: false, kind: "refused", icon: "✕", tone: "no", title: c.refused[r.rule] ?? r.rule, why: a.refusedWhy })),
+    ...refusals.map((r): Item => ({ by: "agent", key: r.tx, at: r.at, tx: r.tx, ok: false, kind: "refused", icon: "✕", tone: "no", title: c.refused[r.rule] ?? r.rule, why: a.refusedWhy })),
     ...transfers.map((x): Item => {
       const n = networkOf(x.net);
-      return { key: x.id, at: x.at, tx: x.tx ?? x.outTx, ok: x.stage !== "failed", kind: "sent", icon: "→", tone: "sent", title: a.sentTo(n.name), amount: x.amount, sign: "−", state: x.stage, to: x.to, fee: x.fee, landed: x.landed ? { href: n.tx(x.landed), name: n.name } : undefined };
+      return { by: x.agent ? "agent" : "owner", why: x.agent && reasonIn(lang, `Bill ${x.agent.reference} from ${x.agent.name}`), key: x.id, at: x.at, tx: x.tx ?? x.outTx, ok: x.stage !== "failed", kind: "sent", icon: "→", tone: "sent", title: a.sentTo(n.name), amount: x.amount, sign: "−", state: x.stage, to: x.to, fee: x.fee, landed: x.landed ? { href: n.tx(x.landed), name: n.name } : undefined };
     }),
   ].sort((x, y) => y.at.localeCompare(x.at));
 }
 
+/** A payment by the agent is both the agent's and money sent out. */
+const fits = (k: "all" | Kind, x: Item) => k === "all" || (k === "agent" ? x.by === "agent" && x.ok : k === "owner" ? x.by === "owner" : x.kind === k);
+
 export function Activity({ c, lang, s, items, moves, loading, id, share }: { c: Copy; lang: Lang; s: TreasuryState; items: Item[]; moves: Move[]; loading: boolean; id: string; share: ReactNode }) {
   const usd = money(lang), a = c.activity;
   const [only, setOnly] = useState<"all" | Kind>("all");
-  const count = (k: "all" | Kind) => (k === "all" ? items.length : items.filter((x) => x.kind === k).length);
+  const count = (k: "all" | Kind) => items.filter((x) => fits(k, x)).length;
   const sum = (k: Move["kind"]) => moves.filter((m) => m.kind === k).reduce((n, m) => n + (m.amount ?? 0), 0);
-  const shown = only === "all" ? items : items.filter((x) => x.kind === only);
+  const shown = items.filter((x) => fits(only, x));
   const days = [...new Set(shown.map((x) => dayOf(lang, x.at)))];
-  const signer = (x: Item) => (x.kind === "agent" || x.kind === "refused" ? a.agent : a.owner);
+  const signer = (x: Item) => ({ agent: a.agent, owner: a.owner, anyone: a.anyone })[x.by];
 
   const statement = () => {
     const rows = [...items].reverse().map((x) => [
@@ -62,8 +68,8 @@ export function Activity({ c, lang, s, items, moves, loading, id, share }: { c: 
         <div className="ub-row"><button className="ub-btn gold" disabled={!items.length} onClick={statement}>{c.statement}</button>{share}</div>
       </div>
       <dl className="ub-figures">
-        <div><dt>{a.put}</dt><dd>{usd(sum("deposited"))}</dd></div>
-        <div><dt>{a.taken}</dt><dd>{usd(sum("withdrawn"))}</dd></div>
+        <div><dt>{a.put}</dt><dd>{usd(sum("deposited") + sum("collected"))}</dd></div>
+        <div><dt>{a.taken}</dt><dd>{usd(sum("withdrawn") + sum("paid"))}</dd></div>
         <div className="gold"><dt>{a.earned}</dt><dd>+{usd(Math.max(0, s.earned), 4)}</dd></div>
         <div className="lilac"><dt>{a.stopped}</dt><dd>{count("refused")}</dd></div>
       </dl>

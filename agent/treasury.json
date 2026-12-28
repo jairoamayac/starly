@@ -42,7 +42,7 @@
     }
   ],
   "policy": {
-    "cap": 250,
+    "cap": 500,
     "periodSeconds": 86400,
     "minIdle": 50,
     "maxPayment": 100,
@@ -50,23 +50,69 @@
     "minPrice": 0.98
   },
   "showcase": {
-    "id": "CCBST43N6CIJDWRRHHVFDK3JBNSKTFNP7BWJBZ3KGQNW22NHSBGRLJR3",
-    "fromLedger": 6481416,
+    "id": "CCYS5KXAJQAOQVKYWENUWZWC2MRQJKMCK4FE7VINWR6XXTWHNNOJOQXI",
+    "fromLedger": 6483555,
     "refusals": [
       {
+        "rule": "PayeeNotApproved",
+        "at": "2026-12-28T07:05:47.226Z",
+        "tx": "dc5640a32001325599e0683523c43846beb30a6871add377b67ef60cffda9bf8"
+      },
+      {
+        "rule": "AlreadyPaid",
+        "at": "2026-12-28T07:05:41.467Z",
+        "tx": "88b0359fa97e70e3c64b44720520baeb0bfc9595e43b2506e4912ae5422eccec"
+      },
+      {
         "rule": "NotOwner",
-        "at": "2026-12-28T04:39:27.031Z",
-        "tx": "003378832a45006915359f47ffda73c2ff9f368b813394a28af2cacd4cbf115f"
+        "at": "2026-12-28T07:05:36.667Z",
+        "tx": "a662e7075ed2d8f51c9677aa83781550192df6a8d7a3636174b22576d63bdf83"
       },
       {
         "rule": "VenueNotAllowed",
-        "at": "2026-12-28T04:39:21.759Z",
-        "tx": "c78847d2682e2a4961e99bd336efe1cb854be4d4fff25e91b5baf324dd411d6c"
+        "at": "2026-12-28T07:05:32.363Z",
+        "tx": "041636751eccda7e29283102459c6f3466d655ebe181914c61d360bd106db3ed"
       },
       {
         "rule": "OverCap",
-        "at": "2026-12-28T04:39:17.462Z",
-        "tx": "42fc71cb77a058f1df20739d2f21222c3052c8b70d1c8f7fa37dd2dcd6f3b627"
+        "at": "2026-12-28T07:05:17.613Z",
+        "tx": "241838fa27ab85d7306380675aff408d5bb0e16291fa2197166483cb85c2fde1"
+      }
+    ],
+    "transfers": [
+      {
+        "id": "b1a3c35da52b41fec69faa06ac765f47781b2299231e7d3fba574013da075e5f",
+        "at": "2026-12-28T07:05:02.401Z",
+        "net": "solana",
+        "to": "2ojGgZGQ9HZPNA1dkcfYu1fPCY9xi5LLe5adDUVBdfSH",
+        "amount": 25,
+        "fee": 0.119646,
+        "stage": "arrived",
+        "outTx": "b1a3c35da52b41fec69faa06ac765f47781b2299231e7d3fba574013da075e5f",
+        "tx": "b1a3c35da52b41fec69faa06ac765f47781b2299231e7d3fba574013da075e5f",
+        "landed": "2WwPE1G1GQ9Yxy8HRdx4NRPjz3LdxHGMGAMSQpDG1hui2yrpanYi7yUCcrWV2hVSZcdaaFeqU1smEzk6JDaSnDtM",
+        "seconds": 9,
+        "agent": {
+          "name": "Developer",
+          "reference": "INV-002"
+        }
+      },
+      {
+        "id": "30b6a11cafce71272ad1cebde011a9b6adafe70b9dde203ce7f2407b9fcbdbfd",
+        "at": "2026-12-28T07:04:42.263Z",
+        "net": "base",
+        "to": "0x7d1c036509e73dec8cbfc401dff7c8a2489334d7",
+        "amount": 60,
+        "fee": 0.052633,
+        "stage": "arrived",
+        "outTx": "30b6a11cafce71272ad1cebde011a9b6adafe70b9dde203ce7f2407b9fcbdbfd",
+        "tx": "30b6a11cafce71272ad1cebde011a9b6adafe70b9dde203ce7f2407b9fcbdbfd",
+        "landed": "0xed8920599165cd3e699ec56426402c75d8187e1f34aab46bec5865798944bbe3",
+        "seconds": 7,
+        "agent": {
+          "name": "Design studio",
+          "reference": "INV-001"
+        }
       }
     ]
   }

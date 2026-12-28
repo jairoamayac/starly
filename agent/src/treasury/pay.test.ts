@@ -13,7 +13,7 @@ const place = (id: string, value: number, aprPct: number, more: Partial<Holding>
   ({ id, name: id, kind: "Blend", address: id, allowed: true, value, rate: { aprPct, utilizationPct: 50, available: 1e6, open: true }, ...more });
 const state = (more: Partial<TreasuryState> = {}): TreasuryState => ({
   id: "T", owner: "O", agent: "A", cap: 250, used: 0, left: 250, periodSeconds: 86400, periodEndsAt: 0, minIdle: 50, maxPayment: 100, maxFee: 0.5, minPrice: 0.98,
-  price: { usd: 0.9996, at: Date.now() }, payees: [{ domain: 6, wallet, name: "Studio", allowed: true }], paused: false,
+  price: { usd: 0.9996, at: Date.now() }, payees: [{ domain: 6, wallet, name: "Studio", allowed: true }], pays: true, paused: false,
   idle: 500, principal: 500, total: 500, earned: 0, venues: [place("a", 0, 5)], ...more,
 });
 const code = (s: TreasuryState, b = bill, fee = 0.06) => decidePay(s, b, fee).code;
@@ -50,9 +50,11 @@ test("brings back only what is missing, from where it earns least", () => {
 test("money promised to a payment is not put to work", () => {
   const s = state({ idle: 200 });
   assert.equal(held(s, [bill, { ...bill, amount: 1000 }, { ...bill, domain: 3 }]), 80);
-  assert.equal((decide(s) as any).amount, 150);
   assert.equal((decide(s, 80) as any).amount, 70);
   assert.equal(decide(state({ left: 60 }), 80).code, "held");
+  // With someone to pay, one payment always fits in the limit; with nobody, all of it can work.
+  assert.equal((decide(state()) as any).amount, 150);
+  assert.equal((decide(state({ payees: [] })) as any).amount, 250);
   assert.equal(decide(state({ price: null })).code, "no_price");
 });
 test("addresses survive the trip to the contract and back", () => {
