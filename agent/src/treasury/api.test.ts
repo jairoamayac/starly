@@ -7,9 +7,11 @@ import { test } from "node:test";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { fileStore } from "./api.ts";
 import { createGateway } from "./gateway.ts";
-import type { Project, Store } from "./keys.ts";
+import { CAN, newProject, refusal, type ApiKey, type Project, type Store } from "./keys.ts";
 import { createMcp } from "./mcp.ts";
 import { outlook, type Picture } from "./risk.ts";
+import { REPLACED } from "./rules.ts";
+import { reasonIn } from "../../../app/src/treasury/reasons.ts";
 import { EXAMPLE, NETWORK_IDS, BadRequest, Refused, billOf, checkAction, checkOf, createUpbeat } from "./sdk.ts";
 
 const ADMIN = "upbeat_admin_a-test-key-long-enough", TO = "0x8ba1f109551bD432803012645Ac136ddd64DBA72", OTHER = "CDEKEMAFP5TTZX6XANQ6GI4STQOPOFAVXLCUAYLB6L5K3F764CXGBQLR";
@@ -157,6 +159,17 @@ test("a mistake in the rules of a key is said, never ignored", async () => {
   for (const bad of [{}, { name: "" }, { name: "x", can: ["manage"] }, { name: "x", can: "pay" }, { name: "x", networks: ["bnb"] }, { name: "x", daly: 5 }, { name: "x", daily: "5" }, { name: "x", daily: -1 }, { name: "x", perMinute: 0 }, { name: "x", perMinute: 1000 }, { name: "x", expiresAt: "2020-01-01" }, { name: "x", constructor: 1 }]) assert.equal((await ask("POST", `${HOME}/keys`, bad)).status, 400, JSON.stringify(bad));
   for (const bad of [{ on: 1 }, { max: 5 }, { daily: "1" }]) assert.equal((await ask("PATCH", `${HOME}/networks/base`, bad)).status, 400);
   assert.equal((await ask("PATCH", `${HOME}/networks/bnb`, { on: true })).status, 400);
+});
+test("whoever reads in Spanish gets every no in Spanish", () => {
+  const now = Date.now(), b = { network: "base" as const, to: TO, reference: "INV-1", amount: 60 }, p = newProject(), said: string[] = [REPLACED.reason];
+  const key = (o: Partial<ApiKey> = {}): ApiKey => ({ id: "k", name: "K", hint: "", hash: "", createdAt: "", lastUsedAt: null, state: "on", can: [...CAN], networks: ["base"], maxPayment: null, daily: null, perMinute: 60, expiresAt: null, ...o });
+  const no = (k: ApiKey | null, q: Project = p, lately = 0, can: (typeof CAN)[number] = "pay") => { const r = refusal(q, k, can, now, b, lately); assert.ok(r); said.push(r.reason); };
+  no(key({ state: "revoked" })); no(key({ state: "paused" })); no(key({ expiresAt: new Date(now - 1).toISOString() })); no(key(), p, 60);
+  for (const can of CAN) no(key({ can: [] }), p, 0, can);
+  no(key({ networks: [] })); no(key({ maxPayment: 50 })); no(key({ daily: 50 }));
+  for (const rules of [{ on: false }, { maxPayment: 50 }, { daily: 50 }]) no(null, { ...p, networks: { base: { on: true, maxPayment: null, daily: null, ...rules } } });
+  for (const over of [{ to: "x" }, { amount: -1 }, { reference: "" }, { amount: 1.0000001 }]) assert.throws(() => billOf({ ...b, ...over }), (e: Error) => !!said.push(e.message));
+  for (const r of said) { assert.notEqual(reasonIn("es", r), r, `Still in English: ${r}`); assert.equal(reasonIn("en", r), r); }
 });
 test("usage says who called, what for and how it went", async () => {
   const { ask, key } = setup(), k = await key({});

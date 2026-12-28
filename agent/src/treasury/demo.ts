@@ -14,7 +14,8 @@ export async function openDemo(t: Treasury, payer: Payer, done: (s: SetupStep) =
   const [{ sequence }, price] = await Promise.all([again(() => t.server.getLatestLedger()), t.priceOf(t.cfg.oracle)]);
   // If the test oracle is down, a demo without that rule beats a demo that cannot move.
   const minPrice = price && Date.now() - price.at < 1_800_000 ? t.cfg.policy.minPrice : 0;
-  await Promise.all([owner, agent, giver].map((x) => t.fund(x.publicKey())));
+  // The throwaway owner also gives the dollars, so it may be here twice.
+  await Promise.all([...new Set([owner, agent, giver])].map((x) => t.fund(x.publicKey())));
   done("accounts");
   // Two different accounts sign, so these can run side by side.
   const [contract, cash] = await Promise.all([

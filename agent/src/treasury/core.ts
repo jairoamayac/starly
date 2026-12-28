@@ -9,7 +9,7 @@ import {
   authorizeEntry, nativeToScVal, rpc, scValToNative, xdr,
 } from "@stellar/stellar-sdk";
 
-import { decide, signature, verdict, type Payee, type Plan, type Policy, type Rate, type Rules, type TreasuryState, type VenueInfo, type VenueKind } from "./rules.ts";
+import { REPLACED, decide, signature, verdict, type Payee, type Plan, type Policy, type Rate, type Rules, type TreasuryState, type VenueInfo, type VenueKind } from "./rules.ts";
 
 export * from "./rules.ts";
 
@@ -388,7 +388,7 @@ export function createTreasury(cfg: TreasuryConfig) {
 
   /** The agent reviews the treasury once and makes at most one move. */
   async function step(agent: Keypair, id: string, hold = 0): Promise<{ plan: Plan; hash?: string }> {
-    const plan = decide(await state(id), hold);
+    const s = await state(id), plan = s.agent === agent.publicKey() ? decide(s, hold) : REPLACED;
     return plan.do === "wait" ? { plan } : { plan, hash: (await agentMove(agent, id, plan)).hash };
   }
 

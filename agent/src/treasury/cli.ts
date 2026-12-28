@@ -1,13 +1,14 @@
 /**
  * Upbeat from the terminal (testnet).
  *
- *   npm run treasury -- create         new treasury with fresh testnet keys (saved in .env.treasury)
+ *   npm run treasury -- create         new treasury with fresh testnet keys (the owner's goes to .env.owner)
+ *   npm run treasury -- join ID        a new agent, made here, for a treasury you already have; its owner approves it
  *   npm run treasury -- status [ID]    balance, places, rates and what the agent would do
  *   npm run treasury -- history [ID]   every move with its reason
  *   npm run treasury -- agent [ID]     run the agent; one review a minute until you stop it
  *   npm run treasury -- refill [N]     top up the demo dispenser (1,000 each time) and the test exchange
  *   npm run treasury -- approve NETWORK ADDRESS "NAME"    the owner lets the agent pay someone
- *   npm run treasury -- sign TRANSACTION    the owner signs what the console prepared, without sending it
+ *   npm run treasury -- sign TRANSACTION    shows what the console prepared and, if you say yes, the owner signs it
  *   npm run treasury -- bill "NAME" AMOUNT REFERENCE      hand the agent a bill; "agent" pays it
  *   npm run treasury -- upload         publish the built contracts and point treasury.json at them
  *   npm run treasury:e2e               full cycle against the real Blend and DeFindex contracts
@@ -16,14 +17,23 @@
  *   npm run theft:e2e                  the agent's key is stolen: how much can leave (theft-e2e.ts)
  *   npm run proofs                     checks on each network every transaction in the README
  */
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
-import { Horizon, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
-import { createTreasury, decide, toHex, worstCase } from "./core.ts";
+import { appendFileSync, chmodSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { createInterface } from "node:readline/promises";
+import { Horizon, Keypair, Operation, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
+import { again, createTreasury, decide, toHex, worstCase } from "./core.ts";
 import { PAY_NETWORKS, addressOf, createCrosschain, networkByDomain, payeeKey, validAddress } from "./crosschain.ts";
+import { OWNER_ENV, SERVER_ENV, holdsOwner, readCall, shown, splitOwner } from "./owner.ts";
 import { createPayer, held, type Bill } from "./pay.ts";
 
-const ENV = ".env.treasury";
-if (existsSync(ENV)) process.loadEnvFile(ENV);
+const save = (file: string, text: string) => { appendFileSync(file, text, { mode: 0o600 }); chmodSync(file, 0o600); };
+if (existsSync(SERVER_ENV) && holdsOwner(readFileSync(SERVER_ENV, "utf8"))) {
+  const { server, owner } = splitOwner(readFileSync(SERVER_ENV, "utf8"));
+  save(OWNER_ENV, owner); // first, so that a crash in between never loses it
+  writeFileSync(`${SERVER_ENV}.new`, server, { mode: 0o600 });
+  renameSync(`${SERVER_ENV}.new`, SERVER_ENV);
+  console.error(`The owner's key is now in agent/${OWNER_ENV}, apart from the server's.`);
+}
+for (const file of [SERVER_ENV, OWNER_ENV]) if (existsSync(file)) process.loadEnvFile(file);
 const cfg = JSON.parse(readFileSync("treasury.json", "utf8"));
 const t = createTreasury(cfg);
 const x = createCrosschain(t);
@@ -157,13 +167,33 @@ async function e2e() {
 }
 
 if (cmd === "sign") {
-  const tx = TransactionBuilder.fromXDR(arg ?? "", cfg.passphrase);
-  tx.sign(key("TREASURY_OWNER_SECRET"));
+  const owner = key("TREASURY_OWNER_SECRET"), { method, args } = readCall(arg ?? "", cfg.passphrase, process.env.TREASURY_OWNED ?? "", owner.publicKey());
+  // The signature goes to the output and everything else apart, so that it can be piped.
+  console.error(`Treasury ${process.env.TREASURY_OWNED}\nThe owner signs: ${method}(${args.map(shown).join(", ")})`);
+  if (rest[0] !== "--yes") {
+    const ask = createInterface({ input: process.stdin, output: process.stderr }), said = await ask.question("Sign it? (y/N) ");
+    ask.close();
+    if (!/^(y|yes|s|si|sí)$/i.test(said.trim())) { console.error("Not signed."); process.exit(1); }
+  }
+  const tx = TransactionBuilder.fromXDR(arg!, cfg.passphrase);
+  tx.sign(owner);
   console.log(tx.toXDR());
 } else if (cmd === "create") {
   const c = await create();
-  appendFileSync(ENV, `TREASURY_ID=${c.id}\nTREASURY_OWNER_SECRET=${c.owner.secret()}\nTREASURY_AGENT_SECRET=${c.agent.secret()}\n`, { mode: 0o600 });
-  console.log(`treasury ${c.id} with ${c.amount} test dollars. Keys saved in agent/${ENV} (git-ignored).`);
+  save(OWNER_ENV, `TREASURY_OWNED=${c.id}\nTREASURY_OWNER_SECRET=${c.owner.secret()}\n`);
+  save(SERVER_ENV, `TREASURY_ID=${c.id}\nTREASURY_AGENT_SECRET=${c.agent.secret()}\n`);
+  console.log(`treasury ${c.id} with ${c.amount} test dollars.\nThe agent's key is in agent/${SERVER_ENV}, for the server. The owner's is in agent/${OWNER_ENV}: do not copy that one to a server. Git ignores both.`);
+} else if (cmd === "join") {
+  if (!arg || !StrKey.isValidContract(arg)) throw new Error("usage: join ID, the address of your treasury (C...)");
+  // The same agent if it was asked before and the owner has not answered yet.
+  const mine = process.env.TREASURY_ID === arg && process.env.TREASURY_AGENT_SECRET, agent = mine ? Keypair.fromSecret(mine) : Keypair.random();
+  if ((await t.state(arg)).agent !== agent.publicKey()) {
+    await t.fund(agent.publicKey());
+    if (!mine) save(SERVER_ENV, `TREASURY_ID=${arg}\nTREASURY_AGENT_SECRET=${agent.secret()}\n`);
+    console.log(`This server's agent is\n\n  ${agent.publicKey()}\n\nPaste it in the console, in "Connect an AI", and approve it as the owner. Waiting...`);
+    while ((await again(() => t.state(arg))).agent !== agent.publicKey()) await new Promise((r) => setTimeout(r, 4000));
+  }
+  console.log("Approved: this server moves that treasury now. Start it with: npm run api");
 } else if (cmd === "refill") {
   await refill(Number(arg ?? 5));
 } else if (cmd === "upload") {

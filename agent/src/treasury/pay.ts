@@ -8,7 +8,7 @@
  */
 import { Contract, Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { Refused, fromHex, toUnits, type Noted, type Sent, type Signer, type Treasury } from "./core.ts";
-import { decidePay, gather, payeeKey, type Bill, type PayPlan, type TreasuryState } from "./rules.ts";
+import { REPLACED, decidePay, gather, payeeKey, type Bill, type PayPlan, type TreasuryState } from "./rules.ts";
 import { STELLAR, accountBytes, addressOf, networkByDomain, walletBytes, type Crosschain, type Network } from "./crosschain.ts";
 
 export { decidePay, held, type Bill, type PayPlan } from "./rules.ts";
@@ -41,7 +41,7 @@ export function createPayer(t: Treasury, x: Crosschain) {
   async function step(agent: Keypair, id: string, b: Bill): Promise<{ plan: PayPlan; hash?: string; sentAt?: number; done: boolean }> {
     if (await isPaid(id, b)) return { plan: { do: "wait", code: "paid", reason: `Bill ${b.reference} is already paid` }, done: true };
     const [s, fee] = await Promise.all([t.state(id), feeFor(b)]);
-    const plan = await planOf(s, b, fee);
+    const plan = s.agent === agent.publicKey() ? await planOf(s, b, fee) : REPLACED;
     if (plan.do === "wait") return { plan, done: false };
     if (plan.do === "pay") {
       const home = b.domain === STELLAR.domain;

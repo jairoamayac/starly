@@ -1,7 +1,7 @@
 /**
  * Do not trust the README: npm run proofs
  *
- * Reads every transaction linked in it and asks each network what happened. A row that says an
+ * Reads every transaction linked in it and in docs/transactions.md, and asks each network what happened. A row that says an
  * order was refused must have failed on the network, and every other row must have gone through.
  * It also asks Stellar which code each of our treasuries runs. No keys, about ten seconds.
  */
@@ -10,7 +10,7 @@ import { Address, rpc, xdr } from "@stellar/stellar-sdk";
 import { toHex } from "./core.ts";
 
 const cfg = JSON.parse(readFileSync("treasury.json", "utf8"));
-const lines = readFileSync("../README.md", "utf8").split("\n");
+const lines = ["../README.md", "../docs/transactions.md"].flatMap((f) => readFileSync(f, "utf8").split("\n"));
 let ok = 0, bad = 0;
 const check = (name: string, good: boolean, extra = "") => { if (good) ok++; else { bad++; console.log(`FAIL ${name} ${extra}`); } };
 
@@ -51,7 +51,7 @@ const server = new rpc.Server(cfg.rpcUrl);
 await Promise.all([
   each([...claims], async ([h, through]) => {
     const r = await ask(`https://horizon-testnet.stellar.org/transactions/${h}`);
-    check(h, r.successful === through, `the README says it ${through ? "went through" : "was refused"}; the network says ${r.successful ?? r.problem ?? r.title}`);
+    check(h, r.successful === through, `the page says it ${through ? "went through" : "was refused"}; the network says ${r.successful ?? r.problem ?? r.title}`);
   }),
   each(arrivals, async ({ h, node }) => { const r = await ask(node, { method: "eth_getTransactionReceipt", params: [h] }); check(h, r.result?.status === "0x1", r.problem ?? "did not arrive"); }, 3),
   each(solana, async (h) => { const r = await ask("https://api.devnet.solana.com", { method: "getSignatureStatuses", params: [[h], { searchTransactionHistory: true }] }); const s = r.result?.value?.[0]; check(h, !!s && s.err === null, r.problem ?? "did not arrive"); }),

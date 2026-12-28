@@ -746,7 +746,7 @@
       "post": {
         "operationId": "prepareOwnerAction",
         "summary": "Prepare what only the owner can do",
-        "description": "Approve or switch off a recipient, change limits, pause, deposit or withdraw. You get a transaction for the owner's wallet to sign: this server never sees that key.",
+        "description": "Approve or switch off a recipient, change limits, pause, give the work to another agent, deposit or withdraw. You get a transaction for the owner's wallet to sign: this server never sees that key.",
         "parameters": [
           {
             "name": "id",
@@ -2369,6 +2369,7 @@
               "allow",
               "limits",
               "pause",
+              "agent",
               "deposit",
               "withdraw",
               "place",

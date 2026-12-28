@@ -100,6 +100,12 @@ const pause = await ownerSigns({ do: "pause", paused: true });
 const stopped = await pay({ to: shop.publicKey(), amount: 1, reference: "ORDER-8" });
 check("paused by the owner, nothing leaves", pause.status === 200 && stopped.status === 409 && stopped.body.code === "paused", pause.body.link);
 
+// The owner gives the work to the agent of another server. This one finds out, and says so instead of failing.
+const next = Keypair.random();
+await t.fund(next.publicKey());
+const handed = await ownerSigns({ do: "agent", to: next.publicKey() }), asks = (await ask("POST", `${home}/payments/check`, { ...bill, reference: "INV-006", amount: 5 })).body, tries = await pay({ ...bill, reference: "INV-006", amount: 5 }), works = (await ask("POST", `${home}/review`, {})).body;
+check("the owner gives the work to another agent, and this server says it was replaced", handed.status === 200 && (await t.state(demo.id)).agent === next.publicKey() && [asks.code, tries.body.code, works.code].every((x) => x === "agent_replaced") && tries.status === 409, handed.body.link);
+
 let a: any;
 for (let i = 0; i < 40; i++) { a = (await ask("GET", `${home}/arrivals/${paid.tx}?network=base`)).body; if (a.state === "arrived") break; await new Promise((r) => setTimeout(r, 3000)); }
 check("the payment abroad arrived", a.state === "arrived", a.link);

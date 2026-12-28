@@ -12,7 +12,7 @@ import { PAY_NETWORKS, addressOf, createCrosschain, networkByDomain, networkOf, 
 import { openDemo, type SetupStep } from "./demo.ts";
 import { createPayer } from "./pay.ts";
 import { outlook, type Change, type Outlook } from "./risk.ts";
-import { rulesOf, type Bill, type PayPlan, type VenueKind } from "./rules.ts";
+import { REPLACED, rulesOf, type Bill, type PayPlan, type VenueKind } from "./rules.ts";
 
 export { Refused, type Arrival, type NetworkId, type Outlook, type Policy, type SetupStep };
 
@@ -47,6 +47,8 @@ export type OwnerAction =
   | { do: "allow"; to: string; allowed: boolean; network?: NetworkId }
   | { do: "limits"; limits: Partial<Policy> }
   | { do: "pause"; paused: boolean }
+  /** Another agent takes over, such as the one of your server. The one there was stops at once. */
+  | { do: "agent"; to: string }
   | { do: "deposit"; amount: number }
   | { do: "withdraw"; amount: number; to?: string }
   /** Lets the agent use a place, or stops it from putting more there. What is already in stays. */
@@ -98,6 +100,7 @@ const ACTIONS: { [K in OwnerAction["do"]]: (a: Extract<OwnerAction, { do: K }>) 
   allow: (a) => [place(a), flag("allowed", a.allowed)],
   limits: (a) => limitsOf(a.limits),
   pause: (a) => flag("paused", a.paused),
+  agent: (a) => { if (typeof a.to !== "string" || !StrKey.isValidEd25519PublicKey(a.to)) throw new BadRequest("to must be the public address of the new agent (G...)"); },
   deposit: (a) => dollars(a.amount),
   withdraw: (a) => [dollars(a.amount), a.to !== undefined && place({ to: a.to })],
   place: (a) => [label("place", a.place), flag("allowed", a.allowed)],
@@ -161,11 +164,12 @@ export function createUpbeat(config: Partial<TreasuryConfig> = {}) {
       state: async (): Promise<View> => viewOf(await t.state(id)),
       /** Risk and yield now, or with other limits: nothing changes until the owner signs. */
       risk: async (change: Change = {}): Promise<Outlook> => outlook(viewOf(await t.state(id)), Object.keys(change).length ? limitsOf(change) : {}),
-      /** Would the rules let this payment out right now? Sends nothing and needs no key. */
+      /** Would the rules let this payment out right now? Sends nothing and needs no key. With one, it also says if that agent was replaced. */
       async check(p: Payment): Promise<Check> {
         const b = billOf(p);
         const [s, fee, paid] = await Promise.all([t.state(id), payer.feeFor(b), payer.isPaid(id, b)]);
-        return paid ? { allowed: false, code: "already_paid", reason: `Bill ${b.reference} is already paid`, fee } : checkOf(await payer.planOf(s, b, fee), fee);
+        if (paid) return { allowed: false, code: "already_paid", reason: `Bill ${b.reference} is already paid`, fee };
+        return checkOf(keys.agent && signer(keys.agent).publicKey() !== s.agent ? REPLACED : await payer.planOf(s, b, fee), fee);
       },
       /**
        * Pays, bringing back from yield only what is missing. Safe to repeat with the same
@@ -206,6 +210,9 @@ export function createUpbeat(config: Partial<TreasuryConfig> = {}) {
             case "allow": return call("set_payee", ...payer.to(place(a).key), nativeToScVal(a.allowed));
             case "limits": return call("set_policy", t.policyVal({ ...rulesOf(await t.state(id)), ...a.limits } as Rules));
             case "pause": return call("set_paused", nativeToScVal(a.paused));
+            case "agent":
+              if (a.to === owner) throw new BadRequest("The owner and the agent must be two different accounts");
+              return call("set_agent", address(a.to));
             case "deposit": return call("deposit", address(owner), amount(a.amount));
             case "withdraw": return call("withdraw", address(a.to ?? owner), amount(a.amount));
             case "place": case "bring_back": {

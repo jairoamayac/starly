@@ -85,6 +85,8 @@ export function worstCase(s: Exposed): { out: number; next: number; stays: numbe
 export type Plan =
   | { do: "allocate" | "recall"; venue: string; name: string; amount: number; reason: string; code: string }
   | { do: "wait"; reason: string; code: string };
+/** The owner gave this work to another agent, so what this one signs would be refused. */
+export const REPLACED = { do: "wait", code: "agent_replaced", reason: "Another agent works for this treasury now" } as const;
 /** The rules of a treasury, ready to change one of them. */
 export const rulesOf = (s: TreasuryState): Rules => ({
   cap: s.cap, periodSeconds: s.periodSeconds, minIdle: s.minIdle, ...(s.pays && { maxPayment: s.maxPayment, maxFee: s.maxFee, minPrice: s.minPrice }),
