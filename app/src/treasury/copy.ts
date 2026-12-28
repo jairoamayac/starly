@@ -6,7 +6,7 @@ const en = {
   net: "Test money",
   bridge: "Cash in and out",
   chapters: [
-    ["Idle cash, now upbeat.", "Upbeat puts your startup's idle dollars to work, inside limits that you set and a contract enforces."],
+    ["Idle cash, now upbeat.", "An agent puts your startup's dollars to work and pays the bills, inside limits that you set and a contract enforces."],
     ["Still money earns nothing.", "You will not need most of it for months. Today it just sleeps in the account."],
     ["It works where you say.", "The agent compares the places you allow and takes the best rate. What you need soon stays ready in the jar."],
     ["Break a rule and the door stays shut.", "The limits live in the contract, not in a promise. A forbidden order is refused, even when the agent signs it."],
@@ -141,7 +141,7 @@ const es: typeof en = {
   net: "Dinero de prueba",
   bridge: "Entrar y sacar dinero",
   chapters: [
-    ["Tu dinero quieto, ahora con ritmo.", "Upbeat pone a rendir los dólares quietos de tu startup, dentro de límites que tú pones y un contrato hace cumplir."],
+    ["Tu dinero quieto, ahora con ritmo.", "Un agente pone a rendir los dólares de tu startup y paga las facturas, dentro de límites que tú pones y un contrato hace cumplir."],
     ["El dinero quieto no gana nada.", "La mayor parte no la vas a necesitar en meses. Hoy solo duerme en la cuenta."],
     ["Trabaja donde tú digas.", "El agente compara los lugares que permites y toma la mejor tasa. Lo que necesitas pronto queda listo en el frasco."],
     ["Si rompe una regla, la puerta no abre.", "Los límites viven en el contrato, no en una promesa. Una orden prohibida se rechaza, aunque la firme el agente."],

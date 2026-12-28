@@ -108,7 +108,7 @@ cd confluence/app && npm install && npm run dev     # http://localhost:5173
 5. **Approve someone** on Stellar or Solana, and pay them. Ask for more than the daily limit and the agent waits and says why.
 6. **Activity** shows what moved, who signed it and why.
 
-"See one already running" opens [this treasury](https://stellar.expert/explorer/testnet/contract/CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K) instead.
+"See one running" opens [this treasury](https://stellar.expert/explorer/testnet/contract/CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K) instead.
 
 From a terminal, in `agent/` after `npm install`. Each one uses new testnet accounts and takes one to three minutes:
 
