@@ -1,0 +1,46 @@
+# Market: figures, arithmetic and limits
+
+Checked on 28 December 2026. "Read" means we opened the source itself. Where we could not, it says so.
+
+## The arithmetic
+
+| | Calculation | Result |
+|---|---|---|
+| TAM | 226,000,000,000 × 0.30 % | 678,000,000 a year |
+| SAM | 226,000,000,000 × 20 % × 0.30 % | 135,600,000 a year |
+| One team | 23,800,000 a month × 12 ÷ 1,500 teams | 190,400 a year in payments |
+| SOM | 150 teams × 190,400 × 0.30 % | 85,680 a year |
+
+All of them measure what Upbeat would earn if it charged 0.30 % of each payment. That price is a draft.
+
+## Where each figure comes from
+
+| Figure | Source | Read? | Limits |
+|---|---|---|---|
+| 226 billion a year between companies, up 733 % | [McKinsey and Artemis](https://www.mckinsey.com/industries/financial-services/our-insights/stablecoins-in-payments-what-the-raw-transaction-numbers-miss) | No: the page did not open for us. We read it in [PaymentsJournal](https://www.paymentsjournal.com/stablecoins-expand-in-payments-yet-most-activity-remains-internal/), which cites it | It is an estimate for 2025, and other studies measure it in other ways |
+| About 80 % moves in USDT | [Artemis, May 2025](https://about.artemis.ai/resources/what-are-stablecoins-used-for) | Yes | A sample of 20 payment firms, early 2025. The remaining 20 % is not all USDC, so our SAM is a ceiling for that sample. Other reports give USDC a bigger share |
+| 23.8 million in January 2026, in 4,034 payments | [Request Finance](https://www.request.finance/post/request-finance-in-numbers-january-2026) | No: the site refuses automated reading. From the text a search engine shows | Published by the company itself |
+| More than 1,500 finance teams | [Request Finance](https://request.finance/) | No, same reason | No date, and not all may be active. If fewer are, each one moves more than we assume |
+| 1.5 % to accept digital dollars | [Stripe](https://stripe.com/pricing) | Yes | It is a fee for charging customers, not for paying suppliers. It shows what companies already pay, not an equal service |
+
+## The need
+
+| Figure | Source | Read? | Limits |
+|---|---|---|---|
+| 91 % expect profits, 3 % trust AI without oversight, 51 % would let it use a surplus at night, 49 % ask for a record, 47 % for approvals | Embat, in [FF News](https://ffnews.com/news/ai-in-finance-embat-research-report-972c3114) and [ITBrief](https://itbrief.co.uk/story/finance-leaders-back-ai-profits-but-trust-gap-remains) | Yes | 300 leaders in the UK and Spain. Embat sells treasury software. The two articles word the 3 % differently, and it refers to the UK |
+| 4 % of regular users give AI full autonomy, and 54 % approve every action | [Tipalti](https://tipalti.com/blog/state-of-ai-in-finance/), September 2026 | Yes | 370 regular users in the US, Canada and the UK. Tipalti sells payment software |
+| 0.07 % interest | [FDIC](https://www.fdic.gov/national-rates-and-rate-caps), 21 December 2026 | Yes | Average of interest checking accounts. Many business accounts pay nothing, and some pay much more |
+| 64 % keep reserves in a current account | [CFOtech](https://cfotech.co.uk/story/uk-smes-leave-cash-in-current-accounts-survey-finds), May 2026 | Yes | 400 decision makers, UK only |
+| 74 % faced email fraud | [Nacha](https://www.nacha.org/news/business-email-compromise-attempts-rose-sharply-2025-report-finds) on the AFP survey | Yes | Attempts, not only losses |
+| 1 of 148 firms uses digital dollars | [Cleveland Fed](https://www.clevelandfed.org/publications/economic-commentary/2026/ec-202622-will-us-firms-adopt-stablecoins) | Yes | One region of the United States, asked in September 2025. It is the best evidence against us |
+
+## The research on people
+
+- [Tom, Fox, Trepel and Poldrack, *Science*, 2007](https://stanford.edu/~knutson/bad/tom07.pdf). Read. 16 people, bets with small amounts. Median loss aversion 1.93, from 0.99 to 6.75: it varies a lot from one person to another.
+- [Dietvorst, Simmons and Massey, *Management Science*, 2018](https://marketing.wharton.upenn.edu/wp-content/uploads/2020/07/Dietvorst-Overcoming-Algorithm-Aversion.pdf). Read. 288 people forecasting school grades. 32 % used the model when they could not change it, 73 % and 76 % in the two versions that allowed limited changes.
+
+Neither study is about companies, agents or payments. We use them to choose what to show first, not as proof of demand.
+
+## What is still missing
+
+Conversations with teams that hold digital dollars and pay abroad. No survey replaces them, and we do not count any here until they happen.

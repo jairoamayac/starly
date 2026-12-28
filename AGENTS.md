@@ -12,6 +12,8 @@ npm run pay:e2e                                   # about 2.5 min, testnet: "all
 npm run x402:e2e                                  # about 1 min
 npm run orbit:e2e                                 # about 1 min
 npm run treasury:e2e                              # about 2 min
+npm run theft:e2e                                 # about 1.5 min, a thief with the agent's key
+npm run proofs                                    # seconds: every transaction in the README, asked to its network
 cd ../app && npm install && npm run build         # typecheck and bundle
 npm run dev                                       # http://localhost:5173
 cd ../contracts && cargo test --locked && stellar contract build
@@ -46,6 +48,8 @@ Networks: `stellar`, `base`, `solana`, `arc`, `arbitrum`, `avalanche`.
 | `agent/src/treasury/pay.ts` | Whether to pay a bill, wait or bring money back |
 | `agent/src/treasury/crosschain.ts` | Networks, addresses, Circle's fee and arrivals |
 | `agent/src/treasury/x402.ts` | Buying from a paid service |
+| `agent/src/treasury/theft-e2e.ts`, `proofs.ts` | The stolen key, and the check of every link in the README |
+| `docs/market.md` | Every market figure, with its source, its limits and the arithmetic |
 | `agent/treasury.json` | Contract addresses, WASM hash and default policy |
 | `app/src/treasury` | The app. It imports the agent's code, so a change there reaches both |
 | `contracts/bridge-router`, `agent/src/*.ts` | The first module, described in [docs/bridge.md](docs/bridge.md) |
@@ -57,5 +61,5 @@ Networks: `stellar`, `base`, `solana`, `arc`, `arbitrum`, `avalanche`.
 - Every rule needs a test that breaks it and expects the exact error.
 - Every order of the agent carries a reason, and when it does nothing it says why.
 - The app shows people plain words: "account", "dollars", "proof". No blockchain terms. Text lives in `copy.ts`, in English and Spanish.
-- After changing the contract: `cargo test`, `stellar contract build`, `npm run treasury -- upload`, run the four testnet scripts, `npm run showcase`, and update the hashes in the README. They must all come from the same WASM.
+- After changing the contract: `cargo test`, `stellar contract build`, `npm run treasury -- upload`, run the five testnet scripts, `npm run showcase`, and update the hashes in the README, then `npm run proofs`. They must all come from the same WASM.
 - Commits in English, Conventional Commits.
