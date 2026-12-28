@@ -312,7 +312,9 @@ html:has(.ub) { overflow-x: clip; }
 .ub-label { font-weight: 600; }
 .ub-nets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .ub-nets button { display: grid; justify-items: center; gap: 8px; padding: 14px 4px 12px; border: 0; border-radius: 20px; background: #fff; color: #0f0f0f; font-size: 13px; box-shadow: inset 0 0 0 1px var(--rule); transition: transform 0.15s; }
+.ub-nets.six { grid-template-columns: repeat(3, 1fr); }
 .ub-nets b { font-weight: 600; }
+.ub-payees .ub-net { padding: 5px; border-radius: 12px; background: #fff; }
 .ub-nets [aria-checked="true"] { box-shadow: inset 0 0 0 3px var(--edge); transform: translateY(-2px); }
 .ub-net { display: block; object-fit: contain; }
 .ub-field.to input { font: 500 14px ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: -0.02em; }

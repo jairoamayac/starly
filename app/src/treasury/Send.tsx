@@ -9,6 +9,8 @@ import { NetworkLogo } from "./networks";
 const STAGES: Transfer["stage"][] = ["out", "ready", "sent", "confirmed", "arrived"];
 /** The agent's payment leaves in one move: the contract checks it and burns the dollars together. */
 const AGENT_STAGES: Transfer["stage"][] = ["sent", "confirmed", "arrived"];
+/** And on Stellar itself, that same move already delivers them. */
+const HOME_STAGES: Transfer["stage"][] = ["arrived"];
 export type Order = { net: NetworkId; to: string; amount: number };
 
 export function Send({ c, usd, ready, busy, working, last, error, onSend, onRetry }: {
@@ -75,12 +77,12 @@ export function Send({ c, usd, ready, busy, working, last, error, onSend, onRetr
 export function Trip({ c, usd, x, busy, working, onRetry, idle }: { c: Copy; usd: (n: number) => string; x?: Transfer; busy: boolean; working: boolean; onRetry: (x: Transfer) => void; idle?: string }) {
   const l = c.send;
   if (!x) return <section className="ub-card dark ub-trip empty"><h2>{l.route}</h2><img src="/art/send.webp" alt="" width="720" height="720" /><p className="ub-muted">{idle ?? l.idle}</p></section>;
-  const to = networkOf(x.net), done = x.agent ? AGENT_STAGES.indexOf(x.stage) + (x.stage === "failed" ? 0 : 1) : STAGES.indexOf(x.stage), halfway = (x.stage === "out" || x.stage === "ready") && !working;
+  const to = networkOf(x.net), home = x.net === "stellar", done = x.agent ? (home ? HOME_STAGES : AGENT_STAGES).indexOf(x.stage) + (x.stage === "failed" ? 0 : 1) : STAGES.indexOf(x.stage), halfway = (x.stage === "out" || x.stage === "ready") && !working;
   return (
     <section className="ub-card dark ub-trip" aria-live="polite">
       <div className="ub-between"><h2>{usd(x.amount)}</h2><span className="ub-to"><NetworkLogo id={x.net} size={50} />{to.name}</span></div>
       <p className="ub-muted" title={x.to}>{x.agent ? `${x.agent.name} · ${x.agent.reference}` : short(x.to)}</p>
-      <ol>{(x.agent ? c.pay.steps : l.steps).map((s, i) => <li key={s} className={i <= done ? "ok" : i === done + 1 && x.stage !== "failed" && !halfway ? "on" : ""}><i aria-hidden />{s}</li>)}</ol>
+      <ol>{(home ? [c.pay.steps[0], c.pay.steps[3]] : x.agent ? c.pay.steps : l.steps).map((s, i) => <li key={s} className={i <= done ? "ok" : i === done + 1 && x.stage !== "failed" && !halfway ? "on" : ""}><i aria-hidden />{s}</li>)}</ol>
       {x.stage === "arrived" && x.seconds !== undefined && <p className="ub-took">{l.took(x.seconds)}</p>}
       {x.stage === "failed" && <p className="ub-err">{l.failed}</p>}
       {halfway && <><p>{l.stuck}</p><button className="ub-btn gold" disabled={busy} onClick={() => onRetry(x)}>{l.retry}</button></>}

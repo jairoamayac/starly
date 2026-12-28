@@ -1,11 +1,11 @@
 /** The agent pays: who the owner approved, the bill, and what the agent did with it. */
 import { useEffect, useState, type ReactNode } from "react";
-import { NETWORKS, addressOf, networkByDomain, networkOf, payeeKey, throwaway, validAddress, type NetworkId } from "../../../agent/src/treasury/crosschain";
+import { PAY_NETWORKS, addressOf, networkByDomain, networkOf, payeeKey, throwaway, validAddress, type NetworkId } from "../../../agent/src/treasury/crosschain";
 import type { Payee, TreasuryState } from "../../../agent/src/treasury/core";
 import type { Bill } from "../../../agent/src/treasury/pay";
 import { reasonIn, short, type Copy, type Lang } from "./copy";
 import { Trip } from "./Send";
-import { cross, type Transfer, type Waiting } from "./session";
+import { cross, testAccount, type Transfer, type Waiting } from "./session";
 import { NetworkLogo } from "./networks";
 
 type Usd = (n: number, d?: number) => string;
@@ -111,7 +111,15 @@ function Approve({ c, busy, saving, onSave }: { c: Copy; busy: boolean; saving: 
   const [name, setName] = useState("");
   const [to, setTo] = useState("");
   const [bad, setBad] = useState("");
+  const [opening, setOpening] = useState(false);
   const net = networkOf(id);
+  // A Stellar account has to exist before it can receive, so a test one takes a few seconds.
+  const test = async () => {
+    if (net.kind !== "stellar") return setTo(throwaway(net));
+    setOpening(true); setBad("");
+    await testAccount().then(setTo, (e: Error) => setBad(e.message));
+    setOpening(false);
+  };
   const save = () => {
     const label = name.trim();
     if (!label || new TextEncoder().encode(label).length > 64) return setBad(l.badName);
@@ -121,15 +129,15 @@ function Approve({ c, busy, saving, onSave }: { c: Copy; busy: boolean; saving: 
   };
   return (
     <form className="ub-approve" onSubmit={(e) => { e.preventDefault(); save(); }}>
-      <div className="ub-nets" role="radiogroup" aria-label={c.send.where}>
-        {NETWORKS.map((n) => <button type="button" key={n.id} role="radio" aria-checked={id === n.id} disabled={busy} onClick={() => { setId(n.id); setTo(""); }}><NetworkLogo id={n.id} size={40} /><b>{n.name}</b></button>)}
+      <div className="ub-nets six" role="radiogroup" aria-label={c.send.where}>
+        {PAY_NETWORKS.map((n) => <button type="button" key={n.id} role="radio" aria-checked={id === n.id} disabled={busy || opening} onClick={() => { setId(n.id); setTo(""); }}><NetworkLogo id={n.id} size={40} /><b>{n.name}</b></button>)}
       </div>
       <label className="ub-field"><span>{l.name}</span><div><input value={name} maxLength={64} placeholder={l.namePh} disabled={busy} onChange={(e) => setName(e.target.value)} /></div></label>
-      <label className="ub-field to"><span>{c.send.to}</span><div><input spellCheck={false} autoComplete="off" placeholder={net.kind === "evm" ? "0x…" : "Ab3…"} value={to} disabled={busy} onChange={(e) => setTo(e.target.value)} /></div></label>
-      <button type="button" className="ub-link left" disabled={busy} onClick={() => setTo(throwaway(net))}>{c.send.testTo}</button>
+      <label className="ub-field to"><span>{c.send.to}</span><div><input spellCheck={false} autoComplete="off" placeholder={net.kind === "evm" ? "0x…" : net.kind === "stellar" ? "G…" : "Ab3…"} value={to} disabled={busy} onChange={(e) => setTo(e.target.value)} /></div></label>
+      <button type="button" className="ub-link left" disabled={busy || opening} onClick={test}>{opening ? l.opening : c.send.testTo}</button>
       <p className="ub-muted">{l.once}</p>
       {bad && <p className="ub-err" role="alert">{bad}</p>}
-      <button className="ub-btn ink full" disabled={busy}>{saving ? <><i className="ub-spin" />{c.saving}</> : l.approve}</button>
+      <button className="ub-btn ink full" disabled={busy || opening}>{saving ? <><i className="ub-spin" />{c.saving}</> : l.approve}</button>
     </form>
   );
 }

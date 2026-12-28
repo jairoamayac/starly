@@ -5,6 +5,7 @@ Do not recolour, redraw or stretch them; put them on a plain background instead.
 
 | File | From |
 |---|---|
+| stellar.svg | stellar.org/press, the symbol of the logo as published, in black |
 | base.svg | github.com/base/brand-kit, `logo/TheSquare/Digital/Base_square_blue.svg` |
 | solana.svg | github.com/solana-foundation/solana-com, `apps/web/public/img/logomark-color.svg` |
 | arc.svg | circle.com/pressroom, Brand Kit, `Arc_Logos.zip`, `Arc Network Icon/Arc_network.svg` |

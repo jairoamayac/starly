@@ -4,7 +4,7 @@
  * Its two keys are made here, hold only test-network money and never leave this browser.
  * That is what lets anyone try the full cycle without an account, a wallet or our servers.
  */
-import { Keypair } from "@stellar/stellar-sdk";
+import { Asset, Keypair, Operation } from "@stellar/stellar-sdk";
 import { createTreasury } from "../../../agent/src/treasury/core";
 import { createCrosschain, networkOf, throwaway } from "../../../agent/src/treasury/crosschain";
 import { createPayer } from "../../../agent/src/treasury/pay";
@@ -32,4 +32,12 @@ export async function openDemo(done: (s: SetupStep) => void, rules?: Rules): Pro
   await payer.approve(owner, contract.id, networkOf("base"), throwaway(networkOf("base")), "Design studio");
   done("payee");
   return { id: contract.id, owner: owner.secret(), agent: agent.secret(), fromLedger: sequence, started: false, refusals: [] };
+}
+
+/** An account on Stellar that accepts the treasury's dollar, for trying a payment. */
+export async function testAccount(): Promise<string> {
+  const kp = Keypair.random();
+  await t.fund(kp.publicKey());
+  await t.send(kp, Operation.changeTrust({ asset: new Asset(cfg.asset.code, cfg.asset.issuer) }));
+  return kp.publicKey();
 }

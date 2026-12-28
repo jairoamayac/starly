@@ -120,7 +120,11 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
   const setRules = (kind: "limit" | "keep" | "maxPayment" | "maxFee" | "minPrice", n: number) => run(kind, () =>
     net.setPolicy(owner(), id, { ...rulesOf(s!), [kind === "limit" ? "cap" : kind === "keep" ? "minIdle" : kind]: n }));
 
-  const approve = (p: NewPayee) => run("approve", () => payer.approve(owner(), id, networkOf(p.net), p.to, p.name));
+  const approve = (p: NewPayee) => run("approve", async () => {
+    // Paying a Stellar account that does not accept this dollar would fail later: say it now.
+    if (p.net === "stellar") await net.dollarsOf(p.to).catch(() => { throw new Error(c.pay.noAccount); });
+    await payer.approve(owner(), id, networkOf(p.net), p.to, p.name);
+  });
   const same = (a: Bill, b: Bill) => payeeKey(a) === payeeKey(b) && a.reference === b.reference;
   const drop = (b: Bill) => patch((d) => ({ bills: (d.bills ?? []).filter((x) => !same(x, b)) }));
   /** The bill is saved first, so a closed tab never loses it, and the contract never pays it twice. */
@@ -128,6 +132,7 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
     const keep = (why?: string) => patch((d) => ({ bills: [...(d.bills ?? []).filter((x) => !same(x, b)), { ...b, why }] }));
     keep();
     setNow("");
+    const began = Date.now(), home = networkByDomain(b.domain)!.id === "stellar";
     try {
       const r = await payer.settle(agent(), id, b, (p) => p.do === "recall" && setNow(planText(lang, p, usd)));
       if (!r.done) return keep(r.plan.reason);
@@ -135,7 +140,7 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
       if (r.plan.do !== "pay") throw new Error(c.refused.AlreadyPaid);
       setLast({ code: "ok", pay: true });
       const at = new Date().toISOString();
-      track({ id: r.hash!, at, net: networkByDomain(b.domain)!.id, to: addressOf(b), amount: b.amount, fee: r.plan.fee, stage: "sent", outTx: r.hash!, tx: r.hash, agent: { name: r.plan.name, reference: b.reference } });
+      track({ id: r.hash!, at, net: networkByDomain(b.domain)!.id, to: addressOf(b), amount: b.amount, fee: r.plan.fee, stage: home ? "arrived" : "sent", seconds: home ? Math.round((Date.now() - began) / 1000) : undefined, outTx: r.hash!, tx: r.hash, agent: { name: r.plan.name, reference: b.reference } });
     } finally {
       setNow("");
     }
@@ -296,7 +301,7 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
 
       {tab === "send" && demo && (
         <>
-          <div className="ub-head"><div><h1>{c.send.title}</h1><p className="ub-muted">{way === "agent" && s.pays ? c.pay.lead : c.send.lead}</p></div>
+          <div className="ub-head"><div><h1>{way === "agent" && s.pays ? c.pay.title : c.send.title}</h1><p className="ub-muted">{way === "agent" && s.pays ? c.pay.lead : c.send.lead}</p></div>
             {s.pays && <div className="ub-seg">{(["agent", "you"] as const).map((w) => <button key={w} aria-pressed={way === w} onClick={() => { setWay(w); setError(null); }}>{c.pay.ways[w]}</button>)}</div>}</div>
           {way === "agent" && s.pays ? <Pay c={c} lang={lang} usd={usd} s={s} busy={!!busy} working={busy === "pay" || busy === "approve" || busy === "payee_set" || busy === "payee" ? busy : null} now={now} bills={demo.bills ?? []}
             last={transfers.find((x) => x.agent)} paid={transfers.filter((x) => x.agent).length} error={err("pay", "approve", "payee_set", "payee")} refusal={last?.pay && last.code !== "ok" && checked}
