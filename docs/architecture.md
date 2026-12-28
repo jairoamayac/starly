@@ -25,7 +25,7 @@ flowchart LR
     app[App and console, React]
   end
   subgraph yours ["A developer's server"]
-    api["api.ts: HTTP, keys in a file"]
+    api["api.ts and mcp.ts: HTTP, and MCP for an AI. Keys in a file"]
   end
   subgraph terminal [Terminal]
     cli[Agent that runs all day]
@@ -35,7 +35,7 @@ flowchart LR
     gate["gateway.ts: every route. keys.ts and risk.ts: what each key may do, and what each limit exposes"]
     ports["core.ts, crosschain.ts, pay.ts, x402.ts: talk to the networks"]
   end
-  app -. "only when someone signs in" .-> door["account/: Privy keeps the owner's key and returns signatures"]
+  app -. "only when someone signs in" .-> door["wallets.ts and account/: a wallet or Privy keeps the owner's key and returns signatures"]
   app --> ports
   app --> gate
   api --> gate
@@ -55,6 +55,8 @@ The rules are checked twice on purpose. `rules.ts` checks so that the agent can 
 | The agent is given the same bill twice | Pay it once | Contract test and a refused transaction with `AlreadyPaid` |
 | The answer gets lost after the owner pays | Pay it once | `verdict` test, and the connection cut in the real app |
 | Someone steals an API key | Pay only the people, networks and amounts of that key, until it is revoked | `api.test.ts` and `npm run api:e2e` |
+| An assistant reads a bill with hidden orders | Pay nobody the owner did not approve, and nothing over its key | `api.test.ts` and `npm run api:e2e` |
+| A person takes minutes to approve in their wallet, and the answer gets lost | Wait until that signature cannot be used before paying again | `core.test.ts` and `trip.test.ts` |
 | The network cuts while a transaction is being sent | Send that same one again, never another, and say which one to look for if there is no answer | `core.test.ts` |
 | Someone signs in from a new computer | Find their treasuries and leave the old agent without power | `npm run signin:e2e` |
 | The answer to a payment by API gets lost, and the retry fails too | Keep it inside the key's daily limit until nothing can still pay it | `api.test.ts` |
@@ -74,13 +76,14 @@ The rules are checked twice on purpose. `rules.ts` checks so that the agent can 
 6. [Write a payment down before sending it](adr/0006-write-down-before-sending.md)
 7. [API keys are a second fence, and the console runs what your server runs](adr/0007-keys-as-a-second-fence.md)
 8. [Owners who sign in, with their key somewhere else](adr/0008-owners-who-sign-in.md)
+9. [An AI asks through a key with limits, and never holds the agent's](adr/0009-an-ai-with-a-limited-key.md)
 
 ## Known risks
 
 | Risk | What we do today | What would change it |
 |---|---|---|
 | A bug in a contract that cannot be patched | Tests that break every rule, and the owner can always withdraw | An audit, before mainnet |
-| One owner key | In a demo it stays in the browser and holds test money only. Who signs in keeps it with Privy | Passkeys and several approvers |
+| One owner key | In a demo it stays in the browser and holds test money only. Who signs in keeps it in their wallet or with Privy | Passkeys and several approvers |
 | A treasury can approve 16 recipients in its life | The README and the contract say so | Letting the owner remove one, in the next contract |
 | The API keeps its keys in one file | It is written aside and renamed, and one process uses it | A database, when somebody needs two servers |
 | `Board.tsx` coordinates too much in one file | The money logic is out of it, in tested modules | Split it by screen when the next screen arrives |

@@ -1,0 +1,30 @@
+/**
+ * Owners who sign with the wallet they already have. It loads only when somebody asks for it.
+ * The wallet keeps the key and shows what it signs. From here it gets a transaction for the
+ * test network, and what comes back is checked before it is sent (signWith, in core.ts).
+ */
+import { AlbedoModule } from "@creit.tech/stellar-wallets-kit/modules/albedo";
+import { HanaModule } from "@creit.tech/stellar-wallets-kit/modules/hana";
+import { LobstrModule } from "@creit.tech/stellar-wallets-kit/modules/lobstr";
+import { RabetModule } from "@creit.tech/stellar-wallets-kit/modules/rabet";
+import { VarialModule } from "@creit.tech/stellar-wallets-kit/modules/varial";
+import { xBullModule } from "@creit.tech/stellar-wallets-kit/modules/xbull";
+import type { ModuleInterface } from "@creit.tech/stellar-wallets-kit/types";
+
+const ALL: ModuleInterface[] = [new VarialModule(), new xBullModule(), new AlbedoModule(), new LobstrModule(), new HanaModule(), new RabetModule()];
+/** These open a window of their own, and browsers only allow that right after a click. */
+const WINDOWS = ["albedo", "xbull"];
+export type Wallet = { id: string; name: string; icon: string; url: string; here: boolean; opensWindow: boolean };
+const shown = (m: ModuleInterface, here: boolean): Wallet => ({ id: m.productId, name: m.productName, icon: m.productIcon, url: m.productUrl, here, opensWindow: WINDOWS.includes(m.productId) });
+const of = (id: string) => { const m = ALL.find((x) => x.productId === id); if (!m) throw new Error("That wallet is not on the list"); return m; };
+
+/** The ones this browser can use go first. An extension that does not answer in a second is not here. */
+export async function list(): Promise<Wallet[]> {
+  const late = new Promise<false>((r) => setTimeout(() => r(false), 1200));
+  const all = await Promise.all(ALL.map(async (m) => shown(m, await Promise.race([late, m.isAvailable()]).catch(() => false))));
+  return all.sort((a, b) => Number(b.here) - Number(a.here));
+}
+export const walletOf = (id: string): Wallet => shown(of(id), true);
+export const connect = async (id: string): Promise<string> => (await of(id).getAddress()).address;
+export const sign = async (id: string, address: string, transaction: string, networkPassphrase: string): Promise<string> =>
+  (await of(id).signTransaction(transaction, { address, networkPassphrase })).signedTxXdr;

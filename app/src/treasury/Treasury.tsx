@@ -2,7 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import type { Tab } from "./Board";
 import { SignIn } from "./SignIn";
 import { Welcome } from "./Welcome";
-import { door, hasAccounts, isEmail, signIn } from "./account";
+import { signIn, signOut, signsIn } from "./account";
 import { Hop, Mark, StellarLogo } from "./brand";
 import { COPY, type Lang } from "./copy";
 import { demoStore, projects, sharedFrom, shareLink, showcase, type Demo, type Rules, type SetupStep } from "./store";
@@ -79,7 +79,7 @@ export default function Treasury() {
         setFinding(false);
       }
       // Whoever is signed in owns what they open from here too.
-      made ??= await openDemo((s) => setDone((x) => [...x, s]), rules, w.who ?? (now && isEmail(now.owner) ? now.owner : undefined));
+      made ??= await openDemo((s) => setDone((x) => [...x, s]), rules, w.who ?? (now && signsIn(now.owner) ? now.owner : undefined));
       projects.use(made);
       setDemo(made);
       if (name) await import("../console/service").then((m) => { m.seen.set(made.id); return m.rename(made.id, name); });
@@ -87,16 +87,16 @@ export default function Treasury() {
       // Whoever left while it was opening stays where they are.
       if (name && location.hash === "#treasury") location.hash = "console/home";
     } catch (e) {
-      setError((e as Error).message);
+      setError((e as Error).message || c.signin.stopped);
     } finally {
       busy.current = false;
       setFinding(false);
     }
   }
-  const enter = () => signIn().then((a) => open({ who: a.address }), () => {});
-  const mine = !!demo && isEmail(demo.owner);
+  const enter = () => signIn().then((who) => open({ who }), () => {});
+  const mine = !!demo && signsIn(demo.owner);
   async function leave() {
-    if (mine) { projects.forget(demo.owner); await door().then((d) => d.leave()).catch(() => {}); }
+    if (mine) { projects.forget(demo.owner); await signOut(demo.owner).catch(() => {}); }
     save(null);
     go("home");
   }
@@ -127,6 +127,7 @@ export default function Treasury() {
         {board && nav("up")}
         <div className="ub-tools">
           {!welcome && <a className="ub-out" href="#home" title={c.home} aria-label={c.home}><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden><path d="M3 9.2 10 3.5l7 5.7V17h-4.6v-4.6H7.6V17H3Z" /></svg><span>{c.out}</span></a>}
+          {welcome && !mine && <button className="ub-enter" onClick={enter}>{c.signin.enter}</button>}
           {!inConsole && <a href="#console" aria-label={c.console}><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden><path d="M3 4h14v12H3zM6 8l2.5 2L6 12M10.5 12.5H14" /></svg><span>{c.console}</span></a>}
           <button onClick={() => setLang(lang === "es" ? "en" : "es")} aria-label={lang === "es" ? "Switch to English" : "Cambiar a español"}>{lang === "es" ? "EN" : "ES"}</button>
           <button onClick={() => setDark(!dark)} aria-label={lang === "es" ? "Cambiar tema" : "Change theme"}>
@@ -145,7 +146,7 @@ export default function Treasury() {
       ) : shared ? (
         <Board key={shared.id} lang={lang} tab={tab} id={shared.id} fromLedger={shared.fromLedger} refusals={shared.refusals} transfers={shared.transfers} onOpen={() => open()} />
       ) : welcome ? (
-        <Welcome lang={lang} has={!!demo} onOpen={(rules) => open({ rules })} onEmail={hasAccounts && !mine ? enter : undefined} onWatch={showcase ? () => { location.href = shareLink(showcase!.id, showcase!.fromLedger); } : undefined} />
+        <Welcome lang={lang} has={!!demo} onOpen={(rules) => open({ rules })} onSignIn={mine ? undefined : enter} onWatch={showcase ? () => { location.href = shareLink(showcase!.id, showcase!.fromLedger); } : undefined} />
       ) : making ? (
         <main className="ub-setup">
           <Hop size={120} />
@@ -168,7 +169,7 @@ export default function Treasury() {
       <footer className="ub-foot"><span><a href="#home">{c.home}</a><a href="#console">{c.console}</a><a href="#credits">{c.credits}</a><a href={REPO} target="_blank" rel="noreferrer">{c.code}</a></span>
       </footer>
       {board && nav("down")}
-      {hasAccounts && <SignIn lang={lang} />}
+      <SignIn lang={lang} />
     </div>
   );
 }

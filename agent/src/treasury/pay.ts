@@ -7,7 +7,7 @@
  * why when it has to wait. Like `decide`, it follows fixed rules: no language model.
  */
 import { Contract, Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
-import { Refused, fromHex, toUnits, type Sent, type Signer, type Treasury } from "./core.ts";
+import { Refused, fromHex, toUnits, type Noted, type Sent, type Signer, type Treasury } from "./core.ts";
 import { decidePay, gather, payeeKey, type Bill, type PayPlan, type TreasuryState } from "./rules.ts";
 import { STELLAR, accountBytes, addressOf, networkByDomain, walletBytes, type Crosschain, type Network } from "./crosschain.ts";
 
@@ -67,7 +67,7 @@ export function createPayer(t: Treasury, x: Crosschain) {
    * change. For other networks it goes to the owner's own account first, and travels from there.
    * `signed` is called with the hash before it is sent (see `outcome` in core.ts).
    */
-  async function payAsOwner(owner: Signer, id: string, b: Bill, signed: (hash: string) => void): Promise<Sent> {
+  async function payAsOwner(owner: Signer, id: string, b: Bill, signed: Noted): Promise<Sent> {
     if (await isPaid(id, b)) throw new Refused("AlreadyPaid");
     const s = await t.state(id);
     const name = s.payees.find((p) => payeeKey(p) === payeeKey(b))?.name ?? "someone new";

@@ -48,6 +48,8 @@ export type Move = {
   minIdle?: number;
   domain?: number;
   wallet?: string;
+  /** Whose dollars were put in. */
+  from?: string;
   name?: string;
   reference?: string;
   maxFee?: number;
@@ -71,14 +73,24 @@ export class Refused extends Error {
 
 /**
  * Whoever can sign for an account. A `Keypair` is one, and so is a person who came in with
- * their email, whose key we never see. `ready` runs before a transaction is prepared, because
- * it is only good for a minute and signing in again can take longer.
+ * their email or their wallet, whose key we never see. A wallet does not sign a loose hash, so
+ * it gets the transaction too. `ready` runs before one is prepared, because it is only good for
+ * a minute and signing in again can take longer. `reads` is for a wallet that shows it to a
+ * person first: that one is good for five.
  */
-export type Signer = { publicKey(): string; sign(hash: Uint8Array): Uint8Array | Promise<Uint8Array>; ready?(): Promise<unknown> };
-/** Adds the signature, and refuses one that is not from that account. */
+export type Signer = { publicKey(): string; sign(hash: Uint8Array, transaction: string): Uint8Array | Promise<Uint8Array>; ready?(): Promise<unknown>; reads?: boolean };
+/** What to run with a hash before it is sent. `since` is when the last minute it is good for begins (see `outcome`). */
+export type Noted = (hash: string, since: number) => void;
+/** Adds the signature, and refuses one that is not from that account or not for this transaction. */
 export async function signWith(who: Signer, tx: any): Promise<void> {
-  const signature = await who.sign(tx.hash());
+  const signature = await who.sign(tx.hash(), tx.toXDR());
   tx.addSignature(who.publicKey(), btoa(String.fromCharCode(...signature)));
+}
+/** The signature that `account` put on a transaction. That it is for the right one, `signWith` checks. */
+export function signatureOf(account: string, signed: string, passphrase: string): Uint8Array {
+  const hint = toHex(StrKey.decodeEd25519PublicKey(account).slice(-4)), found = TransactionBuilder.fromXDR(signed, passphrase).signatures.find((x) => toHex(x.hint.value) === hint);
+  if (!found) throw new Error("The signature is from another account");
+  return found.signature.value;
 }
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -213,24 +225,24 @@ export function createTreasury(cfg: TreasuryConfig) {
    * Simulate, sign with `kp` and wait for the result. `signed` gets the hash before anything
    * is sent: whoever writes it down can ask later what happened, even after a crash.
    */
-  async function sendNoted(kp: Signer, ops: xdr.Operation[], signed?: (hash: string) => void): Promise<Sent> {
+  async function sendNoted(kp: Signer, ops: xdr.Operation[], signed?: Noted): Promise<Sent> {
     await kp.ready?.();
     const b = new TransactionBuilder(await accountOf(kp.publicKey()), { fee: "1000000", networkPassphrase: cfg.passphrase });
     ops.forEach((o) => b.addOperation(o));
-    let tx: any = b.setTimeout(60).build();
+    let tx: any = b.setTimeout(kp.reads ? 300 : 60).build();
     if (tx.operations.some((o: any) => o.type === "invokeHostFunction")) tx = await withRoom(tx);
     await signWith(kp, tx);
-    signed?.(toHex(tx.hash()));
+    signed?.(toHex(tx.hash()), Number(tx.timeBounds.maxTime) * 1000 - 60_000);
     const h = await submit(tx);
     // If the answer is late the operation may still go through, so the error carries its code.
     const r = await wait(h).catch((e) => { throw Object.assign(e, { hash: h }); });
     if (r.status !== "SUCCESS") throw new Error("The operation failed on the network");
     return { hash: h, result: r.returnValue ? scValToNative(r.returnValue) : null };
   }
-  /** Whether a transaction signed at `signedAt` took effect. Waits until there is no doubt. */
-  async function outcome(hash: string, signedAt: number): Promise<"done" | "never"> {
+  /** Whether a transaction took effect, `since` its last minute began. Waits until there is no doubt. */
+  async function outcome(hash: string, since: number): Promise<"done" | "never"> {
     for (;;) {
-      const v = verdict(await again(() => server.getTransaction(hash)) as any, signedAt);
+      const v = verdict(await again(() => server.getTransaction(hash)) as any, since);
       if (v === "done" || v === "never") return v;
       if (v === "unknown") throw new Error(`That payment is too old to check here. Look it up before paying again: ${link(hash)}`);
       await sleep(2000);
@@ -354,6 +366,7 @@ export function createTreasury(cfg: TreasuryConfig) {
         maxPayment: v.max_payment === undefined ? undefined : fromUnits(v.max_payment),
         maxFee: v.max_fee === undefined ? undefined : fromUnits(v.max_fee),
         domain: abroad ? topic : undefined, wallet: abroad ? toHex(second) : undefined, name: v.name, reference: v.reference,
+        from: kind === "deposited" ? String(topic) : undefined,
       };
     }).sort((a, b) => b.at.localeCompare(a.at));
   }
@@ -363,7 +376,7 @@ export function createTreasury(cfg: TreasuryConfig) {
   const agentMove = (agent: Keypair, id: string, p: Exclude<Plan, { do: "wait" }>) =>
     call(agent, id, p.do, sym(p.venue), i128(toUnits(p.amount)), str(p.reason.slice(0, 200)));
   const deposit = (owner: Signer, id: string, amount: number) => call(owner, id, "deposit", addr(owner.publicKey()), i128(toUnits(amount)));
-  const withdraw = (owner: Signer, id: string, to: string, amount: number, signed?: (hash: string) => void) =>
+  const withdraw = (owner: Signer, id: string, to: string, amount: number, signed?: Noted) =>
     sendNoted(owner, [new Contract(id).call("withdraw", addr(to), i128(toUnits(amount)))], signed);
   const setPaused = (owner: Signer, id: string, paused: boolean) => call(owner, id, "set_paused", xdr.ScVal.scvBool(paused));
   const setAgent = (owner: Signer, id: string, agent: string) => call(owner, id, "set_agent", addr(agent));
@@ -543,6 +556,7 @@ export function createTreasury(cfg: TreasuryConfig) {
       return { id: StrKey.encodeContract(v.slice(0, 32) as any), fromLedger: new DataView(v.buffer).getUint32(32), note: String(dataName) };
     }).sort((a, b) => b.fromLedger - a.fromLedger);
   }
+  /** Writes it down, and lets the account receive the treasury's dollar: one approval for both. */
   async function remember(owner: Signer, id: string, fromLedger: number): Promise<void> {
     const all = await treasuriesOf(owner.publicKey());
     if (all.some((x) => x.id === id)) return;
@@ -550,7 +564,7 @@ export function createTreasury(cfg: TreasuryConfig) {
     const name = NOTES.find((n) => all.every((x) => x.note !== n)) ?? all.at(-1)!.note, value = new Uint8Array(36);
     value.set(StrKey.decodeContract(id));
     new DataView(value.buffer).setUint32(32, fromLedger);
-    await send(owner, Operation.manageData({ name, value: value as any }));
+    await send(owner, Operation.changeTrust({ asset: usdc }), Operation.manageData({ name, value: value as any }));
   }
   async function deployContract(kp: Keypair, wasmHash: string, addresses: string[]): Promise<Sent & { id: string }> {
     const r = await send(kp, Operation.createCustomContract({

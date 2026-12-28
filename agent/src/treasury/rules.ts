@@ -190,15 +190,15 @@ export function gather(s: TreasuryState, missing: number): { from: { venue: stri
 }
 
 /**
- * What became of a transaction, from what the network says and when it was signed. It carries
- * a limit of 60 seconds, so silence after that means it never happened, as long as the
- * network still remembers that moment. Paying again is only safe when the answer is "never".
+ * What became of a transaction, from what the network says and when the last minute it is good
+ * for began. Silence after that minute means it never happened, as long as the network still
+ * remembers that moment. Paying again is only safe when the answer is "never".
  */
-export function verdict(r: { status: string; latestLedgerCloseTime: number; oldestLedgerCloseTime: number }, signedAt: number): "done" | "never" | "wait" | "unknown" {
+export function verdict(r: { status: string; latestLedgerCloseTime: number; oldestLedgerCloseTime: number }, since: number): "done" | "never" | "wait" | "unknown" {
   if (r.status === "SUCCESS") return "done";
   if (r.status === "FAILED") return "never";
-  if (Number(r.oldestLedgerCloseTime) * 1000 > signedAt) return "unknown";
-  return Number(r.latestLedgerCloseTime) * 1000 > signedAt + 61_000 ? "never" : "wait";
+  if (Number(r.oldestLedgerCloseTime) * 1000 > since) return "unknown";
+  return Number(r.latestLedgerCloseTime) * 1000 > since + 61_000 ? "never" : "wait";
 }
 
 /**

@@ -51,9 +51,9 @@ The four questions of Full Orbit, what you can check for each one, and what is s
 
 ### Code quality, 20 points: would another developer trust it and build on it?
 
-- **Build on it.** A [console, an HTTP API and an SDK](#for-developers) let another product use a treasury with a key that has its own limits.
+- **Build on it.** A [console, an HTTP API and an SDK](#for-developers) let another product use a treasury with a key that has its own limits, and so can [an AI](#connect-an-ai).
 - **Trust it.** Every rule of the contract has a test that breaks it. A payment is cut at every step in [`trip.test.ts`](agent/src/treasury/trip.test.ts), the network fails on purpose in [`core.test.ts`](agent/src/treasury/core.test.ts), and [`architecture.test.ts`](agent/src/treasury/architecture.test.ts) keeps the [design](docs/architecture.md) from drifting. Seven full runs go through testnet.
-- **The screens too.** `npm run walk` opens the app in a real Chrome, on a phone in Spanish and on a computer in English at once, and presses the buttons as a person would: it opens a demo, puts money to work, pays a bill on Base, tries one over the limit and one to a stranger, and signs in from a second computer.
+- **The screens too.** `npm run walk` opens the app in a real Chrome, on a phone in Spanish and on a computer in English at once, and presses the buttons as a person would: it opens a demo, puts money to work, pays a bill on Base, tries one over the limit and one to a stranger, and signs in with an email from a second computer, and with a wallet.
 - **Still missing:** CI does not run the walk or the testnet runs, because a slow test network would turn it red. We run them by hand before publishing. The first module, for cash in and out, is older code that nobody has cleaned up.
 
 ## The problem
@@ -183,7 +183,7 @@ The contract cannot be upgraded, and has no function that lets the agent withdra
 
 **Dollars coming back.** Dollars sent from another network land in the treasury itself. The agent submits the arrival and the contract books it as a deposit, not as interest.
 
-**The agent** ([`rules.ts`](agent/src/treasury/rules.ts)) follows fixed rules, with no language model: the same numbers always give the same move. The app and the terminal share this code.
+**The agent** ([`rules.ts`](agent/src/treasury/rules.ts)) follows fixed rules, with no language model: the same numbers always give the same move. An [assistant of yours](#connect-an-ai) can ask it to pay, and gets the same answer as anyone. The app and the terminal share this code.
 
 **Why Stellar.** Yield, price, limits and the payment are checked by contracts on one network, in one place, and a transaction confirms in seconds. Other networks are only destinations.
 
@@ -212,7 +212,7 @@ Today: one owner, one agent and one dollar. The goal is that any company can let
 
 In this order, and not built unless it says so:
 
-1. **Safer for the owner.** Several people approve. [Signing in with an email](#signing-in-with-an-email), so that no browser keeps the owner's key, is built and not switched on.
+1. **Safer for the owner.** Several people approve. Today the owner is one person, who can already [sign in](#signing-in-with-a-wallet-or-an-email) so that no browser keeps their key.
 2. **More useful.** Payroll in the currency each person uses.
 3. **Open to others.** The [API and the SDK](#for-developers) are the first step. Next: the package on npm, and notices when something happens, so nobody has to ask.
 4. **Real money.** An audit first, then mainnet with small limits.
@@ -255,9 +255,21 @@ npm run api                    # http://127.0.0.1:8788, with the console at /#co
 
 The keys you create on the public page work only in that browser, to try them. What only the owner may do is never done by a key: the API prepares the transaction and the owner signs it in their wallet. Every route is described in [`openapi.json`](agent/openapi.json), and a test keeps it equal to the server. `npm run api:e2e` goes through all of this on testnet with a key that has limits.
 
-## Signing in with an email
+## Connect an AI
 
-A demo treasury belongs to one browser: close it and it is gone. For people who want to come back, the owner can sign in with an email and a code. [Privy](https://www.privy.io) keeps their key, the page only receives signatures, and the list of treasuries is written on the owner's own Stellar account. So any computer can find them, with no server of ours ([decision](docs/adr/0008-owners-who-sign-in.md)).
+Claude, or any assistant that speaks [MCP](https://modelcontextprotocol.io), can read a bill, check it and pay it. With `npm run api` running, create a key for it in the console and paste this:
+
+```bash
+claude mcp add --transport http upbeat http://127.0.0.1:8788/mcp --header "Authorization: Bearer YOUR_KEY"
+```
+
+Then ask: "Pay this bill from our treasury and send me the proof."
+
+The assistant only sees the tools its key allows, and it never holds the agent's key or the owner's. A bill can carry hidden orders for it, so what protects the money is not its judgement: an address the owner never approved gets nothing, its key stops at the amount you set, and the same bill is not paid twice. It could still be fooled into paying an approved recipient too soon or too much, up to those limits ([decision](docs/adr/0009-an-ai-with-a-limited-key.md)). `npm run api:e2e` does it on testnet with the official MCP client.
+
+## Signing in with a wallet or an email
+
+A demo treasury belongs to one browser: close it and it is gone. For people who want to come back, the owner can sign in with a Stellar wallet they already have, or with an email and a code. The page never gets their key, only signatures: the wallet keeps it, or [Privy](https://www.privy.io) if they use an email. The list of treasuries is written on the owner's own Stellar account. So any computer can find them, with no server of ours ([decision](docs/adr/0008-owners-who-sign-in.md)).
 
 On a new computer the owner names a new agent, and the old one stops working at once. `npm run signin:e2e` checks it on testnet with an owner whose key our code never sees:
 
@@ -267,7 +279,7 @@ On a new computer the owner names a new agent, and the old one stops working at 
 | The new agent puts money to work | [546ae570…](https://stellar.expert/explorer/testnet/tx/546ae570483a2ae5def09152383545bb35a1185ef0ce58ca9608995e1984f071) |
 | The owner pauses it, signing from outside | [15821baf…](https://stellar.expert/explorer/testnet/tx/15821baf763dd2535590def5694352bff6146dd2f6538c3dc143967b394a5e26) |
 
-**It is not switched on in the public page yet.** It needs an app in Privy, and until then `npm run walk` tries the screens only with a [stand-in](app/walk/door.js) that signs in the same way. To switch it on in your copy, build [`account/`](account) and give the app your ID, as [`.env.example`](app/.env.example) explains.
+**The wallet works in the public page. The email is not switched on there yet**, because it needs an app in Privy. `npm run walk` tries both ways on testnet, with a simulated wallet extension and with a [stand-in](app/walk/door.js) for Privy. To switch the email on in your copy, build [`account/`](account) and give the app your ID, as [`.env.example`](app/.env.example) explains.
 
 ## How to run
 
@@ -296,7 +308,7 @@ npm run theft:e2e       # a thief with the agent's key against the rules
 npm run pay:e2e         # pays on five networks, then tries to break each rule
 npm run x402:e2e        # buys from a paid service through the public x402.org facilitator, which is not always up
 npm run orbit:e2e       # pays on Arc, and brings dollars back from Arc
-npm run api:e2e         # the HTTP API with a key that has limits, from first call to revoked
+npm run api:e2e         # the HTTP API and an AI's connection, each with a key that has limits
 npm run signin:e2e      # an owner who signs in, and comes back from another computer
 npm run treasury:e2e    # earns on Blend, goes in and out of DeFindex, pauses, withdraws
 npm run treasury -- create && npm run treasury -- agent     # your own, reviewed once a minute

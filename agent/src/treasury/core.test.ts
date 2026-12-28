@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { Account, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import raw from "../../treasury.json" with { type: "json" };
-import { createTreasury, signWith, type Signer } from "./core.ts";
+import { createTreasury, signWith, signatureOf, type Signer } from "./core.ts";
 import { createCrosschain } from "./crosschain.ts";
 import { createPayer } from "./pay.ts";
 import type { TreasuryState } from "./rules.ts";
@@ -59,6 +59,31 @@ test("the owner can sign somewhere else, and nobody can sign for them", async ()
   await signWith(far, there);
   assert.equal(there.toXDR(), here.toXDR());
   await assert.rejects(signWith({ ...far, sign: (hash) => Keypair.random().sign(hash as any) }, tx()));
+});
+
+test("a wallet signs the transaction it was shown, and only that signature is used", async () => {
+  const build = (to: string) => new TransactionBuilder(new Account(kp.publicKey(), "1"), { fee: "100", networkPassphrase: cfg.passphrase }).addOperation(Operation.bumpSequence({ bumpTo: to })).setTimeout(300).build();
+  const wallet = (key: Keypair, change?: string): Signer => ({ publicKey: () => kp.publicKey(), reads: true, sign: (_, xdr) => {
+    const shown = change ? build(change) : TransactionBuilder.fromXDR(xdr, cfg.passphrase);
+    shown.sign(key);
+    return signatureOf(kp.publicKey(), shown.toXDR(), cfg.passphrase);
+  } });
+  const good = build("2");
+  await signWith(wallet(kp), good);
+  assert.equal(good.signatures.length, 1);
+  await assert.rejects(signWith(wallet(kp, "9"), build("2")), "it signed another transaction");
+  await assert.rejects(signWith(wallet(Keypair.random()), build("2")), /another account/);
+});
+
+test("somebody who reads before signing gets five minutes, and the wait counts from the last one", async (t) => {
+  quick(t);
+  for (const reads of [false, true]) {
+    const n = network("PENDING"), who: Signer = { publicKey: () => kp.publicKey(), sign: (h) => kp.sign(h as any), reads };
+    let since = 0;
+    await n.t.sendNoted(who, [Operation.bumpSequence({ bumpTo: "2" })], (_, at) => { since = at; });
+    const ahead = (since - Date.now()) / 1000;
+    assert.ok(reads ? ahead > 230 && ahead < 241 : ahead > -5 && ahead < 1, `${ahead}`);
+  }
 });
 
 test("a payment on Stellar waits if whoever gets it does not take the dollar", async () => {

@@ -1,5 +1,5 @@
 import type { Plan } from "../../../agent/src/treasury/core";
-import { hasAccounts } from "./account";
+import { hasEmail } from "./account";
 
 export type Lang = "en" | "es";
 const en = {
@@ -22,14 +22,17 @@ const en = {
   last: "Try it with test money.", lastLead: "Set the rules, break them, and send some dollars to another network.",
   open: "Open a demo treasury",
   watch: "See one running",
-  openNote: "Half a minute. No account, nothing to install.", or: "To open it again from any computer:",
+  openNote: "Half a minute. No account, nothing to install.", or: "To open it again from any computer,",
   signin: {
-    go: "Sign in with your email", h: "Sign in with your email", again: "Sign in to approve this", lead: "We send you a code. No password and nothing to install.",
+    go: hasEmail ? "sign in with your email or wallet" : "sign in with your wallet", h: "Sign in", again: "Sign in to approve this",
+    lead: hasEmail ? "With a code to your email, or with a Stellar wallet you already have. No password." : "With a Stellar wallet you already have. This page only sees its public address.",
     email: "Your email", send: "Send me the code", sending: "Sending…", code: "The code", sent: (e: string) => `We sent a code to ${e}. It can take a minute.`, enter: "Sign in", entering: "Signing in…", other: "Use another email",
-    badSend: "We could not send the code. Check the email and try again.", badCode: "That code did not work. Check it, or ask for another one.", wrong: "That is another account. Use the email you opened this treasury with.",
-    close: "Cancel", by: "Privy looks after your account.", finding: "Looking for your treasuries",
+    badSend: "We could not send the code. Check the email and try again.", badCode: "That code did not work. Check it, or ask for another one.", wrong: "That is another account. Use the one you opened this treasury with.",
+    or: "or with your wallet", get: "Get it", looking: "Looking for your wallets", waits: (w: string) => `Waiting for ${w}…`, badWallet: (w: string) => `${w} did not answer yes. Unlock it, set it to the test network and try again.`, notHere: "Do you use another one?",
+    approve: "Approve it in your wallet", approveLead: (w: string) => `${w} shows you what you sign. Without your approval, nothing moves.`, openIt: (w: string) => `Open ${w}`, retry: "Try again", stopped: "You stopped it. You can go on whenever you like",
+    close: "Cancel", by: hasEmail ? "With an email, Privy keeps your key. With a wallet, you do." : "Your key never leaves your wallet.", finding: "Looking for your treasuries",
     moved: "This treasury's agent works from another browser.", bring: "Bring it here", bringing: "Bringing it…",
-    leave: "Sign out", leaveAsk: "Sign out on this computer? Nothing is lost: you open your treasury again with your email.", yes: "Sign out", no: "Stay",
+    leave: "Sign out", leaveAsk: "Sign out on this computer? Nothing is lost: you open your treasury again with the same account.", yes: "Sign out", no: "Stay",
   },
   today: "Rates right now",
   plan: "Find your rules", planLead: "How much should stay ready, and how much can work?",
@@ -144,7 +147,7 @@ const en = {
     items: [
       ["Stellar", "This is independent software, not affiliated with, sponsored or endorsed by the Stellar Development Foundation. “Stellar” is a trademark of the Stellar Development Foundation. All rights reserved."],
       ["Money", "Everything here runs on test networks. No real money moves."],
-      ["Built on", "Blend and DeFindex for the rates, Circle CCTP for the other networks, Reflector for the price of the dollar, Soroswap for test dollars." + (hasAccounts ? " Privy keeps the key of whoever signs in with an email." : "")],
+      ["Built on", "Blend and DeFindex for the rates, Circle CCTP for the other networks, Reflector for the price of the dollar, Soroswap for test dollars, Stellar Wallets Kit to sign in with a wallet." + (hasEmail ? " Privy keeps the key of whoever signs in with an email." : "")],
       ["Made with", "Three.js, React Three Fiber, GSAP, Lenis and Paper Shaders. Beat and every picture were modelled for Upbeat."],
       ["Names", "Base, Solana, Arc, Arbitrum, Avalanche, BNB Chain and Circle belong to their owners. Naming them does not mean they endorse this."],
     ] as [string, string][],
@@ -170,14 +173,17 @@ const es: typeof en = {
   last: "Pruébalo con dinero de prueba.", lastLead: "Pon las reglas, intenta romperlas y envía unos dólares a otra red.",
   open: "Abrir una tesorería de prueba",
   watch: "Ver una en marcha",
-  openNote: "Medio minuto. Sin cuenta ni instalación.", or: "Para volver a abrirla desde cualquier computador:",
+  openNote: "Medio minuto. Sin cuenta ni instalación.", or: "Para volver a abrirla desde cualquier computador,",
   signin: {
-    go: "Entrar con tu correo", h: "Entra con tu correo", again: "Entra para aprobar esto", lead: "Te enviamos un código. Sin contraseña y sin instalar nada.",
+    go: hasEmail ? "entra con tu correo o tu billetera" : "entra con tu billetera", h: "Entra", again: "Entra para aprobar esto",
+    lead: hasEmail ? "Con un código a tu correo, o con la billetera de Stellar que ya tienes. Sin contraseña." : "Con la billetera de Stellar que ya tienes. Esta página solo ve su dirección pública.",
     email: "Tu correo", send: "Enviarme el código", sending: "Enviando…", code: "El código", sent: (e: string) => `Enviamos un código a ${e}. Puede tardar un minuto.`, enter: "Entrar", entering: "Entrando…", other: "Usar otro correo",
-    badSend: "No pudimos enviar el código. Revisa el correo e intenta de nuevo.", badCode: "Ese código no funcionó. Revísalo o pide otro.", wrong: "Esa es otra cuenta. Usa el correo con el que abriste esta tesorería.",
-    close: "Cancelar", by: "Privy cuida tu cuenta.", finding: "Buscando tus tesorerías",
+    badSend: "No pudimos enviar el código. Revisa el correo e intenta de nuevo.", badCode: "Ese código no funcionó. Revísalo o pide otro.", wrong: "Esa es otra cuenta. Usa la misma con la que abriste esta tesorería.",
+    or: "o con tu billetera", get: "Obtenerla", looking: "Buscando tus billeteras", waits: (w: string) => `Esperando a ${w}…`, badWallet: (w: string) => `${w} no dijo que sí. Desbloquéala, ponla en la red de pruebas e intenta de nuevo.`, notHere: "¿Usas otra?",
+    approve: "Apruébalo en tu billetera", approveLead: (w: string) => `${w} te muestra lo que firmas. Sin tu aprobación no se mueve nada.`, openIt: (w: string) => `Abrir ${w}`, retry: "Intentar de nuevo", stopped: "Lo detuviste. Puedes seguir cuando quieras",
+    close: "Cancelar", by: hasEmail ? "Con un correo, Privy guarda tu llave. Con una billetera, la guardas tú." : "Tu llave nunca sale de tu billetera.", finding: "Buscando tus tesorerías",
     moved: "El agente de esta tesorería trabaja desde otro navegador.", bring: "Traerlo aquí", bringing: "Trayéndolo…",
-    leave: "Cerrar sesión", leaveAsk: "¿Cerrar sesión en este computador? No se pierde nada: vuelves a abrir tu tesorería con tu correo.", yes: "Cerrar sesión", no: "Quedarme",
+    leave: "Cerrar sesión", leaveAsk: "¿Cerrar sesión en este computador? No se pierde nada: vuelves a abrir tu tesorería con la misma cuenta.", yes: "Cerrar sesión", no: "Quedarme",
   },
   today: "Tasas en este momento",
   plan: "Encuentra tus reglas", planLead: "¿Cuánto debe quedar listo y cuánto puede rendir?",
@@ -292,7 +298,7 @@ const es: typeof en = {
     items: [
       ["Stellar", "This is independent software, not affiliated with, sponsored or endorsed by the Stellar Development Foundation. “Stellar” is a trademark of the Stellar Development Foundation. All rights reserved."],
       ["Dinero", "Todo aquí funciona en redes de prueba. No se mueve dinero real."],
-      ["Construido sobre", "Blend y DeFindex para las tasas, Circle CCTP para las otras redes, Reflector para el precio del dólar y Soroswap para los dólares de prueba." + (hasAccounts ? " Privy guarda la llave de quien entra con su correo." : "")],
+      ["Construido sobre", "Blend y DeFindex para las tasas, Circle CCTP para las otras redes, Reflector para el precio del dólar, Soroswap para los dólares de prueba y Stellar Wallets Kit para entrar con una billetera." + (hasEmail ? " Privy guarda la llave de quien entra con su correo." : "")],
       ["Hecho con", "Three.js, React Three Fiber, GSAP, Lenis y Paper Shaders. Beat y todas las imágenes se modelaron para Upbeat."],
       ["Nombres", "Base, Solana, Arc, Arbitrum, Avalanche, BNB Chain y Circle son de sus dueños. Nombrarlos no significa que respalden este proyecto."],
     ],

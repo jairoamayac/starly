@@ -3,14 +3,14 @@
  *
  * In a demo both keys are made here, hold only test-network money and never leave this
  * browser. That is what lets anyone try the full cycle without an account, a wallet or our
- * servers. Whoever signs in with their email keeps the owner's key out of here.
+ * servers. Whoever signs in, with an email or a wallet, keeps the owner's key out of here.
  */
 import { Asset, Keypair, Operation } from "@stellar/stellar-sdk";
-import { createTreasury, type Signer } from "../../../agent/src/treasury/core";
+import { createTreasury, signatureOf, type Signer } from "../../../agent/src/treasury/core";
 import { createCrosschain } from "../../../agent/src/treasury/crosschain";
 import { comeBack as back, openDemo as open, takeOver as take } from "../../../agent/src/treasury/demo";
 import { createPayer } from "../../../agent/src/treasury/pay";
-import { accountOf, isEmail } from "./account";
+import { present, signFor, signsIn, wallet } from "./account";
 import { cfg, projects, type Demo, type Rules, type SetupStep } from "./store";
 
 export * from "./store";
@@ -20,10 +20,11 @@ export const payer = createPayer(t, cross);
 
 const signedIn = (address: string): Signer => ({
   publicKey: () => address,
-  ready: () => accountOf(address),
-  sign: async (hash) => (await accountOf(address)).sign(hash),
+  ready: () => present(address),
+  sign: (hash, transaction) => signFor(address, hash, transaction, cfg.passphrase, (signed) => signatureOf(address, signed, cfg.passphrase)),
+  get reads() { return wallet.get()?.address === address; },
 });
-export const ownerOf = (d: Demo): Signer => (isEmail(d.owner) ? signedIn(d.owner) : Keypair.fromSecret(d.owner));
+export const ownerOf = (d: Demo): Signer => (signsIn(d.owner) ? signedIn(d.owner) : Keypair.fromSecret(d.owner));
 
 /** With `who`, it belongs to that account. Without it, to a key made for this demo. */
 export async function openDemo(done: (s: SetupStep) => void, rules?: Rules, who?: string): Promise<Demo> {

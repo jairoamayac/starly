@@ -52,6 +52,7 @@ html:has(.ub) { overflow-x: clip; }
 .ub-tools { display: flex; margin-left: auto; }
 .ub-tools button { display: grid; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 50%; background: none; font-weight: 600; font-size: 14px; }
 .ub-tools button:hover { background: var(--sink); }
+.ub .ub-tools .ub-enter { width: auto; padding: 0 18px; border-radius: 99px; background: #0f0f0f; color: #fff; } .ub .ub-tools .ub-enter:hover { background: #33322f; }
 .ub .ub-tools a { display: grid; place-items: center; height: 42px; padding: 0 14px; border-radius: 99px; font-size: 14px; font-weight: 600; text-decoration: none; }
 .ub .ub-tools a:hover { background: var(--sink); }
 .ub-tools a svg { display: none; }
@@ -333,7 +334,13 @@ html:has(.ub) { overflow-x: clip; }
 .ub-inline { padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .ub-signin { width: min(420px, calc(100vw - 28px)); padding: 28px; border: 0; border-radius: 28px; background: var(--card); color: var(--ub-ink); }
 .ub-signin::backdrop { background: rgba(15, 15, 15, 0.55); }
-.ub-signin form { display: grid; gap: 16px; } .ub-signin small { color: var(--soft); text-align: center; } .ub-signin .ub-between { margin: -6px 0; }
+.ub-ways, .ub-ways form { display: grid; gap: 16px; } .ub-signin small { color: var(--soft); text-align: center; } .ub-signin small { text-wrap: balance; } .ub-signin .ub-between { margin: -6px -12px; }
+.ub-ways > img { border-radius: 16px; } .ub-ways > .ub-link { margin: -6px 0; }
+.ub-or { display: flex; align-items: center; gap: 12px; color: var(--soft); font-size: 14px; } .ub-or::before, .ub-or::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+.ub-wallets { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ub .ub-wallets button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 0 16px; border: 0; border-radius: 18px; background: var(--sink); color: inherit; font: inherit; text-align: left; } .ub .ub-wallets button:hover { background: var(--rule); }
+.ub-wallets img { border-radius: 8px; } .ub-wallets b { flex: 1; font-weight: 600; }
+.ub-others { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--soft); font-size: 14px; } .ub-others a { color: inherit; }
 .ub-link.left { justify-self: start; min-height: 32px; margin-top: -6px; padding: 0; color: var(--ub-ink); }
 .ub .ub-sum { display: grid; gap: 8px; padding: 16px 18px; border-radius: 20px; background: var(--sink); }
 .ub-sum div { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
@@ -420,8 +427,9 @@ html:has(.ub) { overflow-x: clip; }
   .ub-rate { text-align: left; }
   .ub-foot span { flex-wrap: wrap; justify-content: center; }
 }
-@media (max-width: 480px) { .ub-fields { grid-template-columns: minmax(0, 1fr); } .ub-top:has(.ub-tools a) .ub-stellar span { display: none; } }
+@media (max-width: 480px) { .ub-fields { grid-template-columns: minmax(0, 1fr); } .ub-top:has(.ub-tools a) .ub-stellar span, .ub-again { display: none; }
+  .ub .ub-tools .ub-enter { padding: 0 15px; } .ub-top:has(.ub-enter) .ub-stellar { box-sizing: content-box; width: 20px; overflow: hidden; } /* only its symbol fits */ }
 @media (min-width: 821px) and (max-width: 1080px) { .ub-tabs.up svg { display: none; } .ub-top { gap: 12px; } }
 @media (min-width: 821px) and (max-width: 960px) { .ub-top { gap: 8px; } .ub-tabs.up button { padding: 0 13px; } .ub .ub-tools a, .ub .ub-tools .ub-out { width: 42px; padding: 0; justify-content: center; } .ub-tools a svg { display: block; } .ub-tools a span { display: none; } }
-@media (max-width: 350px) { .ub-top:has(.ub-out) .ub-stellar { display: none; } }
+@media (max-width: 350px) { .ub-top:has(.ub-out, .ub-enter) .ub-stellar { display: none; } }
 @media (prefers-reduced-motion: reduce) { .ub *, .ub *::before { animation: none !important; transition: none !important; } }

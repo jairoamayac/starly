@@ -12,7 +12,7 @@
 import { Address, Asset, Contract, Keypair, Operation, StrKey, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { Point } from "@noble/ed25519";
 export { payeeKey } from "./rules.ts";
-import { again, fromHex as unhex, toHex as hex, toUnits, type Treasury, sleep, type Signer } from "./core.ts";
+import { again, fromHex as unhex, toHex as hex, toUnits, type Noted, type Treasury, sleep, type Signer } from "./core.ts";
 
 const CIRCLE = "https://iris-api-sandbox.circle.com/v2";
 const STELLAR_DOMAIN = 27;
@@ -159,7 +159,7 @@ export function createCrosschain(t: Treasury) {
    * `signed` before it is sent (see `outcome` in core.ts). The permission that goes first
    * moves nothing, so if that is where it stops, there is nothing to look for.
    */
-  async function burn(from: Signer, net: Network, to: string, amount: number, maxFee: number, signed?: (hash: string) => void): Promise<string> {
+  async function burn(from: Signer, net: Network, to: string, amount: number, maxFee: number, signed?: Noted): Promise<string> {
     if (!validAddress(net, to)) throw new Error("That address does not belong to this network");
     if (amount <= maxFee) throw new Error("The amount does not cover the delivery fee");
     const { recipient, hook } = await destination(net, to);

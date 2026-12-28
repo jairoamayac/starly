@@ -5,24 +5,27 @@ import { networkOf, throwaway } from "./crosschain.ts";
 import type { Payer } from "./pay.ts";
 
 export type SetupStep = "accounts" | "rules" | "dollars" | "deposit" | "payee";
-/** The owner is a throwaway key, or `mine`: somebody whose key we never see. */
+/**
+ * The owner is a throwaway key, or `mine`: somebody whose key we never see. That one approves
+ * twice, only what is theirs to decide. The test dollars come from another account.
+ */
 export async function openDemo(t: Treasury, payer: Payer, done: (s: SetupStep) => void = () => {}, rules?: Partial<Policy>, mine?: Signer) {
-  const throwawayOwner = Keypair.random(), owner: Signer = mine ?? throwawayOwner, agent = Keypair.random();
+  const throwawayOwner = Keypair.random(), owner: Signer = mine ?? throwawayOwner, agent = Keypair.random(), giver = mine ? Keypair.random() : throwawayOwner;
   const [{ sequence }, price] = await Promise.all([again(() => t.server.getLatestLedger()), t.priceOf(t.cfg.oracle)]);
   // If the test oracle is down, a demo without that rule beats a demo that cannot move.
   const minPrice = price && Date.now() - price.at < 1_800_000 ? t.cfg.policy.minPrice : 0;
-  await Promise.all([t.fund(owner.publicKey()), t.fund(agent.publicKey())]);
+  await Promise.all([owner, agent, giver].map((x) => t.fund(x.publicKey())));
   done("accounts");
   // Two different accounts sign, so these can run side by side.
   const [contract, cash] = await Promise.all([
     t.deploy(agent, owner.publicKey(), agent.publicKey(), { ...t.cfg.policy, minPrice, ...rules }).then((r) => (done("rules"), r)),
-    t.getTestDollars(owner, 5000).then((r) => (done("dollars"), r)),
+    t.getTestDollars(giver, 5000).then((r) => (done("dollars"), r)),
   ]);
-  await t.deposit(owner, contract.id, cash.amount);
+  await t.deposit(giver, contract.id, cash.amount);
   done("deposit");
+  if (mine) await t.remember(mine, contract.id, sequence); // first, so that it can be found even if they stop here
   const supplier = { network: "base" as const, address: throwaway(networkOf("base")), name: "Design studio" };
   await payer.approve(owner, contract.id, networkOf(supplier.network), supplier.address, supplier.name);
-  if (mine) await t.remember(mine, contract.id, sequence);
   done("payee");
   return { id: contract.id, owner: mine ? mine.publicKey() : throwawayOwner.secret(), agent: agent.secret(), fromLedger: sequence, supplier };
 }

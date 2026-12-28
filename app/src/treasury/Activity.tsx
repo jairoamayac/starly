@@ -26,7 +26,7 @@ export function record(c: Copy, lang: Lang, s: TreasuryState, moves: Move[], ref
       const place = name(m.venue);
       if (m.kind === "paid") return { key: `${m.tx}-${i}`, at: m.at, tx: m.tx, ok: true, by: "agent", kind: "sent", icon: "→", tone: "sent", title: a.sentTo(net_(m.domain)), amount: m.amount, sign: "−", why: reasonIn(lang, m.reason ?? ""), to: addressOf({ domain: m.domain!, wallet: m.wallet! }), fee: m.maxFee };
       return {
-        key: `${m.tx}-${i}`, at: m.at, tx: m.tx, ok: true, by: m.kind === "collected" ? "anyone" : byAgent ? "agent" : "owner", kind: byAgent ? "agent" : "owner", icon: ICON[m.kind] ?? "•", tone: m.kind, amount: m.amount,
+        key: `${m.tx}-${i}`, at: m.at, tx: m.tx, ok: true, by: m.kind === "collected" || (m.from && m.from !== s.owner) ? "anyone" : byAgent ? "agent" : "owner", kind: byAgent ? "agent" : "owner", icon: ICON[m.kind] ?? "•", tone: m.kind, amount: m.amount,
         sign: m.kind === "deposited" || m.kind === "collected" ? "+" : m.kind === "withdrawn" ? "−" : undefined, where: place || undefined,
         title: m.kind === "paused_set" ? (m.paused ? c.pausedOn : c.pausedOff) : m.kind === "payee_set" ? `${m.allowed ? c.pay.approved : c.pay.switchedOff}: ${m.name}, ${net_(m.domain)}` : m.kind === "venue_set" ? `${m.allowed ? c.venueOn : c.venueOff}: ${place}`
           : m.kind === "allocated" || m.kind === "recalled" ? `${c.moves[m.kind]} ${place}` : c.moves[m.kind] ?? m.kind,

@@ -51,6 +51,8 @@ Over HTTP: `npm run api` starts the API for that treasury and saves two keys in 
 | `contracts/test-exchange`, `contracts/test-dollars` | Only for testnet |
 | `agent/src/treasury/rules.ts` | What to do and why. Pure functions, imports nothing |
 | `agent/src/treasury/core.ts` | Reads, signatures and sending. `Signer` is whoever can sign: a key, or a person who signed in |
+| `app/src/treasury/wallets.ts` | Signing in with a wallet. It loads only when somebody asks |
+| `agent/src/treasury/mcp.ts` | What an AI can do with an API key, over MCP. Served at `/mcp` by `npm run api` |
 | `account/` | Signing in with an email, with Privy. Its own package: only needed with `VITE_PRIVY_APP_ID` (see `app/.env.example`) |
 | `agent/src/treasury/trip.ts` | Dollars the owner sends abroad: saves each step before sending it, imports nothing |
 | `agent/src/treasury/pay.ts` | Paying bills, by the agent or by the owner |
