@@ -34,7 +34,7 @@ The four questions of Full Orbit, what you can check for each one, and what is s
 ### Working product, 30 points: does it build, run and do what the README says?
 
 - **Use it.** [Open a demo treasury](https://truway-xyz.github.io/upbeat/) and follow the [seven steps](#how-to-run). The agent earns, pays on six networks and is refused, in English and Spanish.
-- **Do not trust this page.** `npm run proofs` asks each network about every transaction linked here. For example: [the agent pays a supplier on Base](https://stellar.expert/explorer/testnet/tx/00ad40b6c2232325504b434e04506df1209e70cec3cf5ec76e6911a3b045cd04), [the contract refuses a thief who holds the agent's key](https://stellar.expert/explorer/testnet/tx/f8a600257e6635ce0e1ea1de4f0d32aae52948660fdaeb8545c15b0a767a7674), [the treasury buys from an x402 service](https://stellar.expert/explorer/testnet/tx/31230724fc04362c150cb1266d580c1d8c58990de7d143dfc9e0c6f0ba1294c6).
+- **Do not trust this page.** [A clean machine on GitHub ran everything](https://github.com/truway-xyz/upbeat/actions/runs/52411296681) on 28 December: seven full runs on testnet, and the whole app in a real browser. Its log is public. And `npm run proofs` asks each network about every transaction linked here. For example: [the agent pays a supplier on Base](https://stellar.expert/explorer/testnet/tx/00ad40b6c2232325504b434e04506df1209e70cec3cf5ec76e6911a3b045cd04), [the contract refuses a thief who holds the agent's key](https://stellar.expert/explorer/testnet/tx/f8a600257e6635ce0e1ea1de4f0d32aae52948660fdaeb8545c15b0a767a7674), [the treasury buys from an x402 service](https://stellar.expert/explorer/testnet/tx/31230724fc04362c150cb1266d580c1d8c58990de7d143dfc9e0c6f0ba1294c6).
 - **Still missing:** an audit, mainnet and more than one owner. All of it is in [limits today](#what-is-real-and-what-is-simulated).
 
 ### Innovation, 25 points: is it new for Stellar, or a real twist on a known idea?
@@ -54,7 +54,7 @@ The four questions of Full Orbit, what you can check for each one, and what is s
 - **Build on it.** A [console, an HTTP API and an SDK](#for-developers) let another product use a treasury with a key that has its own limits, and so can [an AI](#connect-an-ai).
 - **Trust it.** Every rule of the contract has a test that breaks it. A payment is cut at every step in [`trip.test.ts`](agent/src/treasury/trip.test.ts), the network fails on purpose in [`core.test.ts`](agent/src/treasury/core.test.ts), and [`architecture.test.ts`](agent/src/treasury/architecture.test.ts) keeps the [design](docs/architecture.md) from drifting. Seven full runs go through testnet.
 - **The screens too.** `npm run walk` opens the app in a real Chrome, on a phone in Spanish and on a computer in English at once, and presses the buttons as a person would: it opens a demo, puts money to work, pays a bill on Base, tries one over the limit and one to a stranger, and signs in with an email from a second computer, and with a wallet.
-- **Still missing:** CI does not run the walk or the testnet runs, because a slow test network would turn it red. We run them by hand before publishing. The first module, for cash in and out, is older code that nobody has cleaned up.
+- **Still missing:** the walk and the testnet runs do not start with every change, because a slow test network would turn it red. [We start them by hand](.github/workflows/testnet.yml), and [this is the last one](https://github.com/truway-xyz/upbeat/actions/runs/52411296681). The first module, for cash in and out, is older code that nobody has cleaned up.
 
 ## The problem
 
@@ -128,6 +128,15 @@ We searched the public record of Stellar hackathon projects on 28 December 2026 
 | **Yield** | 0 % | A share of the yield would reward taking more risk |
 
 No monthly plan and no fixed fee. A team whose agent pays 20,000 dollars in bills in a month would pay 60 dollars. For comparison, Stripe charges [1.5 %](https://stripe.com/pricing) to accept a payment in digital dollars.
+
+**What one team would gain**, with real rates and an invented team: it has 60,000 dollars it does not need this week and pays 10 suppliers abroad 2,000 dollars each, every month.
+
+| In a year | At the bank | With Upbeat on mainnet |
+|---|---|---|
+| The 60,000 that wait | 42, at [0.07 %](https://www.fdic.gov/national-rates-and-rate-caps) | 741 to 3,618, at the [1.2 % to 6.0 %](https://defillama.com/yields/pool/08651fa6-6277-5b46-98ae-b71998b6ce69) that Blend's dollar pool on Stellar paid from 24 to 28 December |
+| The 120 payments | 4,800, at 40 dollars a wire ([Bankrate](https://www.bankrate.com/banking/wire-transfer-fees/) lists 0 to 75, often 50 or more) | 730: 720 of our draft fee, and 10 for Circle, which [quotes 9 cents](https://iris-api.circle.com/v2/burn/USDC/fees/27/6?forward=true) for each delivery from Stellar to Base |
+
+It assumes suppliers who accept digital dollars, and it does not count what either side pays to change them into local money. Lending can also lose money, which a bank account does not.
 
 **How big it is**, counted as what we would earn in a year at that 0.30 %:
 

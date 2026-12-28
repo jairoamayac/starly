@@ -14,6 +14,17 @@ Checked on 28 December 2026. "Read" means we opened the source itself. Where we 
 
 All of them measure what Upbeat would earn if it charged 0.30 % of each payment. That price is a draft.
 
+### What one team would gain
+
+An invented team, with real rates: 60,000 dollars that wait and 10 payments abroad of 2,000 dollars each month.
+
+| | Calculation | Result |
+|---|---|---|
+| The money that waits, at a bank | 60,000 × 0.07 % | 42 a year |
+| The same, in Blend's USDC pool on Stellar | 60,000 × 1.235 % and × 6.031 % | 741 and 3,618 a year |
+| 120 wires | 120 × 40 | 4,800 a year |
+| 120 payments with Upbeat | 240,000 × 0.30 % + 120 × 0.087 | 730 a year |
+
 ## Where each figure comes from
 
 | Figure | Source | Read? | Limits |
@@ -24,6 +35,9 @@ All of them measure what Upbeat would earn if it charged 0.30 % of each payment.
 | 23.8 million in January 2026, in 4,034 payments | [Request Finance](https://www.request.finance/post/request-finance-in-numbers-january-2026) | No: the site refuses automated reading. From the text a search engine shows | Published by the company itself |
 | More than 1,500 finance teams | [Request Finance](https://request.finance/) | No, same reason | No date, and not all may be active. If fewer are, each one moves more than we assume |
 | 1.5 % to accept digital dollars | [Stripe](https://stripe.com/pricing) | Yes | It is a fee for charging customers, not for paying suppliers. It shows what companies already pay, not an equal service |
+| 1.2 % to 6.0 % in Blend's USDC pool v2.1 | [DefiLlama](https://defillama.com/yields/pool/08651fa6-6277-5b46-98ae-b71998b6ce69), from its public API on 28 December 2026 | Yes | Five days, all the history that page has, and 5.2 % on the last one. It changes every day, nobody guarantees it, and the pool held 4.1 million dollars |
+| 40 dollars a wire | [Bankrate](https://www.bankrate.com/banking/wire-transfer-fees/), January 2026 | Yes | Our round number. It lists eleven banks in the United States, from 0 to 75 dollars for a wire to another country, and says it often costs 50 or more. The exchange rate the bank applies is not counted |
+| 0.087 dollars for each delivery to Base | [Circle's public API](https://iris-api.circle.com/v2/burn/USDC/fees/27/6?forward=true), mainnet, 28 December 2026 | Yes | The highest of its three quotes, 86,757 millionths of a dollar. It changes with the network, and a payment that stays on Stellar does not pay it |
 
 ## The need
 
