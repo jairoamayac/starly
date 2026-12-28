@@ -1,0 +1,19 @@
+[package]
+name = "test-exchange"
+description = "Testnet only: exchanges Blend's test dollar for Circle's, one to one. On mainnet both are the same USDC."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }

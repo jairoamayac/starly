@@ -1,12 +1,18 @@
 //! Upbeat's policy treasury.
 //!
 //! A team deposits dollars, writes the rules, and names an agent. The agent can
-//! put idle money to work and bring it back, and nothing else:
+//! put idle money to work, bring it back and pay on other networks, and nothing else:
 //!
 //! * it only reaches **places the owner allowed** (Blend pools, DeFindex vaults);
-//! * it moves out at most **`cap` per `period`**, and always leaves `min_idle`
-//!   in the treasury, ready to spend;
-//! * it has **no function that pays anyone**: every move is treasury <-> place;
+//! * it only pays **payees the owner approved**. A payee is a network and a wallet,
+//!   approved once and never edited, and the burn on Circle's CCTP is made here, so
+//!   the agent never holds the money;
+//! * each payment is at most **`max_payment`**, with a delivery fee of at most
+//!   **`max_fee`**, and the same reference is never paid twice to the same payee;
+//! * places and payments together take out at most **`cap` per `period`**, and always
+//!   leave `min_idle` in the treasury;
+//! * if a dollar is worth less than **`min_price`**, or its price is old, the agent
+//!   stops moving money out by itself;
 //! * the owner can **pause** it in one call, and can always bring money back and
 //!   withdraw, paused or not.
 //!
@@ -15,13 +21,17 @@
 //! reason. The contract cannot be upgraded.
 #![no_std]
 
+mod cctp;
+mod oracle;
 mod venues;
 
 use soroban_sdk::{
     auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
     contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error, token,
-    vec, Address, Env, IntoVal, Map, String, Symbol,
+    vec, Address, BytesN, Env, IntoVal, Map, String, Symbol, Vec,
 };
+use oracle::{OracleClient, MAX_AGE};
+use cctp::{ExchangeClient, MessengerClient, SOLANA, STANDARD};
 use venues::{
     BlendClient, Request, VaultClient, BLEND_RATE, BLEND_SUPPLY, BLEND_WITHDRAW,
 };
@@ -29,6 +39,9 @@ use venues::{
 const DAY: u32 = 17_280;
 const MAX_VENUES: u32 = 8;
 const MAX_REASON: u32 = 200;
+const MAX_PAYEES: u32 = 16;
+const MAX_LABEL: u32 = 64;
+const DOLLAR: i128 = 10_000_000;
 
 #[contracttype]
 enum Key {
@@ -39,7 +52,13 @@ enum Key {
     Window,
     Paused,
     Venues,
-    /// Deposits minus owner withdrawals. Total value above it is what was earned.
+    Cctp,
+    /// The SEP-40 oracle that prices the dollar.
+    Oracle,
+    Payees,
+    /// A payment already made: network, wallet and reference.
+    Paid(u32, BytesN<32>, String),
+    /// Deposits minus owner withdrawals and payments. Total value above it is what was earned.
     Principal,
 }
 
@@ -52,6 +71,38 @@ pub struct Policy {
     pub period: u64,
     /// Amount the agent must always leave in the treasury.
     pub min_idle: i128,
+    /// Most the agent may send in one payment. Zero means it cannot pay.
+    pub max_payment: i128,
+    /// Most Circle may keep from one payment for delivering it.
+    pub max_fee: i128,
+    /// The agent sends nothing out while a dollar is worth less than this, in dollars
+    /// with seven decimals. Zero turns the check off.
+    pub min_price: i128,
+}
+
+/// How payments leave Stellar. Fixed when the treasury is created.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Cctp {
+    /// Circle's `TokenMessengerMinter`.
+    pub messenger: Address,
+    /// The dollar Circle burns.
+    pub usdc: Address,
+    /// Testnet only, where the treasury's dollar is not Circle's.
+    pub exchange: Option<Address>,
+}
+
+/// Someone the agent may pay. Only `allowed` can ever change.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Payee {
+    /// Circle's number for the network.
+    pub domain: u32,
+    pub wallet: BytesN<32>,
+    /// Where the dollars land: the wallet itself, or on Solana its USDC account.
+    pub account: BytesN<32>,
+    pub name: String,
+    pub allowed: bool,
 }
 
 /// What the agent has sent out in the current period.
@@ -88,6 +139,7 @@ pub struct State {
     pub window: Window,
     pub paused: bool,
     pub venues: Map<Symbol, Venue>,
+    pub payees: Vec<Payee>,
     pub idle: i128,
     pub principal: i128,
 }
@@ -108,6 +160,18 @@ pub enum Error {
     NotEnough = 10,
     ReasonTooLong = 11,
     VenueMismatch = 12,
+    // From 20 on, to stay clear of the numbers the token contract uses.
+    PayeeNotApproved = 20,
+    OverMaxPayment = 21,
+    FeeTooHigh = 22,
+    AlreadyPaid = 23,
+    PayeeFixed = 24,
+    BadPayee = 25,
+    TooManyPayees = 26,
+    BurnMismatch = 27,
+    BadText = 28,
+    PriceTooLow = 29,
+    NoFreshPrice = 30,
 }
 
 #[contractevent]
@@ -145,11 +209,39 @@ pub struct Recalled {
     pub reason: String,
 }
 
+/// The agent paid someone on another network. Circle delivers `amount` minus its fee.
+#[contractevent]
+pub struct Paid {
+    #[topic]
+    pub domain: u32,
+    #[topic]
+    pub wallet: BytesN<32>,
+    pub amount: i128,
+    pub max_fee: i128,
+    pub used: i128,
+    pub cap: i128,
+    pub reference: String,
+    pub reason: String,
+}
+
+#[contractevent]
+pub struct PayeeSet {
+    #[topic]
+    pub domain: u32,
+    #[topic]
+    pub wallet: BytesN<32>,
+    pub name: String,
+    pub allowed: bool,
+}
+
 #[contractevent]
 pub struct PolicySet {
     pub cap: i128,
     pub period: u64,
     pub min_idle: i128,
+    pub max_payment: i128,
+    pub max_fee: i128,
+    pub min_price: i128,
 }
 
 #[contractevent]
@@ -182,10 +274,16 @@ impl PolicyTreasury {
         asset: Address,
         policy: Policy,
         venues: Map<Symbol, Venue>,
+        cctp: Cctp,
+        oracle: Address,
     ) {
         check_policy(&env, &policy);
         if venues.len() > MAX_VENUES {
             panic_with_error!(&env, Error::TooManyVenues);
+        }
+        // Without an exchange, the treasury must hold the dollar that Circle burns.
+        if cctp.exchange.is_none() && cctp.usdc != asset {
+            panic_with_error!(&env, Error::BadPolicy);
         }
         let s = env.storage().instance();
         s.set(&Key::Owner, &owner);
@@ -195,6 +293,9 @@ impl PolicyTreasury {
         s.set(&Key::Window, &Window { start: env.ledger().timestamp(), used: 0 });
         s.set(&Key::Paused, &false);
         s.set(&Key::Venues, &venues);
+        s.set(&Key::Cctp, &cctp);
+        s.set(&Key::Oracle, &oracle);
+        s.set(&Key::Payees, &Vec::<Payee>::new(&env));
         s.set(&Key::Principal, &0i128);
         keep_alive(&env);
     }
@@ -240,20 +341,8 @@ impl PolicyTreasury {
             _ => panic_with_error!(&env, Error::VenueNotAllowed),
         };
         let policy: Policy = get(&env, &Key::Policy);
-        let mut w = current_window(&env, &policy);
-        let used = w.used.checked_add(amount);
-        match used {
-            Some(u) if u <= policy.cap => w.used = u,
-            _ => panic_with_error!(&env, Error::OverCap),
-        }
         let before = idle(&env);
-        if amount > before {
-            panic_with_error!(&env, Error::NotEnough);
-        }
-        if before - amount < policy.min_idle {
-            panic_with_error!(&env, Error::BelowMinIdle);
-        }
-        env.storage().instance().set(&Key::Window, &w);
+        let used = spend(&env, &policy, before, amount);
 
         put(&env, &v, amount);
         // The place must take exactly what the policy approved.
@@ -261,7 +350,62 @@ impl PolicyTreasury {
             panic_with_error!(&env, Error::VenueMismatch);
         }
         keep_alive(&env);
-        Allocated { venue, amount, used: w.used, cap: policy.cap, reason }.publish(&env);
+        Allocated { venue, amount, used, cap: policy.cap, reason }.publish(&env);
+    }
+
+    /// Agent only: pay an approved wallet on another network through Circle's CCTP.
+    ///
+    /// The agent names the network, the wallet and the amount. Everything else that
+    /// could divert the money (token, contract, delivery hook) is fixed in here.
+    #[allow(clippy::too_many_arguments)]
+    pub fn pay(
+        env: Env,
+        domain: u32,
+        wallet: BytesN<32>,
+        amount: i128,
+        max_fee: i128,
+        reference: String,
+        reason: String,
+    ) {
+        get::<Address>(&env, &Key::Agent).require_auth();
+        positive(&env, amount);
+        // Circle counts six decimals and Stellar seven: a leftover digit would stay behind.
+        if amount % 10 != 0 || max_fee < 0 || max_fee >= amount {
+            panic_with_error!(&env, Error::BadAmount);
+        }
+        check_reason(&env, &reason);
+        check_label(&env, &reference);
+        if get::<bool>(&env, &Key::Paused) {
+            panic_with_error!(&env, Error::Paused);
+        }
+        let payee = match find_payee(&payees(&env), domain, &wallet) {
+            Some((_, p)) if p.allowed => p,
+            _ => panic_with_error!(&env, Error::PayeeNotApproved),
+        };
+        let policy: Policy = get(&env, &Key::Policy);
+        if amount > policy.max_payment {
+            panic_with_error!(&env, Error::OverMaxPayment);
+        }
+        if max_fee > policy.max_fee {
+            panic_with_error!(&env, Error::FeeTooHigh);
+        }
+        let key = Key::Paid(domain, wallet.clone(), reference.clone());
+        if env.storage().persistent().has(&key) {
+            panic_with_error!(&env, Error::AlreadyPaid);
+        }
+        let before = idle(&env);
+        let used = spend(&env, &policy, before, amount);
+        env.storage().persistent().set(&key, &true);
+        env.storage().persistent().extend_ttl(&key, 30 * DAY, 90 * DAY);
+        add_principal(&env, -amount);
+
+        burn(&env, &payee, amount, max_fee);
+        if before - idle(&env) != amount {
+            panic_with_error!(&env, Error::BurnMismatch);
+        }
+        keep_alive(&env);
+        Paid { domain, wallet, amount, max_fee, used, cap: policy.cap, reference, reason }
+            .publish(&env);
     }
 
     /// Agent only: bring money back to the treasury. Stops with the pause.
@@ -293,8 +437,62 @@ impl PolicyTreasury {
         env.storage().instance().set(&Key::Window, &w);
         env.storage().instance().set(&Key::Policy, &policy);
         keep_alive(&env);
-        PolicySet { cap: policy.cap, period: policy.period, min_idle: policy.min_idle }
-            .publish(&env);
+        PolicySet {
+            cap: policy.cap,
+            period: policy.period,
+            min_idle: policy.min_idle,
+            max_payment: policy.max_payment,
+            max_fee: policy.max_fee,
+            min_price: policy.min_price,
+        }
+        .publish(&env);
+    }
+
+    /// Approve someone the agent may pay. It is done once: the network, the wallet, the
+    /// account and the name can never be edited, only switched off and on.
+    pub fn approve_payee(
+        env: Env,
+        domain: u32,
+        wallet: BytesN<32>,
+        account: BytesN<32>,
+        name: String,
+    ) {
+        owner(&env).require_auth();
+        check_label(&env, &name);
+        check_wallet(&env, domain, &wallet, &account);
+        let mut all = payees(&env);
+        if find_payee(&all, domain, &wallet).is_some() {
+            panic_with_error!(&env, Error::PayeeFixed);
+        }
+        if all.len() >= MAX_PAYEES {
+            panic_with_error!(&env, Error::TooManyPayees);
+        }
+        all.push_back(Payee {
+            domain,
+            wallet: wallet.clone(),
+            account,
+            name: name.clone(),
+            allowed: true,
+        });
+        env.storage().instance().set(&Key::Payees, &all);
+        keep_alive(&env);
+        PayeeSet { domain, wallet, name, allowed: true }.publish(&env);
+    }
+
+    /// Switch an approved payee off or on.
+    pub fn set_payee(env: Env, domain: u32, wallet: BytesN<32>, allowed: bool) {
+        owner(&env).require_auth();
+        let mut all = payees(&env);
+        let (i, mut p) = match find_payee(&all, domain, &wallet) {
+            Some(x) => x,
+            None => panic_with_error!(&env, Error::PayeeNotApproved),
+        };
+        p.allowed = allowed;
+        let name = p.name.clone();
+        all.set(i, p);
+        env.storage().instance().set(&Key::Payees, &all);
+        keep_alive(&env);
+        PayeeSet { domain, wallet, name, allowed }.publish(&env);
     }
 
     /// Add a place, or turn one on or off. The address behind a name never
@@ -341,6 +539,7 @@ impl PolicyTreasury {
             policy,
             paused: get(&env, &Key::Paused),
             venues: venues(&env),
+            payees: payees(&env),
             idle: idle(&env),
             principal: get(&env, &Key::Principal),
         }
@@ -349,6 +548,11 @@ impl PolicyTreasury {
     /// What the treasury holds in a place right now, interest included.
     pub fn venue_value(env: Env, venue: Symbol) -> i128 {
         value(&env, &known(&env, venue))
+    }
+
+    /// Whether this reference was already paid to this payee.
+    pub fn is_paid(env: Env, domain: u32, wallet: BytesN<32>, reference: String) -> bool {
+        env.storage().persistent().has(&Key::Paid(domain, wallet, reference))
     }
 }
 
@@ -364,6 +568,14 @@ fn owner(env: &Env) -> Address {
 
 fn venues(env: &Env) -> Map<Symbol, Venue> {
     get(env, &Key::Venues)
+}
+
+fn payees(env: &Env) -> Vec<Payee> {
+    get(env, &Key::Payees)
+}
+
+fn find_payee(all: &Vec<Payee>, domain: u32, wallet: &BytesN<32>) -> Option<(u32, Payee)> {
+    (0u32..).zip(all.iter()).find(|(_, p)| p.domain == domain && p.wallet == *wallet)
 }
 
 fn known(env: &Env, id: Symbol) -> Venue {
@@ -397,7 +609,9 @@ fn positive(env: &Env, amount: i128) {
 }
 
 fn check_policy(env: &Env, p: &Policy) {
-    if p.cap < 0 || p.min_idle < 0 || p.period == 0 {
+    let amounts = [p.cap, p.min_idle, p.max_payment, p.max_fee, p.min_price];
+    // A floor above $2 is a typing mistake, not a rule.
+    if p.period == 0 || amounts.iter().any(|a| *a < 0) || p.min_price > 2 * DOLLAR {
         panic_with_error!(env, Error::BadPolicy);
     }
 }
@@ -406,6 +620,62 @@ fn check_reason(env: &Env, reason: &String) {
     if reason.len() > MAX_REASON {
         panic_with_error!(env, Error::ReasonTooLong);
     }
+}
+
+fn check_label(env: &Env, text: &String) {
+    if text.is_empty() || text.len() > MAX_LABEL {
+        panic_with_error!(env, Error::BadText);
+    }
+}
+
+/// An address has 20 bytes everywhere but on Solana, where it has 32 and the dollars go
+/// to a separate account. A wrong shape would burn money that nobody can collect.
+fn check_wallet(env: &Env, domain: u32, wallet: &BytesN<32>, account: &BytesN<32>) {
+    let zero = [0u8; 32];
+    let (w, a) = (wallet.to_array(), account.to_array());
+    let ok = if domain == SOLANA {
+        w != zero && a != zero && a != w
+    } else {
+        w[..12] == zero[..12] && w != zero && a == w
+    };
+    if !ok {
+        panic_with_error!(env, Error::BadPayee);
+    }
+}
+
+/// A dollar that is losing its value is the moment to stop and ask a person.
+fn check_price(env: &Env, policy: &Policy) {
+    if policy.min_price == 0 {
+        return;
+    }
+    let oracle = OracleClient::new(env, &get(env, &Key::Oracle));
+    let last = oracle.lastprice(&oracle::Asset::Other(Symbol::new(env, "USDC")));
+    let now = env.ledger().timestamp();
+    let price = match last {
+        Some(p) if p.timestamp.saturating_add(MAX_AGE) >= now => p.price,
+        _ => panic_with_error!(env, Error::NoFreshPrice),
+    };
+    if price * DOLLAR < policy.min_price * 10i128.pow(oracle.decimals()) {
+        panic_with_error!(env, Error::PriceTooLow);
+    }
+}
+
+/// The rules shared by places and payments. Returns what the period has used.
+fn spend(env: &Env, policy: &Policy, idle: i128, amount: i128) -> i128 {
+    let mut w = current_window(env, policy);
+    match w.used.checked_add(amount) {
+        Some(u) if u <= policy.cap => w.used = u,
+        _ => panic_with_error!(env, Error::OverCap),
+    }
+    if amount > idle {
+        panic_with_error!(env, Error::NotEnough);
+    }
+    if idle - amount < policy.min_idle {
+        panic_with_error!(env, Error::BelowMinIdle);
+    }
+    check_price(env, policy);
+    env.storage().instance().set(&Key::Window, &w);
+    w.used
 }
 
 fn current_window(env: &Env, policy: &Policy) -> Window {
@@ -418,21 +688,59 @@ fn current_window(env: &Env, policy: &Policy) -> Window {
     }
 }
 
-fn put(env: &Env, v: &Venue, amount: i128) {
-    let me = env.current_contract_address();
-    let usd: Address = get(env, &Key::Asset);
-    // Authorize this one transfer, for this amount, to this place.
+/// Authorize one transfer out, for this amount, inside the next call only.
+fn allow_transfer(env: &Env, usd: &Address, to: &Address, amount: i128) {
     env.authorize_as_current_contract(vec![
         env,
         InvokerContractAuthEntry::Contract(SubContractInvocation {
             context: ContractContext {
                 contract: usd.clone(),
                 fn_name: Symbol::new(env, "transfer"),
-                args: (me.clone(), v.address.clone(), amount).into_val(env),
+                args: (env.current_contract_address(), to.clone(), amount).into_val(env),
             },
             sub_invocations: vec![env],
         }),
     ]);
+}
+
+/// Burn on Stellar so that Circle mints for the payee. Nothing may stay half way.
+fn burn(env: &Env, payee: &Payee, amount: i128, max_fee: i128) {
+    let me = env.current_contract_address();
+    let c: Cctp = get(env, &Key::Cctp);
+    let usdc = token::TokenClient::new(env, &c.usdc);
+    let start = usdc.balance(&me);
+    let mut left = start - amount;
+    if let Some(exchange) = &c.exchange {
+        // It takes this one transfer and gives the same amount of Circle's dollar.
+        allow_transfer(env, &get(env, &Key::Asset), exchange, amount);
+        ExchangeClient::new(env, exchange).swap(&me, &amount);
+        if usdc.balance(&me) - start != amount {
+            panic_with_error!(env, Error::BurnMismatch);
+        }
+        left = start;
+    }
+    // Exactly this amount, and only until this ledger closes.
+    usdc.approve(&me, &c.messenger, &amount, &env.ledger().sequence());
+    MessengerClient::new(env, &c.messenger).deposit_for_burn_with_hook(
+        &me,
+        &amount,
+        &payee.domain,
+        &payee.account,
+        &c.usdc,
+        &BytesN::from_array(env, &[0; 32]),
+        &max_fee,
+        &STANDARD,
+        &cctp::forward_hook(env, payee.domain, &payee.wallet),
+    );
+    if usdc.balance(&me) != left {
+        panic_with_error!(env, Error::BurnMismatch);
+    }
+}
+
+fn put(env: &Env, v: &Venue, amount: i128) {
+    let me = env.current_contract_address();
+    let usd: Address = get(env, &Key::Asset);
+    allow_transfer(env, &usd, &v.address, amount);
     match v.kind {
         VenueKind::Blend => {
             let request = Request { address: usd, amount, request_type: BLEND_SUPPLY };

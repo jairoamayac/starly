@@ -7,7 +7,7 @@ use crate::venues::{Positions, Reserve, ReserveConfig, ReserveData};
 use soroban_sdk::{
     testutils::{Address as _, Events as _, Ledger as _, MockAuth, MockAuthInvoke},
     token::StellarAssetClient,
-    Vec,
+    Bytes,
 };
 
 const U: i128 = 10_000_000;
@@ -130,6 +130,87 @@ mod mock_vault {
     }
 }
 
+/// Stands in for Circle: takes the dollars with the allowance, like the real one, and
+/// remembers where they were sent. `short` makes it burn less than it was asked to.
+mod mock_cctp {
+    use super::*;
+    #[contracttype]
+    #[derive(Clone, Debug, Eq, PartialEq)]
+    pub struct Burn {
+        pub amount: i128,
+        pub domain: u32,
+        pub to: BytesN<32>,
+        pub max_fee: i128,
+        pub finality: u32,
+        pub hook: Bytes,
+    }
+    #[contract]
+    pub struct MockCctp;
+    #[contractimpl]
+    impl MockCctp {
+        #[allow(clippy::too_many_arguments)]
+        pub fn deposit_for_burn_with_hook(
+            env: Env,
+            caller: Address,
+            amount: i128,
+            destination_domain: u32,
+            mint_recipient: BytesN<32>,
+            burn_token: Address,
+            destination_caller: BytesN<32>,
+            max_fee: i128,
+            min_finality_threshold: u32,
+            hook_data: Bytes,
+        ) {
+            caller.require_auth();
+            assert_eq!(destination_caller, BytesN::from_array(&env, &[0; 32]));
+            let me = env.current_contract_address();
+            let short: i128 = env.storage().instance().get(&1u32).unwrap_or(0);
+            token::TokenClient::new(&env, &burn_token)
+                .transfer_from(&me, &caller, &me, &(amount - short));
+            let b = Burn {
+                amount,
+                domain: destination_domain,
+                to: mint_recipient,
+                max_fee,
+                finality: min_finality_threshold,
+                hook: hook_data,
+            };
+            env.storage().instance().set(&0u32, &b);
+        }
+        pub fn last(env: Env) -> Burn {
+            env.storage().instance().get(&0u32).unwrap()
+        }
+        pub fn set_short(env: Env, by: i128) {
+            env.storage().instance().set(&1u32, &by);
+        }
+    }
+}
+use mock_cctp::{MockCctp, MockCctpClient};
+
+/// Prices with 14 decimals, like Reflector.
+mod mock_oracle {
+    use super::*;
+    #[contract]
+    pub struct MockOracle;
+    #[contractimpl]
+    impl MockOracle {
+        pub fn decimals(_env: Env) -> u32 {
+            14
+        }
+        pub fn lastprice(env: Env, asset: oracle::Asset) -> Option<oracle::PriceData> {
+            assert_eq!(asset, oracle::Asset::Other(Symbol::new(&env, "USDC")));
+            env.storage().instance().get(&0u32)
+        }
+        pub fn set(env: Env, price: Option<oracle::PriceData>) {
+            match price {
+                Some(p) => env.storage().instance().set(&0u32, &p),
+                None => env.storage().instance().remove(&0u32),
+            }
+        }
+    }
+}
+use mock_oracle::{MockOracle, MockOracleClient};
+
 struct Setup {
     env: Env,
     t: PolicyTreasuryClient<'static>,
@@ -138,6 +219,8 @@ struct Setup {
     asset: Address,
     pool: Address,
     vault: Address,
+    cctp: MockCctpClient<'static>,
+    oracle: MockOracleClient<'static>,
 }
 
 fn blend(env: &Env) -> Symbol {
@@ -150,7 +233,19 @@ fn why(env: &Env) -> String {
     String::from_str(env, "Best allowed rate")
 }
 
-/// 1,000 deposited; cap 500 a day; 100 always kept in the treasury.
+const BASE: u32 = 6;
+/// An address as Circle writes it: twelve zeros and twenty bytes.
+fn wallet(env: &Env, n: u8) -> BytesN<32> {
+    let mut b = [0u8; 32];
+    b[12..].fill(n);
+    BytesN::from_array(env, &b)
+}
+fn text(env: &Env, t: &str) -> String {
+    String::from_str(env, t)
+}
+
+/// 1,000 deposited; cap 500 a day; 100 always kept in the treasury. The agent may pay
+/// "Design studio" on Base: at most 200 at a time, with a fee of at most 1.
 fn setup() -> Setup {
     let env = Env::default();
     env.mock_all_auths();
@@ -164,14 +259,29 @@ fn setup() -> Setup {
     let mut places = Map::new(&env);
     places.set(blend(&env), Venue { kind: VenueKind::Blend, address: pool.clone(), allowed: true });
     places.set(vault(&env), Venue { kind: VenueKind::Defindex, address: v.clone(), allowed: true });
-    let policy = Policy { cap: 500 * U, period: DAY_S, min_idle: 100 * U };
+    let cctp = env.register(MockCctp, ());
+    let oracle = MockOracleClient::new(&env, &env.register(MockOracle, ()));
+    oracle.set(&price(99_962, 1_000_000 + 9 * DAY_S));
+    let rail = Cctp { messenger: cctp.clone(), usdc: asset.clone(), exchange: None };
     let id = env.register(
         PolicyTreasury,
-        (owner.clone(), agent.clone(), asset.clone(), policy, places),
+        (owner.clone(), agent.clone(), asset.clone(), policy(), places, rail, oracle.address.clone()),
     );
     let t = PolicyTreasuryClient::new(&env, &id);
     t.deposit(&owner, &(1_000 * U));
-    Setup { env, t, owner, agent, asset, pool, vault: v }
+    let w = wallet(&env, 7);
+    t.approve_payee(&BASE, &w, &w, &text(&env, "Design studio"));
+    let cctp = MockCctpClient::new(&env, &cctp);
+    Setup { env, t, owner, agent, asset, pool, vault: v, cctp, oracle }
+}
+
+fn policy() -> Policy {
+    Policy { cap: 500 * U, period: DAY_S, min_idle: 100 * U, max_payment: 200 * U, max_fee: U, min_price: U * 98 / 100 }
+}
+
+/// A dollar worth `n` hundred-thousandths of a dollar.
+fn price(n: i128, at: u64) -> Option<oracle::PriceData> {
+    Some(oracle::PriceData { price: n * 1_000_000_000, timestamp: at })
 }
 
 macro_rules! refused {
@@ -231,7 +341,7 @@ fn agent_cannot_use_owner_functions() {
     assert!(s.t.try_set_paused(&false).is_err());
     assert!(s.t.try_set_agent(&s.agent).is_err());
     assert!(s.t.try_owner_recall(&blend(&s.env), &U, &why(&s.env)).is_err());
-    assert!(s.t.try_set_policy(&Policy { cap: i128::MAX, period: 1, min_idle: 0 }).is_err());
+    assert!(s.t.try_set_policy(&Policy { cap: i128::MAX, period: 1, min_idle: 0, ..policy() }).is_err());
     assert!(s.t.try_allocate(&blend(&s.env), &U, &why(&s.env)).is_err());
 }
 
@@ -255,7 +365,7 @@ fn cap_adds_up_across_places_and_resets_with_the_period() {
 fn changing_the_policy_does_not_reset_what_was_used() {
     let s = setup();
     s.t.allocate(&blend(&s.env), &(500 * U), &why(&s.env));
-    s.t.set_policy(&Policy { cap: 600 * U, period: 2 * DAY_S, min_idle: 0 });
+    s.t.set_policy(&Policy { cap: 600 * U, period: 2 * DAY_S, min_idle: 0, ..policy() });
     refused!(s.t.try_allocate(&blend(&s.env), &(101 * U), &why(&s.env)), Error::OverCap);
     s.t.allocate(&blend(&s.env), &(100 * U), &why(&s.env));
 }
@@ -263,7 +373,7 @@ fn changing_the_policy_does_not_reset_what_was_used() {
 #[test]
 fn min_idle_stays_in_the_treasury() {
     let s = setup();
-    s.t.set_policy(&Policy { cap: 5_000 * U, period: DAY_S, min_idle: 100 * U });
+    s.t.set_policy(&Policy { cap: 5_000 * U, period: DAY_S, min_idle: 100 * U, ..policy() });
     refused!(s.t.try_allocate(&blend(&s.env), &(900 * U + 1), &why(&s.env)), Error::BelowMinIdle);
     s.t.allocate(&blend(&s.env), &(900 * U), &why(&s.env));
 }
@@ -327,7 +437,7 @@ fn bad_inputs_are_refused() {
     refused!(s.t.try_withdraw(&s.owner, &(1_001 * U)), Error::NotEnough);
     refused!(s.t.try_recall(&blend(&s.env), &U, &why(&s.env)), Error::NotEnough);
     refused!(s.t.try_recall(&Symbol::new(&s.env, "nope"), &U, &why(&s.env)), Error::UnknownVenue);
-    refused!(s.t.try_set_policy(&Policy { cap: 1, period: 0, min_idle: 0 }), Error::BadPolicy);
+    refused!(s.t.try_set_policy(&Policy { cap: 1, period: 0, min_idle: 0, ..policy() }), Error::BadPolicy);
     let long = String::from_bytes(&s.env, &[b'a'; 201]);
     refused!(s.t.try_allocate(&blend(&s.env), &U, &long), Error::ReasonTooLong);
 }
@@ -338,4 +448,292 @@ fn every_agent_move_is_an_event_with_its_reason() {
     s.t.allocate(&blend(&s.env), &(100 * U), &why(&s.env));
     let ours = s.env.events().all().filter_by_contract(&s.t.address);
     assert_eq!(ours.events().len(), 1);
+}
+
+// ------------------------------------------------------------- payments abroad
+
+fn pay_as(s: &Setup, to: u8, amount: i128, reference: &str) {
+    s.t.pay(&BASE, &wallet(&s.env, to), &amount, &U, &text(&s.env, reference), &why(&s.env));
+}
+macro_rules! no_pay {
+    ($s:expr, $domain:expr, $to:expr, $amount:expr, $fee:expr, $ref:expr, $e:expr) => {
+        refused!(
+            $s.t.try_pay(&$domain, &$to, &$amount, &$fee, &text(&$s.env, $ref), &why(&$s.env)),
+            $e
+        )
+    };
+}
+
+/// Only the agent's own signature is mocked: the contract authorizes everything inside.
+#[test]
+fn agent_pays_an_approved_payee_with_one_signature() {
+    let s = setup();
+    let to = wallet(&s.env, 7);
+    let (invoice, reason) = (text(&s.env, "INV-1"), why(&s.env));
+    s.env.mock_auths(&[MockAuth {
+        address: &s.agent,
+        invoke: &MockAuthInvoke {
+            contract: &s.t.address,
+            fn_name: "pay",
+            args: (BASE, to.clone(), 150 * U, U, invoice.clone(), reason.clone())
+                .into_val(&s.env),
+            sub_invokes: &[],
+        },
+    }]);
+    s.t.pay(&BASE, &to, &(150 * U), &U, &invoice, &reason);
+    assert_eq!(s.env.events().all().filter_by_contract(&s.t.address).events().len(), 1);
+    let b = s.cctp.last();
+    assert_eq!((b.amount, b.domain, b.to, b.max_fee), (150 * U, BASE, to.clone(), U));
+    assert_eq!(b.finality, STANDARD);
+    // The exact bytes that Circle's Forwarding Service expects for these networks.
+    let mut hook = [0u8; 32];
+    hook[..12].copy_from_slice(b"cctp-forward");
+    assert_eq!(b.hook, Bytes::from_array(&s.env, &hook));
+
+    let st = s.t.state();
+    assert_eq!((st.idle, st.principal, st.window.used), (850 * U, 850 * U, 150 * U));
+    assert!(s.t.is_paid(&BASE, &to, &invoice));
+    let usd = token::TokenClient::new(&s.env, &s.asset);
+    assert_eq!(usd.allowance(&s.t.address, &s.cctp.address), 0);
+}
+
+#[test]
+fn nobody_but_the_agent_can_order_a_payment() {
+    let s = setup();
+    let (to, x) = (wallet(&s.env, 7), text(&s.env, "INV-1"));
+    s.env.mock_auths(&[MockAuth {
+        address: &s.owner,
+        invoke: &MockAuthInvoke {
+            contract: &s.t.address,
+            fn_name: "pay",
+            args: (BASE, to.clone(), U, 0i128, x.clone(), why(&s.env)).into_val(&s.env),
+            sub_invokes: &[],
+        },
+    }]);
+    assert!(s.t.try_pay(&BASE, &to, &U, &0, &x, &why(&s.env)).is_err());
+}
+
+#[test]
+fn a_payee_nobody_approved_is_refused() {
+    let s = setup();
+    no_pay!(s, BASE, wallet(&s.env, 8), U, 0, "INV-1", Error::PayeeNotApproved);
+    // The same wallet on another network is another payee.
+    no_pay!(s, 3u32, wallet(&s.env, 7), U, 0, "INV-1", Error::PayeeNotApproved);
+}
+
+#[test]
+fn the_agent_cannot_approve_a_payee() {
+    let s = setup();
+    let w = wallet(&s.env, 9);
+    let name = text(&s.env, "Me");
+    s.env.mock_auths(&[MockAuth {
+        address: &s.agent,
+        invoke: &MockAuthInvoke {
+            contract: &s.t.address,
+            fn_name: "approve_payee",
+            args: (BASE, w.clone(), w.clone(), name.clone()).into_val(&s.env),
+            sub_invokes: &[],
+        },
+    }]);
+    assert!(s.t.try_approve_payee(&BASE, &w, &w, &name).is_err());
+    s.env.set_auths(&[]);
+    assert!(s.t.try_set_payee(&BASE, &wallet(&s.env, 7), &true).is_err());
+}
+
+#[test]
+fn an_approved_payee_is_never_edited_only_switched() {
+    let s = setup();
+    let (w, other) = (wallet(&s.env, 7), wallet(&s.env, 8));
+    refused!(s.t.try_approve_payee(&BASE, &w, &w, &text(&s.env, "New name")), Error::PayeeFixed);
+    s.t.set_payee(&BASE, &w, &false);
+    no_pay!(s, BASE, w, U, 0, "INV-1", Error::PayeeNotApproved);
+    // Not even while it is off.
+    refused!(s.t.try_approve_payee(&BASE, &w, &w, &text(&s.env, "New name")), Error::PayeeFixed);
+    refused!(s.t.try_set_payee(&BASE, &other, &true), Error::PayeeNotApproved);
+    s.t.set_payee(&BASE, &w, &true);
+    pay_as(&s, 7, 10 * U, "INV-1");
+    let p = s.t.state().payees.get(0).unwrap();
+    assert_eq!((p.wallet, p.account, p.name), (w.clone(), w, text(&s.env, "Design studio")));
+}
+
+#[test]
+fn one_payment_cannot_pass_its_own_limit() {
+    let s = setup();
+    no_pay!(s, BASE, wallet(&s.env, 7), 200 * U + 10, 0, "INV-1", Error::OverMaxPayment);
+    pay_as(&s, 7, 200 * U, "INV-1");
+    s.t.set_policy(&Policy { max_payment: 0, ..policy() });
+    no_pay!(s, BASE, wallet(&s.env, 7), 10, 0, "INV-2", Error::OverMaxPayment);
+}
+
+#[test]
+fn payments_and_places_share_one_daily_limit() {
+    let s = setup();
+    s.t.allocate(&blend(&s.env), &(350 * U), &why(&s.env));
+    no_pay!(s, BASE, wallet(&s.env, 7), 150 * U + 10, U, "INV-1", Error::OverCap);
+    pay_as(&s, 7, 150 * U, "INV-1");
+    refused!(s.t.try_allocate(&blend(&s.env), &1, &why(&s.env)), Error::OverCap);
+    s.env.ledger().set_timestamp(1_000_000 + DAY_S);
+    pay_as(&s, 7, 150 * U, "INV-2");
+}
+
+#[test]
+fn circle_cannot_be_offered_more_than_the_fee_limit() {
+    let s = setup();
+    no_pay!(s, BASE, wallet(&s.env, 7), 100 * U, U + 1, "INV-1", Error::FeeTooHigh);
+    no_pay!(s, BASE, wallet(&s.env, 7), 100 * U, -1, "INV-1", Error::BadAmount);
+    // A fee that would eat the whole payment.
+    no_pay!(s, BASE, wallet(&s.env, 7), U, U, "INV-1", Error::BadAmount);
+}
+
+#[test]
+fn a_payment_leaves_what_must_stay_ready() {
+    let s = setup();
+    s.t.set_policy(&Policy { min_idle: 950 * U, ..policy() });
+    no_pay!(s, BASE, wallet(&s.env, 7), 50 * U + 10, 0, "INV-1", Error::BelowMinIdle);
+    pay_as(&s, 7, 50 * U, "INV-1");
+    s.t.withdraw(&s.owner, &(900 * U));
+    s.t.set_policy(&Policy { min_idle: 0, ..policy() });
+    no_pay!(s, BASE, wallet(&s.env, 7), 50 * U + 10, 0, "INV-2", Error::NotEnough);
+}
+
+#[test]
+fn the_same_invoice_is_never_paid_twice() {
+    let s = setup();
+    pay_as(&s, 7, 10 * U, "INV-1");
+    no_pay!(s, BASE, wallet(&s.env, 7), 20 * U, 0, "INV-1", Error::AlreadyPaid);
+    pay_as(&s, 7, 10 * U, "INV-2");
+    // Another payee may use the same number.
+    let w = wallet(&s.env, 8);
+    s.t.approve_payee(&BASE, &w, &w, &text(&s.env, "Lawyer"));
+    pay_as(&s, 8, 10 * U, "INV-1");
+}
+
+#[test]
+fn a_refused_payment_uses_nothing_and_can_be_tried_again() {
+    let s = setup();
+    s.cctp.set_short(&10);
+    no_pay!(s, BASE, wallet(&s.env, 7), 10 * U, 0, "INV-1", Error::BurnMismatch);
+    let st = s.t.state();
+    assert_eq!((st.idle, st.principal, st.window.used), (1_000 * U, 1_000 * U, 0));
+    s.cctp.set_short(&0);
+    pay_as(&s, 7, 10 * U, "INV-1");
+}
+
+#[test]
+fn pause_stops_payments() {
+    let s = setup();
+    s.t.set_paused(&true);
+    no_pay!(s, BASE, wallet(&s.env, 7), U, 0, "INV-1", Error::Paused);
+}
+
+#[test]
+fn half_a_cent_of_a_cent_is_not_payable() {
+    let s = setup();
+    // Circle would leave the seventh decimal behind.
+    no_pay!(s, BASE, wallet(&s.env, 7), 10 * U + 1, 0, "INV-1", Error::BadAmount);
+    no_pay!(s, BASE, wallet(&s.env, 7), 10 * U, 0, "", Error::BadText);
+}
+
+#[test]
+fn solana_pays_the_dollar_account_and_names_the_wallet() {
+    let s = setup();
+    let w = BytesN::from_array(&s.env, &[5; 32]);
+    let account = BytesN::from_array(&s.env, &[6; 32]);
+    refused!(s.t.try_approve_payee(&SOLANA, &w, &w, &text(&s.env, "Dev")), Error::BadPayee);
+    s.t.approve_payee(&SOLANA, &w, &account, &text(&s.env, "Dev"));
+    s.t.pay(&SOLANA, &w, &(10 * U), &U, &text(&s.env, "INV-1"), &why(&s.env));
+    let b = s.cctp.last();
+    assert_eq!((b.domain, b.to), (SOLANA, account));
+    let mut hook = [5u8; 65];
+    hook[..33].fill(0);
+    hook[..12].copy_from_slice(b"cctp-forward");
+    hook[31] = 33;
+    hook[32] = 1;
+    assert_eq!(b.hook, Bytes::from_array(&s.env, &hook));
+}
+
+#[test]
+fn a_wallet_with_the_wrong_shape_is_not_approved() {
+    let s = setup();
+    let (long, none) = (BytesN::from_array(&s.env, &[5; 32]), BytesN::from_array(&s.env, &[0; 32]));
+    let name = text(&s.env, "Dev");
+    for (w, a) in [(&long, &long), (&none, &none), (&wallet(&s.env, 1), &wallet(&s.env, 2))] {
+        refused!(s.t.try_approve_payee(&BASE, w, a, &name), Error::BadPayee);
+    }
+    let w = wallet(&s.env, 1);
+    refused!(s.t.try_approve_payee(&BASE, &w, &w, &text(&s.env, "")), Error::BadText);
+    for i in 20..35 {
+        s.t.approve_payee(&BASE, &wallet(&s.env, i), &wallet(&s.env, i), &name);
+    }
+    refused!(s.t.try_approve_payee(&BASE, &w, &w, &name), Error::TooManyPayees);
+}
+
+/// Testnet has two test dollars. The exchange must give one for one, or nothing moves.
+#[test]
+fn on_testnet_the_dollar_is_exchanged_inside_the_same_payment() {
+    let s = setup();
+    let circle = s.env.register_stellar_asset_contract_v2(Address::generate(&s.env)).address();
+    let dispenser = Address::generate(&s.env);
+    let desk = s.env.register(
+        test_exchange::TestExchange,
+        (s.asset.clone(), circle.clone(), dispenser.clone()),
+    );
+    StellarAssetClient::new(&s.env, &circle).mint(&desk, &(100 * U));
+    let rail =
+        Cctp { messenger: s.cctp.address.clone(), usdc: circle.clone(), exchange: Some(desk) };
+    let id = s.env.register(
+        PolicyTreasury,
+        (s.owner.clone(), s.agent.clone(), s.asset.clone(), policy(), Map::<Symbol, Venue>::new(&s.env), rail, s.oracle.address.clone()),
+    );
+    let t = PolicyTreasuryClient::new(&s.env, &id);
+    s.t.withdraw(&s.owner, &(500 * U));
+    t.deposit(&s.owner, &(500 * U));
+    let w = wallet(&s.env, 7);
+    t.approve_payee(&BASE, &w, &w, &text(&s.env, "Design studio"));
+    let (x, y) = (text(&s.env, "INV-1"), text(&s.env, "INV-2"));
+    let args = (BASE, w.clone(), 80 * U, U, x.clone(), why(&s.env)).into_val(&s.env);
+    s.env.mock_auths(&[MockAuth {
+        address: &s.agent,
+        invoke: &MockAuthInvoke { contract: &id, fn_name: "pay", args, sub_invokes: &[] },
+    }]);
+    t.pay(&BASE, &w, &(80 * U), &U, &x, &why(&s.env));
+    let usd = |a: &Address, who: &Address| token::TokenClient::new(&s.env, a).balance(who);
+    assert_eq!((usd(&s.asset, &id), usd(&circle, &id)), (420 * U, 0));
+    assert_eq!((usd(&circle, &s.cctp.address), usd(&s.asset, &dispenser)), (80 * U, 80 * U));
+    // Only 20 are left at the desk: the whole payment is undone.
+    s.env.mock_all_auths();
+    assert!(t.try_pay(&BASE, &w, &(30 * U), &U, &y, &why(&s.env)).is_err());
+    assert_eq!((usd(&s.asset, &id), t.state().window.used), (420 * U, 80 * U));
+}
+
+#[test]
+fn a_falling_dollar_stops_the_agent_and_not_the_owner() {
+    let s = setup();
+    let now = 1_000_000;
+    s.t.allocate(&blend(&s.env), &(100 * U), &why(&s.env));
+    s.oracle.set(&price(97_999, now));
+    no_pay!(s, BASE, wallet(&s.env, 7), U, 0, "INV-1", Error::PriceTooLow);
+    refused!(s.t.try_allocate(&blend(&s.env), &U, &why(&s.env)), Error::PriceTooLow);
+    // Bringing money home is always fine.
+    s.t.recall(&blend(&s.env), &(50 * U), &why(&s.env));
+    s.t.owner_recall(&blend(&s.env), &(50 * U), &why(&s.env));
+    s.t.withdraw(&s.owner, &(10 * U));
+    s.oracle.set(&price(98_000, now));
+    pay_as(&s, 7, 10 * U, "INV-1");
+    // The owner may turn the check off.
+    s.oracle.set(&price(50_000, now));
+    s.t.set_policy(&Policy { min_price: 0, ..policy() });
+    pay_as(&s, 7, 10 * U, "INV-2");
+}
+
+#[test]
+fn an_old_or_missing_price_stops_the_agent() {
+    let s = setup();
+    s.oracle.set(&price(100_000, 1_000_000 - 3_601));
+    no_pay!(s, BASE, wallet(&s.env, 7), U, 0, "INV-1", Error::NoFreshPrice);
+    s.oracle.set(&None);
+    no_pay!(s, BASE, wallet(&s.env, 7), U, 0, "INV-1", Error::NoFreshPrice);
+    s.oracle.set(&price(100_000, 1_000_000 - 3_600));
+    pay_as(&s, 7, U * 2, "INV-1");
+    refused!(s.t.try_set_policy(&Policy { min_price: 98 * U, ..policy() }), Error::BadPolicy);
 }

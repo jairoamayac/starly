@@ -1235,6 +1235,7 @@ name = "policy-treasury"
 version = "0.1.0"
 dependencies = [
  "soroban-sdk",
+ "test-exchange",
 ]
 
 [[package]]
@@ -1863,6 +1864,13 @@ dependencies = [
 
 [[package]]
 name = "test-dollars"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
+name = "test-exchange"
 version = "0.1.0"
 dependencies = [
  "soroban-sdk",
