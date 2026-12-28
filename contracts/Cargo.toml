@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["bridge-router"]
+members = ["bridge-router", "policy-treasury", "test-dollars"]
 
 [workspace.package]
 version = "0.1.0"
