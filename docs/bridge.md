@@ -1,9 +1,13 @@
-# Confluence
+# Confluence: cash in and out
+
+> This is the module built for Build Your Bridge (20 December 2026). The project's main product is now the
+> [treasury](../README.md). This app is still there, at `#bridge`. Since 28 December its idle allocation points to
+> Blend v2.1; the Blend transactions listed below were made in the older v2 pool.
 
 [![CI](https://github.com/truway-xyz/confluence/actions/workflows/ci.yml/badge.svg)](https://github.com/truway-xyz/confluence/actions/workflows/ci.yml)
-[![Live demo](https://img.shields.io/badge/Live_demo-confluence--ece.pages.dev-1E42D8?logo=cloudflarepages&logoColor=white)](https://confluence-ece.pages.dev) [![Stellar](https://img.shields.io/badge/Stellar-testnet-040B24?logo=stellar&logoColor=white)](https://stellar.expert/explorer/testnet) [![Soroban](https://img.shields.io/badge/Soroban-soroban--sdk_29-7D00FF)](contracts/bridge-router) [![Rust](https://img.shields.io/badge/Rust-1.96-B7410E?logo=rust&logoColor=white)](contracts) [![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)](agent) [![React](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)](app) [![Vite](https://img.shields.io/badge/Vite-build-646CFF?logo=vite&logoColor=white)](app) [![Node.js](https://img.shields.io/badge/Node.js-22+-339933?logo=nodedotjs&logoColor=white)](agent)
+[![Live demo](https://img.shields.io/badge/Live_demo-confluence--ece.pages.dev-1E42D8?logo=cloudflarepages&logoColor=white)](https://confluence-ece.pages.dev) [![Stellar](https://img.shields.io/badge/Stellar-testnet-040B24?logo=stellar&logoColor=white)](https://stellar.expert/explorer/testnet) [![Soroban](https://img.shields.io/badge/Soroban-soroban--sdk_29-7D00FF)](../contracts/bridge-router) [![Rust](https://img.shields.io/badge/Rust-1.96-B7410E?logo=rust&logoColor=white)](../contracts) [![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)](../agent) [![React](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)](../app) [![Vite](https://img.shields.io/badge/Vite-build-646CFF?logo=vite&logoColor=white)](../app) [![Node.js](https://img.shields.io/badge/Node.js-22+-339933?logo=nodedotjs&logoColor=white)](../agent)
 
-[![Trustless Work](https://img.shields.io/badge/Trustless_Work-escrow-0E7C66)](https://www.trustlesswork.com) [![Reflector](https://img.shields.io/badge/Reflector-FX_oracle-6B4FBB)](https://reflector.network) [![Blend](https://img.shields.io/badge/Blend-yield-2F6FED)](https://www.blend.capital) [![DeFindex](https://img.shields.io/badge/DeFindex-vaults-1F2A44)](https://www.defindex.io) [![Circle](https://img.shields.io/badge/Circle-USDC-2775CA?logo=circle&logoColor=white)](https://www.circle.com/usdc) [![Stellar Wallets Kit](https://img.shields.io/badge/Stellar_Wallets_Kit-v2-0B1E3F)](https://stellarwalletskit.dev) [![Cloudflare](https://img.shields.io/badge/Cloudflare-Pages-F38020?logo=cloudflare&logoColor=white)](https://pages.cloudflare.com) [![e2e](https://img.shields.io/badge/e2e-6/6_flows_passing-2EA44F)](agent/src/e2e.ts) [![License](https://img.shields.io/badge/License-Apache_2.0-585B62)](LICENSE)
+[![Trustless Work](https://img.shields.io/badge/Trustless_Work-escrow-0E7C66)](https://www.trustlesswork.com) [![Reflector](https://img.shields.io/badge/Reflector-FX_oracle-6B4FBB)](https://reflector.network) [![Blend](https://img.shields.io/badge/Blend-yield-2F6FED)](https://www.blend.capital) [![DeFindex](https://img.shields.io/badge/DeFindex-vaults-1F2A44)](https://www.defindex.io) [![Circle](https://img.shields.io/badge/Circle-USDC-2775CA?logo=circle&logoColor=white)](https://www.circle.com/usdc) [![Stellar Wallets Kit](https://img.shields.io/badge/Stellar_Wallets_Kit-v2-0B1E3F)](https://stellarwalletskit.dev) [![Cloudflare](https://img.shields.io/badge/Cloudflare-Pages-F38020?logo=cloudflare&logoColor=white)](https://pages.cloudflare.com) [![e2e](https://img.shields.io/badge/e2e-6/6_flows_passing-2EA44F)](../agent/src/e2e.ts) [![License](https://img.shields.io/badge/License-Apache_2.0-585B62)](../LICENSE)
 
 **One liquidity pool for LatAm cash-in and cash-out, one API for any app, one agent that picks the best route.**
 
@@ -45,7 +49,7 @@ npm run blend -- status              # treasury position in Blend
 
 **4. Contract tests** (optional): `cd contracts && cargo test && stellar contract build` (Rust 1.96, target `wasm32v1-none`, Stellar CLI 27). CI runs the same on every PR.
 
-**No contract ID is written in code.** They live in [`agent/deployments.json`](agent/deployments.json) (the showcase deployment), are overridden by `deployments.local.json` after `npm run setup`, and by environment variables (`ROUTER_ID`, `USDC_ID`, `REFLECTOR_ID`, `BLEND_POOL`). The app reads them from the API.
+**No contract ID is written in code.** They live in [`agent/deployments.json`](../agent/deployments.json) (the showcase deployment), are overridden by `deployments.local.json` after `npm run setup`, and by environment variables (`ROUTER_ID`, `USDC_ID`, `REFLECTOR_ID`, `BLEND_POOL`). The app reads them from the API.
 
 ## The problem
 
@@ -105,25 +109,25 @@ Confluence sits under the apps and networks that already exist: P2P marketplaces
 
 | Integration | What it does in Confluence | Where |
 |---|---|---|
-| **Soroban** (soroban-sdk 29) | Router contract: treasury pool with shares, bonded P2P agents with a credit line, ramp registry, order lifecycle, slashing on default | [`contracts/bridge-router`](contracts/bridge-router/src/lib.rs) |
+| **Soroban** (soroban-sdk 29) | Router contract: treasury pool with shares, bonded P2P agents with a credit line, ramp registry, order lifecycle, slashing on default | [`contracts/bridge-router`](../contracts/bridge-router/src/lib.rs) |
 | **Circle USDC** (Stellar Asset Contract) | Settlement asset for pool, bonds and orders | `deployments.json` |
-| **Trustless Work** | Single-release escrow for every P2P order: deploy, fund, mark fiat sent, approve, release | [`agent/src/tw.ts`](agent/src/tw.ts) |
-| **Reflector** | Fiat oracle (mainnet) for the VES, COP, CLP and BRL reference rates every route is scored against | [`agent/src/reflector.ts`](agent/src/reflector.ts) |
-| **Blend** | Treasury idle allocation: real supply and withdraw on testnet; live USDC supply APR from the mainnet pool | [`agent/src/blend.ts`](agent/src/blend.ts), [`agent/src/yield.ts`](agent/src/yield.ts) |
-| **DeFindex** | Reads the mainnet USDC vault as a second yield source (shown only while its strategies are active) | [`agent/src/yield.ts`](agent/src/yield.ts) |
-| **Stellar Wallets Kit** v2 | Sign-in and signing with Freighter, xBull, Albedo, Lobstr, Rabet, Hana and more | [`app/src/wallet.ts`](app/src/wallet.ts) |
-| **SEP-10 style auth** (SDK `WebAuth`) | Wallet sign-in; per-account API keys, hashed and revocable | [`agent/src/auth.ts`](agent/src/auth.ts) |
-| **Stellar RPC and Horizon** | Contract calls, router events for the activity feed, classic payments, trustlines, Friendbot | [`agent/src/chain.ts`](agent/src/chain.ts), [`agent/src/wallet.ts`](agent/src/wallet.ts) |
-| **Testnet DEX** | Path payment XLM → USDC so any new account gets test USDC | [`agent/src/wallet.ts`](agent/src/wallet.ts) |
+| **Trustless Work** | Single-release escrow for every P2P order: deploy, fund, mark fiat sent, approve, release | [`agent/src/tw.ts`](../agent/src/tw.ts) |
+| **Reflector** | Fiat oracle (mainnet) for the VES, COP, CLP and BRL reference rates every route is scored against | [`agent/src/reflector.ts`](../agent/src/reflector.ts) |
+| **Blend** | Treasury idle allocation: real supply and withdraw on testnet; live USDC supply APR from the mainnet pool | [`agent/src/blend.ts`](../agent/src/blend.ts), [`agent/src/yield.ts`](../agent/src/yield.ts) |
+| **DeFindex** | Reads the mainnet USDC vault as a second yield source (shown only while its strategies are active) | [`agent/src/yield.ts`](../agent/src/yield.ts) |
+| **Stellar Wallets Kit** v2 | Sign-in and signing with Freighter, xBull, Albedo, Lobstr, Rabet, Hana and more | [`app/src/wallet.ts`](../app/src/wallet.ts) |
+| **SEP-10 style auth** (SDK `WebAuth`) | Wallet sign-in; per-account API keys, hashed and revocable | [`agent/src/auth.ts`](../agent/src/auth.ts) |
+| **Stellar RPC and Horizon** | Contract calls, router events for the activity feed, classic payments, trustlines, Friendbot | [`agent/src/chain.ts`](../agent/src/chain.ts), [`agent/src/wallet.ts`](../agent/src/wallet.ts) |
+| **Testnet DEX** | Path payment XLM → USDC so any new account gets test USDC | [`agent/src/wallet.ts`](../agent/src/wallet.ts) |
 
 ## Repository
 
 | Folder | What |
 |---|---|
-| [`contracts/`](contracts/) | Soroban workspace with `bridge-router` and its tests |
-| [`agent/`](agent/) | Routing agent (TypeScript) |
-| [`app/`](app/) | Web app |
-| [`docs/`](docs/) | Architecture and design notes |
+| [`contracts/`](../contracts/) | Soroban workspace with `bridge-router` and its tests |
+| [`agent/`](../agent/) | Routing agent (TypeScript) |
+| [`app/`](../app/) | Web app |
+| [`docs/`](../docs/) | Architecture and design notes |
 
 ## Live on testnet
 
