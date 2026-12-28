@@ -24,12 +24,17 @@ test("modules never import each other in a circle", () => {
   for (const f of files) walk(f, []);
 });
 test("the app only uses the agent's modules, never its scripts or a server (ADR 5)", () => {
-  for (const f of readdirSync(new URL(app, import.meta.url)).filter((x) => /\.tsx?$/.test(x)))
-    for (const i of imports(app + f)) if (i.from.includes("agent/src")) assert.match(i.from, /treasury\/(rules|trip|core|crosschain|pay|demo|sdk)$/, `${f} imports ${i.from}`);
+  for (const dir of [app, "../../../app/src/console/"])
+    for (const f of readdirSync(new URL(dir, import.meta.url)).filter((x) => /\.tsx?$/.test(x)))
+      for (const i of imports(dir + f)) if (i.from.includes("agent/src")) assert.match(i.from, /treasury\/(rules|trip|core|crosschain|pay|demo|sdk|gateway|keys|risk)$/, `${f} imports ${i.from}`);
+});
+test("what the browser runs never needs Node, and checking keys and risk needs no network (ADR 7)", () => {
+  for (const f of ["core", "crosschain", "pay", "demo", "sdk", "gateway", "keys", "risk"]) for (const i of imports(`./${f}.ts`)) assert.doesNotMatch(i.from, /^node:/, `${f} imports ${i.from}`);
+  for (const f of ["keys", "risk"]) for (const i of imports(`./${f}.ts`)) assert.ok(i.types || i.from === "./rules.ts", `${f} loads ${i.from}`);
 });
 test("the first page loads without the Stellar SDK", () => {
   for (const f of ["store.ts", "Welcome.tsx", "Treasury.tsx", "copy.ts"])
-    for (const i of imports(app + f)) if (/agent\/src|stellar-sdk|\.\/session/.test(i.from)) assert.ok(i.types, `${f} loads ${i.from}`);
+    for (const i of imports(app + f)) if (/agent\/src|stellar-sdk|\.\/session|\/console/.test(i.from)) assert.ok(i.types, `${f} loads ${i.from}`);
 });
 test("nobody can replace the contract's code (ADR 1)", () => assert.doesNotMatch(lib, /update_current_contract_wasm/));
 test("every refusal of the contract has a test and a name in the agent", () => {

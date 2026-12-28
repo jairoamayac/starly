@@ -174,6 +174,18 @@ export function createTreasury(cfg: TreasuryConfig) {
 
   const send = (kp: Keypair, ...ops: xdr.Operation[]) => sendNoted(kp, ops);
   /**
+   * Interest accrues every second, so what runs is never quite what was simulated: closing a
+   * position can leave dust behind and write a few more bytes. This reserves room for that.
+   */
+  async function withRoom(tx: any) {
+    const sim = await again(() => server.simulateTransaction(tx));
+    if (!rpc.Api.isSimulationSuccess(sim)) throw refusal((sim as any).error ?? "failed");
+    const { resources } = sim.transactionData.build(), fee = (BigInt(sim.minResourceFee) * 3n) / 2n + 20_000n;
+    sim.transactionData.setResources(Math.ceil(Number(resources.instructions) * 1.3), Number(resources.diskReadBytes), Number(resources.writeBytes) + 1_000).setResourceFee(fee.toString());
+    sim.minResourceFee = fee.toString();
+    return rpc.assembleTransaction(tx, sim).build();
+  }
+  /**
    * Simulate, sign with `kp` and wait for the result. `signed` gets the hash before anything
    * is sent: whoever writes it down can ask later what happened, even after a crash.
    */
@@ -181,17 +193,7 @@ export function createTreasury(cfg: TreasuryConfig) {
     const b = new TransactionBuilder(await again(() => server.getAccount(kp.publicKey())), { fee: "1000000", networkPassphrase: cfg.passphrase });
     ops.forEach((o) => b.addOperation(o));
     let tx: any = b.setTimeout(60).build();
-    if (tx.operations.some((o: any) => o.type === "invokeHostFunction")) {
-      const sim = await again(() => server.simulateTransaction(tx));
-      if (!rpc.Api.isSimulationSuccess(sim)) throw refusal((sim as any).error ?? "failed");
-      // Interest accrues every second, so what runs is never quite what was simulated: closing a
-      // position can leave dust behind and write a few more bytes. Reserve room for that.
-      const { resources } = sim.transactionData.build();
-      const fee = (BigInt(sim.minResourceFee) * 3n) / 2n + 20_000n;
-      sim.transactionData.setResources(Math.ceil(Number(resources.instructions) * 1.3), Number(resources.diskReadBytes), Number(resources.writeBytes) + 1_000).setResourceFee(fee.toString());
-      sim.minResourceFee = fee.toString();
-      tx = rpc.assembleTransaction(tx, sim).build();
-    }
+    if (tx.operations.some((o: any) => o.type === "invokeHostFunction")) tx = await withRoom(tx);
     tx.sign(kp);
     signed?.(toHex(tx.hash()));
     const h = await submit(tx);
@@ -212,9 +214,8 @@ export function createTreasury(cfg: TreasuryConfig) {
   /** For keys we never see: the transaction to sign, and then the way to send it. */
   async function unsigned(account: string, op: xdr.Operation) {
     const b = new TransactionBuilder(await again(() => server.getAccount(account)), { fee: "1000000", networkPassphrase: cfg.passphrase });
-    const tx = b.addOperation(op).setTimeout(300).build(), sim = await again(() => server.simulateTransaction(tx));
-    if (!rpc.Api.isSimulationSuccess(sim)) throw refusal((sim as any).error ?? "failed");
-    return { xdr: rpc.assembleTransaction(tx, sim).build().toXDR(), signer: account, networkPassphrase: cfg.passphrase };
+    const tx = await withRoom(b.addOperation(op).setTimeout(300).build());
+    return { xdr: tx.toXDR() as string, signer: account, networkPassphrase: cfg.passphrase };
   }
   async function submitSigned(signedXdr: string): Promise<{ hash: string }> {
     const hash = await submit(TransactionBuilder.fromXDR(signedXdr, cfg.passphrase));
@@ -234,6 +235,8 @@ export function createTreasury(cfg: TreasuryConfig) {
         return blendRate(reserve, Number(c.bstop_rate), Number(c.status));
       }
       // DeFindex: what the vault earns is what its Blend strategy earns, on the share it has invested.
+      // We only know that strategy for the vault in treasury.json. For any other, the rate is unknown.
+      if (!cfg.venues.some((x) => x.address === v.address)) return null;
       const [funds] = await read(v.address, "fetch_total_managed_funds");
       const total = fromUnits(funds.total_amount);
       const invested = fromUnits(funds.invested_amount);
@@ -243,6 +246,17 @@ export function createTreasury(cfg: TreasuryConfig) {
       return { aprPct: (base?.aprPct ?? 0) * share, utilizationPct: share * (base?.utilizationPct ?? 0), available: total - invested + Math.min(invested, base?.available ?? 0), open: true };
     } catch {
       return null;
+    }
+  }
+
+  /** Whether a place lends or invests the treasury's dollar. Anything else would be refused, or worse. */
+  async function holdsDollars(kind: VenueKind, address: string): Promise<boolean> {
+    try {
+      if (kind === "Blend") return !!(await read(address, "get_reserve", addr(cfg.asset.contract)));
+      const funds = await read(address, "fetch_total_managed_funds");
+      return funds.length === 1 && String(funds[0].asset) === cfg.asset.contract;
+    } catch {
+      return false;
     }
   }
 
@@ -489,7 +503,7 @@ export function createTreasury(cfg: TreasuryConfig) {
   }
 
   return {
-    cfg, server, link, read, policyVal, unsigned, submitSigned, send, sendNoted, outcome, call, attempt, refusedWith, priceOf, readsPrice, state, history, rate, step, agentMove, deposit, withdraw, setPaused, setPolicy, setVenue, ownerRecall,
+    cfg, server, link, read, policyVal, venueVal, holdsDollars, unsigned, submitSigned, send, sendNoted, outcome, call, attempt, refusedWith, priceOf, readsPrice, state, history, rate, step, agentMove, deposit, withdraw, setPaused, setPolicy, setVenue, ownerRecall,
     attemptAllocate, attemptTake, attemptDirect, payDirect, paidDirect, signedPayment, fund, getTestDollars, give, dollarsOf, deploy, deployContract,
   };
 }

@@ -56,6 +56,28 @@ export const demoStore = {
   },
 };
 
+/**
+ * Every treasury opened in this browser. One is active, the one the app shows; the rest wait
+ * here with their keys. The full list is written before the active one changes, so a closed
+ * tab in between can repeat a treasury but never lose one.
+ */
+const REST = "upbeat_projects";
+export const projects = {
+  all(): Demo[] {
+    let rest: Demo[] = [];
+    try { rest = JSON.parse(localStorage.getItem(REST) ?? "[]"); } catch { /* nothing readable */ }
+    const active = demoStore.get();
+    return [...(active ? [active] : []), ...rest.filter((d) => d?.id && d.owner && d.agent && d.id !== active?.id)];
+  },
+  /** Makes one active. A new one is added. */
+  use(d: Demo) {
+    const others = projects.all().filter((x) => x.id !== d.id);
+    localStorage.setItem(REST, JSON.stringify([d, ...others]));
+    demoStore.set(d);
+    localStorage.setItem(REST, JSON.stringify(others));
+  },
+};
+
 /** A mistyped address must not open: checks the version byte and the checksum at the end. */
 export function isContract(id: string) {
   if (!/^C[A-Z2-7]{55}$/.test(id)) return false;

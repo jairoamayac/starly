@@ -4,7 +4,7 @@
     "title": "Upbeat API",
     "version": "0.1.0",
     "summary": "Payments and yield from a Stellar treasury, inside limits a contract enforces.",
-    "description": "You run this server next to your own backend. It holds the agent's key, never the owner's. Stellar testnet, not audited.",
+    "description": "You run this server next to your own backend. It holds the agent's key, never the owner's. Each project has its own keys, with permissions and limits on top of the contract's. Stellar testnet, not audited.",
     "license": {
       "name": "Apache 2.0",
       "identifier": "Apache-2.0"
@@ -80,8 +80,145 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The key does not allow it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many calls in a minute",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
+      },
+      "patch": {
+        "operationId": "renameTreasury",
+        "summary": "Rename a project",
+        "description": "Needs the admin key. Only here: the contract has no name.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^C[A-Z2-7]{55}$"
+            },
+            "description": "The treasury's address",
+            "example": "CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 40
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              },
+              "example": {
+                "name": "Treasury of my company"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is wrong; nothing was sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the admin key manages the project",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The network did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many calls in a minute",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Manage"
+        ]
       }
     },
     "/v1/treasuries/{id}/payments/check": {
@@ -198,6 +335,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The key does not allow it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many calls in a minute",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -288,8 +445,28 @@
               }
             }
           },
+          "400": {
+            "description": "The request is wrong; nothing was sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "403": {
-            "description": "This server has no agent key for that treasury",
+            "description": "The key or the project does not allow it, or there is no agent key here",
             "content": {
               "application/json": {
                 "schema": {
@@ -314,6 +491,16 @@
               }
             }
           },
+          "502": {
+            "description": "The network did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "504": {
             "description": "Sent, and still no answer. Repeat the same request",
             "content": {
@@ -324,109 +511,8 @@
               }
             }
           },
-          "400": {
-            "description": "The request is wrong; nothing was sent",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "The API key is missing or wrong",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The network did not answer",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/arrivals/{id}": {
-      "get": {
-        "operationId": "getArrival",
-        "summary": "Follow a payment abroad",
-        "description": "How far a payment to another network got.",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-f]{64}$"
-            },
-            "description": "The `tx` that the payment returned"
-          },
-          {
-            "name": "network",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "stellar",
-                "base",
-                "solana",
-                "arc",
-                "arbitrum",
-                "avalanche"
-              ]
-            },
-            "description": "Adds a link to the arrival"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Where it is",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Arrival"
-                },
-                "example": {
-                  "state": "arrived",
-                  "tx": "0x4c…"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The request is wrong; nothing was sent",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "The API key is missing or wrong",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "The network did not answer",
+          "429": {
+            "description": "Too many calls in a minute",
             "content": {
               "application/json": {
                 "schema": {
@@ -498,36 +584,6 @@
               }
             }
           },
-          "403": {
-            "description": "This server has no agent key for that treasury",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "The contract refused it",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "504": {
-            "description": "Sent, and still no answer",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "400": {
             "description": "The request is wrong; nothing was sent",
             "content": {
@@ -548,8 +604,48 @@
               }
             }
           },
+          "403": {
+            "description": "This server has no agent key for that treasury",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The contract refused it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "502": {
             "description": "The network did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Sent, and still no answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many calls in a minute",
             "content": {
               "application/json": {
                 "schema": {
@@ -622,6 +718,26 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The key does not allow it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many calls in a minute",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -671,12 +787,124 @@
               }
             }
           },
+          "400": {
+            "description": "The request is wrong; nothing was sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "409": {
             "description": "The contract would refuse it",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The network did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not allow it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many calls in a minute",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/treasuries/{id}/arrivals/{tx}": {
+      "get": {
+        "operationId": "getArrival",
+        "summary": "Follow a payment abroad",
+        "description": "How far a payment to another network got.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^C[A-Z2-7]{55}$"
+            },
+            "description": "The treasury's address",
+            "example": "CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K"
+          },
+          {
+            "name": "tx",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "description": "The `tx` that the payment returned"
+          },
+          {
+            "name": "network",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "stellar",
+                "base",
+                "solana",
+                "arc",
+                "arbitrum",
+                "avalanche"
+              ]
+            },
+            "description": "Adds a link to the arrival"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Where it is",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Arrival"
+                },
+                "example": {
+                  "state": "arrived",
+                  "tx": "0x4c…"
                 }
               }
             }
@@ -710,16 +938,48 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The key does not allow it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many calls in a minute",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
     },
-    "/v1/transactions": {
+    "/v1/treasuries/{id}/transactions": {
       "post": {
         "operationId": "submitTransaction",
         "summary": "Send what the owner signed",
         "description": "Takes the signed transaction and waits for the network.",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^C[A-Z2-7]{55}$"
+            },
+            "description": "The treasury's address",
+            "example": "CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K"
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -769,12 +1029,118 @@
               }
             }
           },
+          "400": {
+            "description": "The request is wrong; nothing was sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The network did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "504": {
             "description": "Sent, and still no answer",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key does not allow it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many calls in a minute",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/treasuries/{id}/risk": {
+      "get": {
+        "operationId": "getRisk",
+        "summary": "Risk and yield",
+        "description": "Now, or with other limits. Nothing changes until the owner signs.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^C[A-Z2-7]{55}$"
+            },
+            "description": "The treasury's address",
+            "example": "CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K"
+          },
+          {
+            "name": "cap",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            },
+            "description": "A daily limit to try"
+          },
+          {
+            "name": "minIdle",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            },
+            "description": "A minimum to keep ready"
+          },
+          {
+            "name": "maxPayment",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            },
+            "description": "A most per payment"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Plain arithmetic over what the contract and the places say",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Outlook"
                 }
               }
             }
@@ -808,8 +1174,735 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The key does not allow it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many calls in a minute",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
+      }
+    },
+    "/v1/treasuries": {
+      "get": {
+        "operationId": "listTreasuries",
+        "summary": "List projects",
+        "description": "Needs the admin key. The treasuries this server manages.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The projects",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "canMove": {
+                        "type": "boolean"
+                      },
+                      "keys": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "canMove",
+                      "keys"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is wrong; nothing was sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the admin key manages the project",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The network did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many calls in a minute",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Manage"
+        ]
+      }
+    },
+    "/v1/treasuries/{id}/keys": {
+      "get": {
+        "operationId": "listKeys",
+        "summary": "List keys",
+        "description": "Needs the admin key. Their rules and what they used. Never the secrets.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^C[A-Z2-7]{55}$"
+            },
+            "description": "The treasury's address",
+            "example": "CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The keys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Key"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is wrong; nothing was sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the admin key manages the project",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The network did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many calls in a minute",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Manage"
+        ]
+      },
+      "post": {
+        "operationId": "createKey",
+        "summary": "Create a key",
+        "description": "Needs the admin key. The secret comes only in this answer.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^C[A-Z2-7]{55}$"
+            },
+            "description": "The treasury's address",
+            "example": "CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyRules"
+              },
+              "example": {
+                "name": "Payroll",
+                "can": [
+                  "read",
+                  "check",
+                  "pay"
+                ],
+                "networks": [
+                  "base",
+                  "stellar"
+                ],
+                "maxPayment": 50,
+                "daily": 200
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewKey"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is wrong; nothing was sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the admin key manages the project",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The network did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many calls in a minute",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Manage"
+        ]
+      }
+    },
+    "/v1/treasuries/{id}/keys/{key}": {
+      "patch": {
+        "operationId": "changeKey",
+        "summary": "Change, pause or revoke a key",
+        "description": "Needs the admin key. It applies to the next call.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^C[A-Z2-7]{55}$"
+            },
+            "description": "The treasury's address",
+            "example": "CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K"
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The id of the key"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyChange"
+              },
+              "example": {
+                "state": "paused"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The key now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Key"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is wrong; nothing was sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the admin key manages the project",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It was revoked, and that is for good",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The network did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many calls in a minute",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Manage"
+        ]
+      }
+    },
+    "/v1/treasuries/{id}/usage": {
+      "get": {
+        "operationId": "getUsage",
+        "summary": "Usage",
+        "description": "Needs the admin key. The last 30 days, and the last 300 calls.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^C[A-Z2-7]{55}$"
+            },
+            "description": "The treasury's address",
+            "example": "CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Usage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Usage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is wrong; nothing was sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the admin key manages the project",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The network did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many calls in a minute",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Manage"
+        ]
+      }
+    },
+    "/v1/treasuries/{id}/networks": {
+      "get": {
+        "operationId": "listNetworks",
+        "summary": "List networks",
+        "description": "Needs the admin key. What the project allows on each one.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^C[A-Z2-7]{55}$"
+            },
+            "description": "The treasury's address",
+            "example": "CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The networks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Network"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is wrong; nothing was sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the admin key manages the project",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The network did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many calls in a minute",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Manage"
+        ]
+      }
+    },
+    "/v1/treasuries/{id}/networks/{network}": {
+      "patch": {
+        "operationId": "changeNetwork",
+        "summary": "Switch or limit a network",
+        "description": "Needs the admin key. For every key of the project, on top of the contract's limits.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^C[A-Z2-7]{55}$"
+            },
+            "description": "The treasury's address",
+            "example": "CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K"
+          },
+          {
+            "name": "network",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "stellar",
+                "base",
+                "solana",
+                "arc",
+                "arbitrum",
+                "avalanche"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkRules"
+              },
+              "example": {
+                "on": true,
+                "maxPayment": 50,
+                "daily": 200
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The network now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Network"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is wrong; nothing was sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the admin key manages the project",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The network did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many calls in a minute",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Manage"
+        ]
       }
     }
   },
@@ -818,7 +1911,7 @@
       "apiKey": {
         "type": "http",
         "scheme": "bearer",
-        "description": "UPBEAT_API_KEY in agent/.env.treasury"
+        "description": "A key of the project, or the admin key"
       }
     },
     "schemas": {
@@ -974,6 +2067,28 @@
                     "number",
                     "null"
                   ]
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "Blend",
+                    "Defindex"
+                  ]
+                },
+                "address": {
+                  "type": "string"
+                },
+                "available": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "lentOut": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
                 }
               },
               "required": [
@@ -1003,6 +2118,20 @@
               "toRecipientsNow",
               "toRecipientsAfterReset"
             ]
+          },
+          "dollar": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "usd": {
+                "type": "number"
+              },
+              "at": {
+                "type": "string"
+              }
+            }
           }
         },
         "required": [
@@ -1241,7 +2370,10 @@
               "limits",
               "pause",
               "deposit",
-              "withdraw"
+              "withdraw",
+              "place",
+              "add_place",
+              "bring_back"
             ]
           },
           "network": {
@@ -1293,10 +2425,427 @@
               }
             },
             "required": []
+          },
+          "place": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "Blend",
+              "Defindex"
+            ]
+          },
+          "address": {
+            "type": "string"
           }
         },
         "required": [
           "do"
+        ]
+      },
+      "Outlook": {
+        "type": "object",
+        "properties": {
+          "yearly": {
+            "type": "number",
+            "description": "Dollars a year if today's rates stayed the same"
+          },
+          "rate": {
+            "type": "number"
+          },
+          "yearlyAtMost": {
+            "type": "number",
+            "description": "With everything above the minimum at the best allowed rate"
+          },
+          "bestRate": {
+            "type": "number"
+          },
+          "stolenNow": {
+            "type": "number",
+            "description": "The most that could leave if the agent's key were stolen, before the limit starts again"
+          },
+          "stolenNext": {
+            "type": "number",
+            "description": "And after it starts again"
+          },
+          "toStrangers": {
+            "type": "number"
+          },
+          "withinReach": {
+            "type": "number",
+            "description": "What could be brought back this minute"
+          },
+          "biggest": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "share": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "required": [
+          "yearly",
+          "rate",
+          "yearlyAtMost",
+          "bestRate",
+          "stolenNow",
+          "stolenNext",
+          "toStrangers",
+          "withinReach",
+          "biggest"
+        ]
+      },
+      "KeyRules": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "can": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "read",
+                "check",
+                "pay",
+                "review",
+                "prepare"
+              ]
+            },
+            "description": "New keys start with read and check"
+          },
+          "networks": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "stellar",
+                "base",
+                "solana",
+                "arc",
+                "arbitrum",
+                "avalanche"
+              ]
+            },
+            "description": "Where it may pay. New keys start with none"
+          },
+          "maxPayment": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Most per payment. Null leaves the contract's limit"
+          },
+          "daily": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Most in 24 hours"
+          },
+          "perMinute": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 120,
+            "default": 60
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "KeyChange": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "can": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "read",
+                "check",
+                "pay",
+                "review",
+                "prepare"
+              ]
+            },
+            "description": "New keys start with read and check"
+          },
+          "networks": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "stellar",
+                "base",
+                "solana",
+                "arc",
+                "arbitrum",
+                "avalanche"
+              ]
+            },
+            "description": "Where it may pay. New keys start with none"
+          },
+          "maxPayment": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Most per payment. Null leaves the contract's limit"
+          },
+          "daily": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Most in 24 hours"
+          },
+          "perMinute": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 120,
+            "default": 60
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "on",
+              "paused",
+              "revoked"
+            ],
+            "description": "Revoked is for good"
+          }
+        },
+        "required": []
+      },
+      "Key": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "can": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "read",
+                "check",
+                "pay",
+                "review",
+                "prepare"
+              ]
+            },
+            "description": "New keys start with read and check"
+          },
+          "networks": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "stellar",
+                "base",
+                "solana",
+                "arc",
+                "arbitrum",
+                "avalanche"
+              ]
+            },
+            "description": "Where it may pay. New keys start with none"
+          },
+          "maxPayment": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Most per payment. Null leaves the contract's limit"
+          },
+          "daily": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Most in 24 hours"
+          },
+          "perMinute": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 120,
+            "default": 60
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "hint": {
+            "type": "string",
+            "description": "The last 4 characters"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "expired": {
+            "type": "boolean"
+          },
+          "lastUsedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "spentToday": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "can",
+          "networks",
+          "state"
+        ]
+      },
+      "NewKey": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Key"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "secret": {
+                "type": "string",
+                "description": "Shown only this time"
+              }
+            },
+            "required": [
+              "secret"
+            ]
+          }
+        ]
+      },
+      "NetworkRules": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean"
+          },
+          "maxPayment": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Most per payment, for every key"
+          },
+          "daily": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Most in 24 hours, for every key"
+          }
+        },
+        "required": []
+      },
+      "Network": {
+        "type": "object",
+        "properties": {
+          "network": {
+            "type": "string",
+            "enum": [
+              "stellar",
+              "base",
+              "solana",
+              "arc",
+              "arbitrum",
+              "avalanche"
+            ]
+          },
+          "on": {
+            "type": "boolean"
+          },
+          "maxPayment": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Most per payment"
+          },
+          "daily": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Most in 24 hours"
+          },
+          "spentToday": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "network",
+          "on",
+          "maxPayment",
+          "daily",
+          "spentToday"
+        ]
+      },
+      "Usage": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "object",
+            "description": "By day and by key: calls, refused and paid"
+          },
+          "calls": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "The last 300, newest first"
+          }
+        },
+        "required": [
+          "days",
+          "calls"
         ]
       }
     }

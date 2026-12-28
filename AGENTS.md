@@ -13,6 +13,7 @@ npm run x402:e2e                                  # about 1 min
 npm run orbit:e2e                                 # about 1 min
 npm run treasury:e2e                              # about 2 min
 npm run theft:e2e                                 # about 1.5 min, a thief with the agent's key
+npm run api:e2e                                   # about 2 min, the HTTP API with a key that has limits
 npm run proofs                                    # seconds: every transaction in the README, asked to its network
 cd ../app && npm install && npm run build         # typecheck and bundle
 npm run dev                                       # http://localhost:5173
@@ -37,6 +38,8 @@ npm run treasury -- history                                 # every move with it
 
 Networks: `stellar`, `base`, `solana`, `arc`, `arbitrum`, `avalanche`.
 
+Over HTTP: `npm run api` starts the API for that treasury and saves two keys in `.env.treasury`, one for the console (`UPBEAT_ADMIN_KEY`) and one for your code (`UPBEAT_API_KEY`). `GET /openapi.json` describes every route and needs no key. Ask with `POST /v1/treasuries/{id}/payments/check` before you pay, and send the same `reference` again if an answer never comes: a bill is never paid twice.
+
 ## Where things are
 
 | Path | What |
@@ -50,11 +53,16 @@ Networks: `stellar`, `base`, `solana`, `arc`, `arbitrum`, `avalanche`.
 | `agent/src/treasury/pay.ts` | Paying bills, by the agent or by the owner |
 | `agent/src/treasury/crosschain.ts` | Networks, addresses, Circle's fee and arrivals |
 | `agent/src/treasury/x402.ts` | Buying from a paid service |
+| `agent/src/treasury/sdk.ts` | What others import: named networks, plain numbers, and transactions ready for the owner to sign |
+| `agent/src/treasury/keys.ts`, `risk.ts` | What each API key may do, and risk and yield with other limits. Pure functions |
+| `agent/src/treasury/gateway.ts` | Every route of the API, without HTTP. The console runs it in the browser |
+| `agent/src/treasury/api.ts`, `api-cli.ts`, `agent/openapi.json` | The server, its command and its description |
 | `agent/src/treasury/theft-e2e.ts`, `proofs.ts` | The stolen key, and the check of every link in the README |
 | `docs/architecture.md`, `docs/adr` | The parts, what they must withstand, and why each big decision was taken |
 | `docs/market.md` | Every market figure, with its source, its limits and the arithmetic |
 | `agent/treasury.json` | Contract addresses, WASM hash and default policy |
 | `app/src/treasury` | The app. It imports the agent's code, so a change there reaches both |
+| `app/src/console` | Projects, keys, usage, risk, networks, protocols and the pages for developers |
 | `contracts/bridge-router`, `agent/src/*.ts` | The first module, described in [docs/bridge.md](docs/bridge.md) |
 
 ## Rules for changes
@@ -65,6 +73,7 @@ Networks: `stellar`, `base`, `solana`, `arc`, `arbitrum`, `avalanche`.
 - A limit belongs in the contract. The agent may be stricter, never the only one checking.
 - Every rule needs a test that breaks it and expects the exact error.
 - Every order of the agent carries a reason, and when it does nothing it says why.
-- The app shows people plain words: "account", "dollars", "proof". No blockchain terms. Text lives in `copy.ts`, in English and Spanish.
-- After changing the contract: `cargo test`, `stellar contract build`, `npm run treasury -- upload`, run the five testnet scripts, `npm run showcase`, and update the hashes in the README, then `npm run proofs`. They must all come from the same WASM.
+- The app shows people plain words: "account", "dollars", "proof". No blockchain terms, except in the console's Build pages. Text lives in `copy.ts`, in English and Spanish.
+- A new route goes in `gateway.ts` and in `openapi.json`. The test fails if one is missing.
+- After changing the contract: `cargo test`, `stellar contract build`, `npm run treasury -- upload`, run the six testnet scripts, `npm run showcase`, and update the hashes in the README, then `npm run proofs`. They must all come from the same WASM.
 - Commits in English, Conventional Commits.

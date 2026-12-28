@@ -1,50 +1,158 @@
-/** The API and the kit without a network: who gets in, what is refused before sending, and what the description promises. Run: npm test */
+/** The API and the kit without a network: who gets in, what each key may do, and what the description promises. Run: npm test */
 import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
-import { readFileSync } from "node:fs";
-import { createApi } from "./api.ts";
-import { EXAMPLE, BadRequest, Refused, billOf, checkAction, checkOf, createUpbeat } from "./sdk.ts";
+import { fileStore } from "./api.ts";
+import { createGateway } from "./gateway.ts";
+import type { Project, Store } from "./keys.ts";
+import { outlook, type Picture } from "./risk.ts";
+import { EXAMPLE, NETWORK_IDS, BadRequest, Refused, billOf, checkAction, checkOf, createUpbeat } from "./sdk.ts";
 
-const KEY = "upbeat_a-test-key-long-enough", AUTH = `Bearer ${KEY}`, TO = "0x8ba1f109551bD432803012645Ac136ddd64DBA72";
+const ADMIN = "upbeat_admin_a-test-key-long-enough", TO = "0x8ba1f109551bD432803012645Ac136ddd64DBA72", OTHER = "CDEKEMAFP5TTZX6XANQ6GI4STQOPOFAVXLCUAYLB6L5K3F764CXGBQLR";
+const HOME = `/v1/treasuries/${EXAMPLE}`, PAY = `${HOME}/payments`;
 const spec = JSON.parse(readFileSync(new URL("../../openapi.json", import.meta.url), "utf8"));
-const opened: (string | undefined)[] = [];
-const fake = (over: object = {}) => ({
-  arrival: async () => ({ state: "sent" }), submit: async () => ({ tx: "t", link: "l" }),
-  treasury: (id: string, k?: { agent?: string }) => { opened.push(k?.agent); return { id, state: async () => ({ id }), pay: async () => ({ status: "paid" }), ...over }; },
-}) as unknown as ReturnType<typeof createUpbeat>;
-const api = (over?: object) => createApi({ upbeat: fake(over), agents: { [EXAMPLE]: "SECRET" }, apiKey: KEY });
-const PAY = `/v1/treasuries/${EXAMPLE}/payments`;
+const memory = (): Store => { const m = new Map<string, Project>(); return { list: () => [...m.keys()], load: (id) => structuredClone(m.get(id) ?? null), save: (id, p) => void m.set(id, structuredClone(p)) }; };
 
-test("nobody gets in without the key, and the key cannot be short", async () => {
-  for (const auth of ["", "Bearer", "Bearer x", KEY, `${AUTH}x`]) assert.equal((await api().handle("GET", `/v1/treasuries/${EXAMPLE}`, auth)).status, 401);
-  assert.equal((await api().handle("GET", `/v1/treasuries/${EXAMPLE}`, AUTH)).status, 200);
-  assert.equal((await api().handle("GET", "/openapi.json")).status, 200);
-  assert.throws(() => createApi({ upbeat: fake(), agents: {}, apiKey: "short" }));
+function setup(over: object = {}, store = memory()) {
+  const clock = { now: Date.parse("2026-12-28T12:00:00Z") }, opened: (string | undefined)[] = [], sent: any[] = [];
+  const upbeat = {
+    arrival: async () => ({ state: "sent" }), submit: async () => ({ tx: "t", link: "l" }),
+    treasury: (id: string, k?: { agent?: string }) => { opened.push(k?.agent); return { id, state: async () => ({ id }), check: async () => ({ allowed: true, code: "ok", reason: "r", fee: 0 }), pay: async (p: any) => (sent.push(p), { status: "paid", tx: "t" }), ...over }; },
+  } as unknown as ReturnType<typeof createUpbeat>;
+  const g = createGateway({ upbeat, agents: { [EXAMPLE]: "SECRET" }, adminKey: ADMIN, store, now: () => clock.now });
+  const ask = (method: string, path: string, body?: object | string, key = ADMIN) => g.handle(method, path, `Bearer ${key}`, body === undefined ? "" : typeof body === "string" ? body : JSON.stringify(body)) as Promise<{ status: number; body: any }>;
+  const key = async (rules: object) => (await ask("POST", `${HOME}/keys`, { name: "Payroll", can: ["read", "check", "pay"], networks: ["base"], ...rules })).body as { id: string; secret: string };
+  return { g, ask, key, clock, opened, sent, store };
+}
+const bill = (amount: number, reference = "INV-1", more = {}) => ({ to: TO, network: "base", amount, reference, ...more });
+
+test("nobody gets in without a key", async () => {
+  const { g } = setup();
+  for (const auth of ["", "Bearer", "Bearer x", ADMIN, `Bearer ${ADMIN}x`, "Bearer upbeat_test_000000000000000000000000000000000000000000000000"]) assert.equal((await g.handle("GET", HOME, auth)).status, 401);
+  assert.equal((await g.handle("GET", HOME, `Bearer ${ADMIN}`)).status, 200);
+  assert.equal((await g.handle("GET", "/openapi.json")).status, 200);
+  assert.throws(() => createGateway({ upbeat: null as any, agents: {}, adminKey: "short", store: memory() }));
 });
 test("the description and the server have exactly the same routes", () => {
   const written = Object.entries(spec.paths).flatMap(([path, ops]) => Object.keys(ops as object).map((m) => `${m.toUpperCase()} ${path}`));
-  assert.deepEqual(written.sort(), api().routes.sort());
+  assert.deepEqual(written.sort(), setup().g.routes.sort());
+});
+test("a key does what it was given, and nothing else", async () => {
+  const { ask, key, sent } = setup();
+  const k = await key({}), look = await key({ can: ["read"], networks: [] });
+  assert.equal((await ask("POST", PAY, bill(5), k.secret)).status, 200);
+  assert.equal((await ask("GET", HOME, undefined, look.secret)).status, 200);
+  assert.equal((await ask("POST", PAY, bill(5, "INV-2"), look.secret)).body.error.code, "key_not_allowed");
+  assert.equal((await ask("POST", PAY, bill(5, "INV-3", { network: "arc" }), k.secret)).body.error.code, "key_network");
+  assert.equal((await ask("POST", `${HOME}/owner-actions`, { do: "pause", paused: true }, k.secret)).body.error.code, "key_not_allowed");
+  // Managing is only for the console: a key cannot give itself more.
+  for (const [m, p] of [["GET", `${HOME}/keys`], ["POST", `${HOME}/keys`], ["PATCH", `${HOME}/keys/${k.id}`], ["PATCH", `${HOME}/networks/arc`], ["GET", `${HOME}/usage`], ["GET", "/v1/treasuries"]]) assert.equal((await ask(m, p, m === "GET" ? undefined : { name: "x" }, k.secret)).status, 403, `${m} ${p}`);
+  assert.equal((await ask("GET", `/v1/treasuries/${OTHER}`, undefined, k.secret)).body.error.code, "other_project");
+  assert.equal(sent.length, 1);
+});
+test("a new key starts without permission to move money", async () => {
+  const { ask } = setup(), r = await ask("POST", `${HOME}/keys`, { name: "New" });
+  assert.equal(r.status, 201);
+  assert.deepEqual([r.body.can, r.body.networks], [["read", "check"], []]);
+});
+test("the secret is shown once and never kept", async () => {
+  const { ask, key, store } = setup(), k = await key({});
+  const kept = JSON.stringify(store.load(EXAMPLE)), listed = JSON.stringify((await ask("GET", `${HOME}/keys`)).body);
+  assert.ok(!kept.includes(k.secret) && !listed.includes(k.secret));
+  assert.ok(!listed.includes("hash"));
+});
+test("paused, revoked and expired keys stop at once, and revoked is for good", async () => {
+  const { ask, key, clock } = setup(), k = await key({ expiresAt: "2026-12-29T12:00:00Z" }), at = `${HOME}/keys/${k.id}`;
+  const status = async () => (await ask("GET", HOME, undefined, k.secret)).status;
+  await ask("PATCH", at, { state: "paused" }); assert.equal(await status(), 403);
+  await ask("PATCH", at, { state: "on" }); assert.equal(await status(), 200);
+  clock.now += 86_400_000; assert.equal(await status(), 401);
+  await ask("PATCH", at, { expiresAt: null }); assert.equal(await status(), 200);
+  await ask("PATCH", at, { state: "revoked" }); assert.equal(await status(), 401);
+  assert.equal((await ask("PATCH", at, { state: "on" })).status, 409);
+  assert.equal(await status(), 401);
+});
+test("limits of a key: per payment, per day and per minute", async () => {
+  const { ask, key, clock, sent } = setup(), k = await key({ maxPayment: 50, daily: 80, perMinute: 5 });
+  const pay = async (n: number, ref: string) => { const r = await ask("POST", PAY, bill(n, ref), k.secret); return r.body.error?.code ?? r.body.status; };
+  assert.equal(await pay(51, "A"), "over_key_payment");
+  assert.equal(await pay(50, "A"), "paid");
+  assert.equal(await pay(31, "B"), "over_key_day");
+  // Asking says the same, without counting.
+  assert.equal((await ask("POST", `${PAY}/check`, bill(31, "B"), k.secret)).body.code, "over_key_day");
+  assert.equal(await pay(30, "B"), "paid");
+  assert.equal(await pay(1, "C"), "key_too_fast");
+  clock.now += 61_000; assert.equal(await pay(1, "C"), "over_key_day");
+  clock.now += 86_400_000; assert.equal(await pay(1, "C"), "paid");
+  assert.equal(sent.length, 3);
+});
+test("two payments at once cannot use the same room", async () => {
+  const { ask, key, sent } = setup({}), k = await key({ daily: 50 });
+  const r = await Promise.all(["A", "B", "C"].map((ref) => ask("POST", PAY, bill(30, ref), k.secret)));
+  assert.deepEqual([r.filter((x) => x.status === 200).length, sent.length], [1, 1]);
+});
+test("what was refused gives its room back; what has no answer keeps it", async () => {
+  let mode = "no";
+  const { ask, key } = setup({ pay: async () => { if (mode === "no") return { status: "not_paid", code: "cap_used" }; if (mode === "lost") throw Object.assign(new Error("late"), { hash: "abc" }); if (mode === "down") throw new Error("down"); return { status: mode }; } });
+  const k = await key({ daily: 50 }), used = async () => (await ask("GET", `${HOME}/keys`)).body[0].spentToday, pay = (n: number, ref: string) => ask("POST", PAY, bill(n, ref), k.secret);
+  assert.equal((await pay(40, "A")).status, 409); assert.equal(await used(), 0);
+  mode = "down"; assert.equal((await pay(40, "A")).status, 502); assert.equal(await used(), 0);
+  mode = "lost"; const late = await pay(40, "A"); assert.deepEqual([late.status, late.body.error.tx], [504, "abc"]); assert.equal(await used(), 40);
+  assert.equal((await pay(20, "B")).body.error.code, "over_key_day");
+  // The same bill again fits in its own room, whatever the letters of the address.
+  mode = "already_paid"; assert.equal((await ask("POST", PAY, bill(40, "A", { to: TO.toLowerCase() }), k.secret)).status, 200); assert.equal(await used(), 40);
+});
+test("a network can be switched off or limited for every key, and for the console", async () => {
+  const { ask, key } = setup(), k = await key({});
+  await ask("PATCH", `${HOME}/networks/base`, { on: false });
+  assert.equal((await ask("POST", PAY, bill(1), k.secret)).body.error.code, "network_off");
+  assert.equal((await ask("POST", PAY, bill(1))).body.error.code, "network_off");
+  await ask("PATCH", `${HOME}/networks/base`, { on: true, maxPayment: 10, daily: 15 });
+  assert.equal((await ask("POST", PAY, bill(11))).body.error.code, "over_key_payment");
+  assert.equal((await ask("POST", PAY, bill(10, "A"))).status, 200);
+  assert.equal((await ask("POST", PAY, bill(10, "B"), k.secret)).body.error.code, "over_key_day");
+  assert.equal((await ask("GET", `${HOME}/networks`)).body.find((n: any) => n.network === "base").spentToday, 10);
+});
+test("a mistake in the rules of a key is said, never ignored", async () => {
+  const { ask } = setup();
+  for (const bad of [{}, { name: "" }, { name: "x", can: ["manage"] }, { name: "x", can: "pay" }, { name: "x", networks: ["bnb"] }, { name: "x", daly: 5 }, { name: "x", daily: "5" }, { name: "x", daily: -1 }, { name: "x", perMinute: 0 }, { name: "x", perMinute: 1000 }, { name: "x", expiresAt: "2020-01-01" }, { name: "x", constructor: 1 }]) assert.equal((await ask("POST", `${HOME}/keys`, bad)).status, 400, JSON.stringify(bad));
+  for (const bad of [{ on: 1 }, { max: 5 }, { daily: "1" }]) assert.equal((await ask("PATCH", `${HOME}/networks/base`, bad)).status, 400);
+  assert.equal((await ask("PATCH", `${HOME}/networks/bnb`, { on: true })).status, 400);
+});
+test("usage says who called, what for and how it went", async () => {
+  const { ask, key } = setup(), k = await key({});
+  await ask("POST", PAY, bill(5), k.secret); await ask("POST", PAY, bill(5, "B", { network: "arc" }), k.secret); await ask("GET", HOME, undefined, k.secret); await ask("GET", HOME);
+  const u = (await ask("GET", `${HOME}/usage`)).body;
+  assert.deepEqual(u.days["2026-12-28"][k.id], { calls: 3, refused: 1, paid: 5 });
+  assert.deepEqual(u.calls.map((c: any) => [c.key === k.id, c.action, c.code]), [[true, "read", "ok"], [true, "payments", "key_network"], [true, "payments", "paid"]]);
 });
 test("each result has the right status", async () => {
-  const pay = (over: object) => api(over).handle("POST", PAY, AUTH, "{}").then((r) => r.status);
+  const pay = async (over: object, body: object | string = bill(1)) => (await setup(over).ask("POST", PAY, body)).status;
   assert.equal(await pay({ pay: async () => ({ status: "already_paid" }) }), 200);
-  assert.equal(await pay({ pay: async () => ({ status: "not_paid" }) }), 409);
   assert.equal(await pay({ pay: async () => { throw new Refused("OverCap"); } }), 409);
   assert.equal(await pay({ pay: async () => { throw new BadRequest("no"); } }), 400);
-  assert.equal(await pay({ pay: async () => { throw new Error("down"); } }), 502);
-  const late = await api({ pay: async () => { throw Object.assign(new Error("late"), { hash: "abc" }); } }).handle("POST", PAY, AUTH, "{}");
-  assert.deepEqual([late.status, (late.body as any).error.tx], [504, "abc"]);
-  for (const text of ["{", "[]", "null", "3"]) assert.equal((await api().handle("POST", PAY, AUTH, text)).status, 400);
-  assert.equal((await api().handle("GET", PAY, AUTH)).status, 405);
-  assert.equal((await api().handle("GET", "/v1/nothing", AUTH)).status, 404);
+  for (const text of ["{", "[]", "null", "3", {}]) assert.equal(await pay({}, text), 400);
+  const { ask } = setup();
+  assert.equal((await ask("DELETE", PAY)).status, 405);
+  assert.equal((await ask("GET", "/v1/nothing")).status, 404);
 });
-test("a treasury this server has no key for can only be read", async () => {
-  opened.length = 0;
-  const other = "CDEKEMAFP5TTZX6XANQ6GI4STQOPOFAVXLCUAYLB6L5K3F764CXGBQLR";
-  await api().handle("GET", `/v1/treasuries/${other}`, AUTH);
+test("a treasury without its agent's key here can only be read", async () => {
+  const { ask, opened } = setup();
+  await ask("GET", `/v1/treasuries/${OTHER}`);
   assert.deepEqual(opened, [undefined]);
-  assert.equal((await api().handle("POST", `/v1/treasuries/${other}/payments`, AUTH, "{}")).status, 403);
-  await assert.rejects(createUpbeat().treasury(other).pay({ to: TO, network: "base", amount: 1, reference: "A" }), BadRequest);
+  assert.equal((await ask("POST", `/v1/treasuries/${OTHER}/payments`, bill(1))).status, 403);
+  await assert.rejects(createUpbeat().treasury(OTHER).pay(bill(1) as any), BadRequest);
+});
+test("the file of the server survives a restart and only its user can read it", () => {
+  const dir = mkdtempSync(join(tmpdir(), "upbeat-")), path = join(dir, "p.json");
+  try {
+    fileStore(path).save(EXAMPLE, { name: "A", keys: [], networks: {}, spends: [], calls: [], days: {} });
+    assert.equal(fileStore(path).load(EXAMPLE)!.name, "A");
+    assert.equal(statSync(path).mode & 0o777, 0o600);
+    assert.equal(fileStore(path).load("constructor"), null);
+  } finally { rmSync(dir, { recursive: true }); }
 });
 test("a wrong payment stops before anything is sent", () => {
   const good = { to: TO, network: "base" as const, amount: 20, reference: "INV-1" };
@@ -52,15 +160,26 @@ test("a wrong payment stops before anything is sent", () => {
   for (const bad of [{ amount: 0 }, { amount: -1 }, { amount: NaN }, { amount: Infinity }, { amount: "20" }, { amount: 0.00000001 }, { to: "0x1" }, { to: undefined }, { network: "bnb" }, { network: "stellar" }, { network: "toString" }, { reference: "" }, { reference: "  " }, { reference: "é".repeat(33) }])
     assert.throws(() => billOf({ ...good, ...bad } as any), BadRequest, JSON.stringify(bad));
   assert.throws(() => createUpbeat().treasury("CABC"), BadRequest);
+  assert.equal(NETWORK_IDS.length, 6);
 });
 test("a payment that needs money back from yield is still allowed", () => {
   assert.equal(checkOf({ do: "recall", venue: "v", name: "V", amount: 1, code: "for_payment", reason: "r" }, 0).allowed, true);
   assert.deepEqual(checkOf({ do: "wait", code: "over_payment", reason: "r" }, 0.05), { allowed: false, code: "over_payment", reason: "r", fee: 0.05 });
 });
 test("what the owner will sign is complete, or it is not prepared", () => {
-  for (const good of [{ do: "pause", paused: false }, { do: "limits", limits: { cap: 0 } }, { do: "approve", network: "base", to: TO, name: "Studio" }, { do: "allow", network: "base", to: TO, allowed: false }, { do: "withdraw", amount: 1 }])
+  for (const good of [{ do: "pause", paused: false }, { do: "limits", limits: { cap: 0 } }, { do: "approve", network: "base", to: TO, name: "Studio" }, { do: "allow", network: "base", to: TO, allowed: false }, { do: "withdraw", amount: 1 }, { do: "place", place: "defindex", allowed: false }, { do: "bring_back", place: "defindex" }, { do: "add_place", kind: "Blend", address: EXAMPLE, name: "My pool" }])
     assert.doesNotThrow(() => checkAction(good as any), JSON.stringify(good));
   // A missing yes or no is never read as one: "pause" alone must not resume the treasury.
-  for (const bad of [null, {}, { do: "constructor" }, { do: "pause" }, { do: "pause", paused: "true" }, { do: "allow", network: "base", to: TO }, { do: "limits" }, { do: "limits", limits: {} }, { do: "limits", limits: { maxpayment: 1 } }, { do: "limits", limits: { cap: -1 } }, { do: "limits", limits: { cap: "5" } }, { do: "limits", limits: { periodSeconds: 1.5 } }, { do: "approve", network: "base", to: TO }, { do: "deposit" }, { do: "withdraw", amount: 1, to: TO }])
+  for (const bad of [null, {}, { do: "constructor" }, { do: "pause" }, { do: "pause", paused: "true" }, { do: "allow", network: "base", to: TO }, { do: "limits" }, { do: "limits", limits: {} }, { do: "limits", limits: { maxpayment: 1 } }, { do: "limits", limits: { cap: -1 } }, { do: "limits", limits: { cap: "5" } }, { do: "limits", limits: { periodSeconds: 1.5 } }, { do: "approve", network: "base", to: TO }, { do: "deposit" }, { do: "withdraw", amount: 1, to: TO }, { do: "place", place: "defindex" }, { do: "bring_back", place: "defindex", amount: 0 }, { do: "add_place", kind: "Spectra", address: EXAMPLE, name: "x" }, { do: "add_place", kind: "Blend", address: "C1", name: "x" }, { do: "add_place", kind: "Blend", address: EXAMPLE, name: "!!" }])
     assert.throws(() => checkAction(bad as any), BadRequest, JSON.stringify(bad));
+});
+test("risk and yield follow the limits", () => {
+  const v: Picture = { paused: false, balance: { total: 500, ready: 100 }, limits: { cap: 500, minIdle: 50, maxPayment: 100, used: 400 }, recipients: [{ allowed: true, name: "A" }], places: [{ name: "Blend", allowed: true, amount: 400, yearlyRate: 5, available: 300 }, { name: "Closed", allowed: false, amount: 0, yearlyRate: 50, available: 9 }] };
+  const now = outlook(v);
+  assert.deepEqual([now.yearly, now.rate, now.yearlyAtMost, now.stolenNow, now.stolenNext, now.withinReach, now.biggest], [20, 4, 22.5, 100, 250, 400, { name: "Blend", share: 80 }]);
+  // Less a day and more kept ready: less at risk, and less earned.
+  const careful = outlook(v, { cap: 420, minIdle: 300 });
+  assert.deepEqual([careful.stolenNow, careful.stolenNext, careful.yearlyAtMost], [20, 80, 10]);
+  assert.equal(outlook({ ...v, recipients: [] }).stolenNow, 0);
+  assert.equal(outlook({ ...v, paused: true }).stolenNext, 0);
 });

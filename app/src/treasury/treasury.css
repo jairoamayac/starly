@@ -54,6 +54,7 @@ html:has(.ub) { overflow-x: clip; }
 .ub-tools button:hover { background: var(--sink); }
 .ub .ub-tools a { display: grid; place-items: center; height: 42px; padding: 0 14px; border-radius: 99px; font-size: 14px; font-weight: 600; text-decoration: none; }
 .ub .ub-tools a:hover { background: var(--sink); }
+.ub-tools a svg { display: none; }
 .ub-tools svg, .ub-tabs svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
 .ub-tabs { display: flex; gap: 4px; padding: 5px; border-radius: 99px; background: #0f0f0f; color: #fff; }
 :root[data-theme="dark"] .ub-tabs { background: #2a2a28; }
@@ -370,6 +371,8 @@ html:has(.ub) { overflow-x: clip; }
   .ub-stellar svg { height: 17px; }
   .ub-tools { margin-right: -8px; }
   .ub-tools button { width: 36px; }
+  .ub .ub-tools a { width: 36px; padding: 0; }
+  .ub-tools a svg { display: block; } .ub-tools a span { display: none; }
   .ub-tabs.up { display: none; }
   .ub-tabs.up + .ub-tools { margin-left: auto; }
   .ub-tabs.down { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: fixed; z-index: 5; left: 14px; right: 14px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: 460px; margin: 0 auto; border-radius: 28px; box-shadow: 0 10px 30px rgba(15, 15, 15, 0.28); }

@@ -14,6 +14,7 @@ flowchart TB
   c --> sup([Suppliers])
   st --> sup
   up -- "buys from" --> x[x402 services]
+  apps([Other apps and agents]) -- "API key or SDK" --> up
 ```
 
 ## The parts
@@ -21,22 +22,29 @@ flowchart TB
 ```mermaid
 flowchart LR
   subgraph browser [Browser]
-    app[App, React]
+    app[App and console, React]
+  end
+  subgraph yours ["A developer's server"]
+    api["api.ts: HTTP, keys in a file"]
   end
   subgraph terminal [Terminal]
     cli[Agent that runs all day]
   end
   subgraph shared [Shared code, agent/src/treasury]
     rules["rules.ts and trip.ts: what to do, why, and how far it got. They import nothing"]
+    gate["gateway.ts: every route. keys.ts and risk.ts: what each key may do, and what each limit exposes"]
     ports["core.ts, crosschain.ts, pay.ts, x402.ts: talk to the networks"]
   end
   app --> ports
+  app --> gate
+  api --> gate
+  gate -- "sdk.ts" --> ports
   cli --> ports
   ports --> rules
   ports -- "signed orders" --> contract["policy-treasury: holds the money, has the last word"]
 ```
 
-The rules are checked twice on purpose. `rules.ts` checks so that the agent can explain why it waits. The contract checks because the agent may be lying.
+The rules are checked twice on purpose. `rules.ts` checks so that the agent can explain why it waits. The contract checks because the agent may be lying. API keys add one more check, `keys.ts`, which can only be stricter: whoever gets past it still meets the contract.
 
 ## What it has to withstand
 
@@ -45,6 +53,8 @@ The rules are checked twice on purpose. `rules.ts` checks so that the agent can 
 | Someone steals the agent's key | Lose nothing to a stranger, and never more than the calculated worst case | `npm run theft:e2e`: 250 calculated, 250 left, 0 stolen |
 | The agent is given the same bill twice | Pay it once | Contract test and a refused transaction with `AlreadyPaid` |
 | The answer gets lost after the owner pays | Pay it once | `verdict` test, and the connection cut in the real app |
+| Someone steals an API key | Pay only the people, networks and amounts of that key, until it is revoked | `api.test.ts` and `npm run api:e2e` |
+| Two payments ask for the last dollars of a key at once | Let one through | `api.test.ts` counts before sending |
 | A lending place or Circle takes a different amount | Undo the whole move | Contract tests for `VenueMismatch` and `BurnMismatch` |
 | The dollar loses its value, or its price stops arriving | Stop new moves | Contract tests for `PriceTooLow` and `NoFreshPrice` |
 | Someone changes a rule in the code | Notice before it is published | `architecture.test.ts` and CI |
@@ -57,6 +67,7 @@ The rules are checked twice on purpose. `rules.ts` checks so that the agent can 
 4. [The agent follows fixed rules, kept apart from the network](adr/0004-rules-without-a-language-model.md)
 5. [No server of ours](adr/0005-no-server-of-ours.md)
 6. [Write a payment down before sending it](adr/0006-write-down-before-sending.md)
+7. [API keys are a second fence, and the console runs what your server runs](adr/0007-keys-as-a-second-fence.md)
 
 ## Known risks
 
@@ -64,5 +75,6 @@ The rules are checked twice on purpose. `rules.ts` checks so that the agent can 
 |---|---|---|
 | A bug in a contract that cannot be patched | Tests that break every rule, and the owner can always withdraw | An audit, before mainnet |
 | One owner key | It stays in the browser and holds test money only | Passkeys and several approvers |
+| The API keeps its keys in one file | It is written aside and renamed, and one process uses it | A database, when somebody needs two servers |
 | `Board.tsx` coordinates too much in one file | The money logic is out of it, in tested modules | Split it by screen when the next screen arrives |
 | The first module (`agent/src/*.ts`, `#bridge`) is older code | It is separate, and the treasury does not use it | Remove it once cash in and out is rebuilt |

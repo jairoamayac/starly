@@ -1,25 +1,29 @@
 /**
- * npm run api: the HTTP API for the treasury saved by "npm run treasury -- create".
- * The first run writes an API key next to the other keys, in .env.treasury (git-ignored).
+ * npm run api: the HTTP API and its console, for the treasury saved by "npm run treasury -- create".
+ * The first run makes an admin key, for the console, and a first key for your code. Both stay in
+ * .env.treasury. The keys you create later live in .upbeat-api.json, only as hashes. Git ignores both.
  */
-import { randomBytes } from "node:crypto";
-import { appendFileSync, existsSync } from "node:fs";
-import { serve } from "./api.ts";
-import { createUpbeat } from "./sdk.ts";
+import { appendFileSync, chmodSync, existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { fileStore, serve } from "./api.ts";
+import { createGateway, newSecret } from "./gateway.ts";
+import { NETWORK_IDS, createUpbeat } from "./sdk.ts";
 
-const ENV = ".env.treasury";
+const ENV = ".env.treasury", SITE = fileURLToPath(new URL("../../../app/dist", import.meta.url));
 if (existsSync(ENV)) process.loadEnvFile(ENV);
 const { TREASURY_ID: id, TREASURY_AGENT_SECRET: agent, PORT = "8788", HOST = "127.0.0.1" } = process.env;
 if (!id || !agent) {
   console.error('No treasury yet. Run "npm run treasury -- create" first.');
   process.exit(1);
 }
-let apiKey = process.env.UPBEAT_API_KEY;
-if (!apiKey) {
-  apiKey = `upbeat_${randomBytes(24).toString("base64url")}`;
-  appendFileSync(ENV, `UPBEAT_API_KEY=${apiKey}\n`, { mode: 0o600 });
-  console.log(`New API key saved in agent/${ENV} as UPBEAT_API_KEY.`);
+const keep = (name: string, value: string) => { appendFileSync(ENV, `${name}=${value}\n`); chmodSync(ENV, 0o600); console.log(`${name} saved in agent/${ENV}`); return value; };
+const adminKey = process.env.UPBEAT_ADMIN_KEY ?? keep("UPBEAT_ADMIN_KEY", newSecret("admin"));
+const options = { upbeat: createUpbeat(), agents: { [id]: agent }, adminKey, store: fileStore(".upbeat-api.json") };
+if (!process.env.UPBEAT_API_KEY) {
+  const r = await createGateway(options).handle("POST", `/v1/treasuries/${id}/keys`, `Bearer ${adminKey}`, JSON.stringify({ name: "First key", can: ["read", "check", "pay"], networks: NETWORK_IDS }));
+  keep("UPBEAT_API_KEY", (r.body as { secret: string }).secret);
 }
-serve({ upbeat: createUpbeat(), agents: { [id]: agent }, apiKey }, Number(PORT), HOST)
-  .on("listening", () => console.log(`Upbeat API on http://${HOST}:${PORT} for ${id}\nIts description: http://${HOST}:${PORT}/openapi.json`))
+const site = existsSync(`${SITE}/index.html`) ? SITE : undefined;
+serve(options, Number(PORT), HOST, site)
+  .on("listening", () => console.log(`Upbeat API on http://${HOST}:${PORT} for ${id}\n${site ? `Console: http://${HOST}:${PORT}/#console   (it asks for UPBEAT_ADMIN_KEY)` : 'For the console, build the app once: cd ../app && npm install && npm run build'}`))
   .on("error", (e) => { console.error(e.message); process.exit(1); });

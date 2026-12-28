@@ -10,3 +10,4 @@ dist/
 .api-keys.json
 agent/deployments.local.json
 agent/.bills.json
+agent/.upbeat-api.json*

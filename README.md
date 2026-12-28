@@ -14,7 +14,7 @@ The agent puts idle dollars to work and pays the bills, on Stellar and on five o
 
 | If you are judging | Where to look |
 |---|---|
-| **Working product** | [Open a demo treasury](#how-to-run) in half a minute, with no wallet or account. The agent earns, pays on six networks and is refused, in English and Spanish |
+| **Working product** | [Open a demo treasury](#how-to-run) in half a minute, with no wallet or account. The agent earns, pays on six networks and is refused, in English and Spanish. A [console, an API and an SDK](#for-developers) let other products use it |
 | **Innovation** | [What already exists and what we add](#what-already-exists-and-what-we-add), and [we stole our own agent's key](#we-stole-the-agents-key). The rules said 250 dollars could leave, only to an approved supplier. Exactly 250 left, and the thief got 0 |
 | **Market fit** | [Who needs it and why now](#the-problem), and a [market size](#business-model-and-market) you can redo with a calculator, evidence against us included |
 | **Code quality** | The [architecture](docs/architecture.md), with tests that keep it from drifting. 38 contract tests, a payment cut at every step in [`trip.test.ts`](agent/src/treasury/trip.test.ts), five full runs on testnet, and `npm run proofs`, which asks each network if this README tells the truth |
@@ -50,6 +50,7 @@ Those are laboratory studies about bets and forecasts, not about treasuries. The
 - **It explains itself.** Every move is public. Moves between places and payments to other networks also carry the agent's reason; a payment on Stellar shows who, to whom and how much. When it cannot pay, it waits, says why, and you can pay that bill yourself.
 - **You know the worst case.** At any second you see the most that could leave, until the daily limit starts again, if the agent failed or its key were stolen. We [tested that number for real](#we-stole-the-agents-key).
 - **You can always leave.** The owner can pause the agent, bring everything back and withdraw at any time.
+- **Other software can use it.** A console with API keys, and an SDK, for payroll, wallets, marketplaces and other agents. See [For developers](#for-developers).
 
 It is for startups and remote teams that already hold digital dollars and pay suppliers and contractors abroad.
 
@@ -169,8 +170,46 @@ None of this is built yet, in this order:
 
 1. **Safer for the owner.** Several people approve, and a fingerprint replaces the keys kept in a browser.
 2. **More useful.** Payroll in the currency each person uses.
-3. **Open to others.** Any agent, from any provider, can work inside the same rules, and a wallet or a bank can read them.
+3. **Open to others.** The [API and the SDK](#for-developers) are the first step. Next: the package on npm, and notices when something happens, so nobody has to ask.
 4. **Real money.** An audit first, then mainnet with small limits.
+
+## For developers
+
+Each treasury is a project in [the console](https://truway-xyz.github.io/upbeat/#console). It is for two people at once: whoever looks after the money, and whoever builds with it.
+
+| In the console | What you do there |
+|---|---|
+| **API keys** | One key per app, with its own permissions, networks, limits and expiry date. Pause it or revoke it |
+| **Usage** | Calls, refusals and dollars paid, by key and by day |
+| **Risk and yield** | Move a limit and see what you gain and what you expose, before you sign |
+| **Networks** | Switch one off, limit it, and choose who can be paid there |
+| **Protocols** | Choose where idle money works, bring it back, or add any Blend pool or DeFindex vault that holds the same dollar |
+| **Build** | Make every call for real, next to the code that makes it |
+
+There are two fences, and the console says which one you are touching. The **contract** keeps the treasury's limits, and nobody can skip them. The **API** checks each key's own limits, always inside the contract's. If someone takes your server, they get past the second fence and not the first.
+
+Read a treasury and ask before paying. This needs no key:
+
+```js
+// npm install https://truway-xyz.github.io/upbeat/sdk/upbeat-sdk.tgz
+import { createUpbeat } from "upbeat-sdk";
+
+const treasury = createUpbeat().treasury("CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K");
+const { balance, limits } = await treasury.state();
+const answer = await treasury.check({ network: "base", to: "0x8ba1f109551bD432803012645Ac136ddd64DBA72", amount: 20, reference: "INV-001" });
+console.log(balance.total, answer.allowed, answer.reason); // false: the owner never approved that recipient
+```
+
+Or run the HTTP API next to your backend. There is [no server of ours](docs/adr/0007-keys-as-a-second-fence.md), so your keys stay with you, and it brings the same console:
+
+```bash
+cd upbeat/app && npm install && npm run build
+cd ../agent && npm install
+npm run treasury -- create     # a treasury with test dollars
+npm run api                    # http://127.0.0.1:8788, with the console at /#console
+```
+
+The keys you create on the public page work only in that browser, to try them. What only the owner may do is never done by a key: the API prepares the transaction and the owner signs it in their wallet. Every route is described in [`openapi.json`](agent/openapi.json), and a test keeps it equal to the server. `npm run api:e2e` goes through all of this on testnet with a key that has limits.
 
 ## How to run
 
@@ -199,6 +238,7 @@ npm run theft:e2e       # a thief with the agent's key against the rules
 npm run pay:e2e         # pays on five networks, then tries to break each rule
 npm run x402:e2e        # buys from a paid service through the public x402.org facilitator, which is not always up
 npm run orbit:e2e       # pays on Arc, and brings dollars back from Arc
+npm run api:e2e         # the HTTP API with a key that has limits, from first call to revoked
 npm run treasury:e2e    # earns on Blend and DeFindex, pauses, withdraws
 npm run treasury -- create && npm run treasury -- agent     # your own, reviewed once a minute
 ```
@@ -219,6 +259,8 @@ Tests: `cargo test` in `contracts/` (38 for the treasury, and every refusal has 
 - x402 depends on a public service, x402.org, which failed several times on 28 December. The agent does not trust the answer of the service: it asks the network if its signature was used, and waits until it can no longer be used. If the network itself cannot say, the agent says so and does not try again.
 - A payment you make yourself is not marked as paid in the contract. The app takes the bill away from the agent, so do not hand it over again.
 - The daily limit renews all at once, as in [Stellar's guide](https://developers.stellar.org/docs/build/guides/contract-accounts/advanced-patterns). A limit that renews little by little is the next version of the contract.
+- The limits of an API key and of each network are checked by the API, not by the contract. In the contract, a network is switched off by switching off the people approved there.
+- The API keeps its keys in a file, so it runs as one process.
 - Not audited, one owner key, and demo keys live in your browser. They are throwaway test keys.
 - In the app, the agent works while the page is open. In a terminal it runs all day.
 - For payments on Stellar, the same bill is blocked for about one day. For other networks, forever.

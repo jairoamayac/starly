@@ -1,12 +1,13 @@
 /**
- * The HTTP API for real: a new treasury, the server on a free port, and every call through
- * fetch, as another company's backend would do it. Run: npm run api:e2e (about a minute)
+ * The HTTP API for real: a new treasury, the server on a free port, a key with limits, and every
+ * call through fetch, as another company's backend would do it. Run: npm run api:e2e (about 2 min)
  */
 import { writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { once } from "node:events";
 import { Asset, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import { serve } from "./api.ts";
+import type { Project } from "./keys.ts";
 import { createTreasury } from "./core.ts";
 import { TESTNET, createUpbeat } from "./sdk.ts";
 
@@ -15,8 +16,10 @@ const check = (name: string, ok: boolean, note = "") => { checks.push({ check: n
 
 const upbeat = createUpbeat(), t = createTreasury(TESTNET);
 const demo = await upbeat.openDemo();
-const apiKey = "upbeat_only-for-this-end-to-end-run";
-const server = serve({ upbeat, agents: { [demo.id]: demo.agent }, apiKey }, 0);
+const admin = "upbeat_admin_only-for-this-end-to-end-run", projects = new Map<string, Project>();
+const store = { list: () => [...projects.keys()], load: (id: string) => structuredClone(projects.get(id) ?? null), save: (id: string, p: Project) => void projects.set(id, p) };
+const server = serve({ upbeat, agents: { [demo.id]: demo.agent }, adminKey: admin, store }, 0);
+let apiKey = "";
 await once(server, "listening");
 const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`, home = `/v1/treasuries/${demo.id}`;
 const ask = async (method: string, path: string, body?: object, key = apiKey) => {
@@ -26,15 +29,18 @@ const ask = async (method: string, path: string, body?: object, key = apiKey) =>
 const pay = (body: object) => ask("POST", `${home}/payments`, body);
 /** What the owner's wallet does: signs what the API prepared. The API never sees this key. */
 const ownerSigns = async (action: object, as = demo.owner) => {
-  const u = await ask("POST", `${home}/owner-actions`, action);
+  const u = await ask("POST", `${home}/owner-actions`, action, admin);
   if (u.status !== 200) return u;
   const tx = TransactionBuilder.fromXDR(u.body.xdr, u.body.networkPassphrase);
   tx.sign(Keypair.fromSecret(as));
-  return ask("POST", "/v1/transactions", { xdr: tx.toXDR() });
+  return ask("POST", `${home}/transactions`, { xdr: tx.toXDR() }, admin);
 };
 console.log(`treasury ${demo.id}`);
 
-check("without the key nobody gets in", (await ask("GET", home, undefined, "wrong")).status === 401);
+check("without a key nobody gets in", (await ask("GET", home, undefined, "wrong")).status === 401);
+const key = (await ask("POST", `${home}/keys`, { name: "Payroll", can: ["read", "check", "pay", "review"], networks: ["base", "stellar"], maxPayment: 90, daily: 100 }, admin)).body;
+apiKey = key.secret;
+check("a key cannot give itself more", (await ask("PATCH", `${home}/keys/${key.id}`, { daily: 1e6 })).status === 403);
 const s0 = (await ask("GET", home)).body;
 check("reads the treasury", s0.balance.total === 500 && s0.recipients[0]?.name === "Design studio");
 const w = (await ask("POST", `${home}/review`, {})).body;
@@ -54,8 +60,10 @@ check("says no to a bill already paid", (await ask("POST", `${home}/payments/che
 const stranger = { ...bill, to: "0x8ba1f109551bD432803012645Ac136ddd64DBA72", reference: "INV-002", amount: 5 };
 const no = await pay(stranger);
 check("a stranger is not paid", no.status === 409 && no.body.code === "not_approved" && no.body.retry === false, no.body.reason);
-const over = await pay({ ...bill, amount: 120, reference: "INV-003" });
-check("over the limit is not paid", over.status === 409 && over.body.code === "over_payment", over.body.reason);
+const over = await ask("POST", `${home}/payments`, { ...bill, amount: 120, reference: "INV-003" }, admin);
+check("over the contract's limit is not paid, not even from the console", over.status === 409 && over.body.code === "over_payment", over.body.reason);
+const big = await pay({ ...bill, amount: 95, reference: "INV-004" }), day = await pay({ ...bill, amount: 30, reference: "INV-005" });
+check("nor over the limits of the key", big.body.error?.code === "over_key_payment" && day.body.error?.code === "over_key_day", day.body.error?.message);
 
 // Another app on Stellar: the owner approves it from their wallet, and the agent pays it.
 const shop = Keypair.random();
@@ -68,16 +76,26 @@ const yes = await ownerSigns(approve);
 check("the owner approves it in their own wallet", yes.status === 200, yes.body.link);
 const local = await pay({ to: shop.publicKey(), amount: 5, reference: "ORDER-7" });
 check("and it is paid on Stellar", local.body.status === "paid" && (await t.dollarsOf(shop.publicKey())) === 5, local.body.link);
+const off = await ownerSigns({ do: "place", place: "defindex", allowed: false }), back = await ownerSigns({ do: "bring_back", place: "blend_v21" });
+const s2 = (await ask("GET", home)).body, risk = (await ask("GET", `${home}/risk?cap=50`)).body;
+check("the owner switches a place off and brings the money back", off.status === 200 && back.status === 200 && s2.balance.working < 0.01 && !s2.places.find((p: any) => p.id === "defindex").allowed, back.body.link);
+const odd = await ask("POST", `${home}/owner-actions`, { do: "add_place", kind: "Blend", address: TESTNET.asset.contract, name: "Not a pool" }, admin);
+check("a contract that is not a place for dollars is not added", odd.status === 400, odd.body.error?.message);
+check("risk with other limits is told before signing", risk.stolenNext <= 50 && risk.toStrangers === 0, `${risk.stolenNow} now, ${risk.stolenNext} after`);
 const pause = await ownerSigns({ do: "pause", paused: true });
 const stopped = await pay({ to: shop.publicKey(), amount: 1, reference: "ORDER-8" });
 check("paused by the owner, nothing leaves", pause.status === 200 && stopped.status === 409 && stopped.body.code === "paused", pause.body.link);
 
 let a: any;
-for (let i = 0; i < 40; i++) { a = (await ask("GET", `/v1/arrivals/${paid.tx}?network=base`)).body; if (a.state === "arrived") break; await new Promise((r) => setTimeout(r, 3000)); }
+for (let i = 0; i < 40; i++) { a = (await ask("GET", `${home}/arrivals/${paid.tx}?network=base`)).body; if (a.state === "arrived") break; await new Promise((r) => setTimeout(r, 3000)); }
 check("the payment abroad arrived", a.state === "arrived", a.link);
 const log = (await ask("GET", `${home}/activity`)).body as any[];
 check("the record has both payments", ["INV-001"].every((r) => log.some((m) => m.reference === r)) && log.some((m) => m.kind === "paid" && m.to === shop.publicKey()), `${log.length} entries`);
 
+const used = (await ask("GET", `${home}/usage`, undefined, admin)).body, mine = Object.values(used.days as Record<string, any>).map((d) => d[key.id]).filter(Boolean);
+check("usage adds up", mine.reduce((n, d) => n + d.paid, 0) === 85 && used.calls.some((x: any) => x.code === "over_key_day"), `${mine.reduce((n, d) => n + d.calls, 0)} calls`);
+await ask("PATCH", `${home}/keys/${key.id}`, { state: "revoked" }, admin);
+check("a revoked key stops at once", (await ask("GET", home)).status === 401);
 server.close();
 const failed = checks.filter((x) => !x.ok).length;
 writeFileSync(new URL("../../artifacts/api-e2e.json", import.meta.url), JSON.stringify({ at: new Date().toISOString(), treasury: demo.id, checks }, null, 2) + "\n");

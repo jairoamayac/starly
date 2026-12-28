@@ -64,6 +64,10 @@ export type TreasuryState = {
   earned: number;
   venues: Holding[];
 };
+/** What `worstCase` looks at. */
+export type Exposed = Pick<TreasuryState, "paused" | "pays" | "maxPayment" | "minIdle" | "cap" | "left" | "idle" | "total"> & {
+  payees: { allowed: boolean }[]; venues: { value: number; rate: { available: number } | null }[];
+};
 /**
  * The most that could leave right now if someone stole the agent's key. It follows from the
  * contract's rules: a stranger gets nothing, and approved people get at most what is left of
@@ -71,7 +75,7 @@ export type TreasuryState = {
  * price and the delivery fee can only lower it. theft-e2e.ts tries it for real.
  * `next` is what could follow when the limit starts again, if nobody pauses the agent.
  */
-export function worstCase(s: TreasuryState): { out: number; next: number; stays: number; people: number } {
+export function worstCase(s: Exposed): { out: number; next: number; stays: number; people: number } {
   const people = s.payees.filter((p) => p.allowed).length;
   const reach = s.idle + s.venues.reduce((n, v) => n + Math.min(v.value, v.rate?.available ?? v.value), 0);
   const most = (limit: number, money: number) => (s.paused || !s.pays || !people || s.maxPayment <= 0 ? 0 : Math.max(0, Math.min(limit, money - s.minIdle)));

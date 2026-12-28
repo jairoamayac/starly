@@ -11,9 +11,10 @@ import { Refused, createTreasury, toHex, toUnits, worstCase, type Move, type Pol
 import { PAY_NETWORKS, addressOf, createCrosschain, networkByDomain, networkOf, validAddress, walletBytes, type Arrival, type NetworkId } from "./crosschain.ts";
 import { openDemo, type SetupStep } from "./demo.ts";
 import { createPayer } from "./pay.ts";
-import { decidePay, rulesOf, type Bill, type PayPlan } from "./rules.ts";
+import { outlook, type Change, type Outlook } from "./risk.ts";
+import { decidePay, rulesOf, type Bill, type PayPlan, type VenueKind } from "./rules.ts";
 
-export { Refused, type Arrival, type NetworkId, type Policy, type SetupStep };
+export { Refused, type Arrival, type NetworkId, type Outlook, type Policy, type SetupStep };
 
 const { showcase, ...testnet } = raw;
 export const TESTNET = testnet as unknown as TreasuryConfig;
@@ -47,7 +48,13 @@ export type OwnerAction =
   | { do: "limits"; limits: Partial<Policy> }
   | { do: "pause"; paused: boolean }
   | { do: "deposit"; amount: number }
-  | { do: "withdraw"; amount: number; to?: string };
+  | { do: "withdraw"; amount: number; to?: string }
+  /** Lets the agent use a place, or stops it from putting more there. What is already in stays. */
+  | { do: "place"; place: string; allowed: boolean }
+  /** Any Blend pool or DeFindex vault that holds the treasury's dollar. */
+  | { do: "add_place"; kind: VenueKind; address: string; name: string }
+  /** Back to the treasury. Without an amount, all that can come back now. */
+  | { do: "bring_back"; place: string; amount?: number };
 
 const LATER = ["paused", "switched_off", "fee", "cap_used", "short", "no_price", "low_price"];
 const label = (what: string, s: unknown): string => {
@@ -80,6 +87,8 @@ const flag = (what: string, v: unknown): boolean => {
   if (typeof v !== "boolean") throw new BadRequest(`${what} must be true or false`);
   return v;
 };
+/** How the contract calls a place: up to 32 letters, numbers and _. */
+const placeId = (name: unknown) => (typeof name === "string" ? name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 32) : "");
 const ACTIONS: { [K in OwnerAction["do"]]: (a: Extract<OwnerAction, { do: K }>) => unknown } = {
   approve: (a) => [place(a), label("name", a.name)],
   allow: (a) => [place(a), flag("allowed", a.allowed)],
@@ -87,13 +96,20 @@ const ACTIONS: { [K in OwnerAction["do"]]: (a: Extract<OwnerAction, { do: K }>) 
   pause: (a) => flag("paused", a.paused),
   deposit: (a) => dollars(a.amount),
   withdraw: (a) => [dollars(a.amount), a.to !== undefined && place({ to: a.to })],
+  place: (a) => [label("place", a.place), flag("allowed", a.allowed)],
+  add_place: (a) => {
+    if (a.kind !== "Blend" && a.kind !== "Defindex") throw new BadRequest('kind must be "Blend" or "Defindex"');
+    if (!placeId(a.name)) throw new BadRequest("name needs at least one letter or number");
+    return treasuryId(a.address);
+  },
+  bring_back: (a) => [label("place", a.place), a.amount !== undefined && dollars(a.amount)],
 };
 export function checkAction(a: OwnerAction) {
   if (!a || !Object.hasOwn(ACTIONS, a.do)) throw new BadRequest(`"do" must be one of ${Object.keys(ACTIONS).join(", ")}`);
   (ACTIONS[a.do] as (a: OwnerAction) => unknown)(a);
 }
 const treasuryId = (id: unknown): string => {
-  if (typeof id !== "string" || !StrKey.isValidContract(id)) throw new BadRequest("That is not a treasury address (C...)");
+  if (typeof id !== "string" || !StrKey.isValidContract(id)) throw new BadRequest("That is not the address of a contract (C...)");
   return id;
 };
 function signer(secret: unknown): Keypair {
@@ -113,7 +129,12 @@ export function viewOf(s: TreasuryState) {
     balance: { total: s.total, ready: s.idle, working: s.total - s.idle, earned: s.earned },
     limits: { ...rulesOf(s), used: s.used, left: s.left, resetsAt: new Date(s.periodEndsAt).toISOString() },
     recipients: s.payees.map((p) => ({ network: networkByDomain(p.domain)?.id ?? `domain ${p.domain}`, to: addressOf(p), name: p.name, allowed: p.allowed })),
-    places: s.venues.map((v) => ({ id: v.id, name: v.name, allowed: v.allowed, amount: v.value, yearlyRate: v.rate && Math.round(v.rate.aprPct * 100) / 100 })),
+    places: s.venues.map((v) => ({
+      id: v.id, name: v.name, kind: v.kind, address: v.address, allowed: v.allowed, amount: v.value, yearlyRate: v.rate && Math.round(v.rate.aprPct * 100) / 100,
+      /** What that place could give back now to everyone in it, and the share it has lent out. */
+      available: v.rate && v.rate.available, lentOut: v.rate && Math.round(v.rate.utilizationPct * 10) / 10,
+    })),
+    dollar: s.price && { usd: s.price.usd, at: new Date(s.price.at).toISOString() },
     ifAgentKeyIsStolen: { toStrangers: 0, toRecipientsNow: w.out, toRecipientsAfterReset: w.next },
   };
 }
@@ -134,6 +155,8 @@ export function createUpbeat(config: Partial<TreasuryConfig> = {}) {
       id,
       /** Balance, limits, who it can pay and where the money works. */
       state: async (): Promise<View> => viewOf(await t.state(id)),
+      /** Risk and yield now, or with other limits: nothing changes until the owner signs. */
+      risk: async (change: Change = {}): Promise<Outlook> => outlook(viewOf(await t.state(id)), Object.keys(change).length ? limitsOf(change) : {}),
       /** Would the rules let this payment out right now? Sends nothing and needs no key. */
       async check(p: Payment): Promise<Check> {
         const b = billOf(p);
@@ -169,7 +192,7 @@ export function createUpbeat(config: Partial<TreasuryConfig> = {}) {
         checkAction(a);
         const { owner } = await t.read(id, "state") as { owner: string };
         const call = (method: string, ...args: xdr.ScVal[]) => new Contract(id).call(method, ...args);
-        const amount = (n: number) => nativeToScVal(toUnits(n), { type: "i128" }), address = (to: string) => nativeToScVal(to, { type: "address" });
+        const amount = (n: number) => nativeToScVal(toUnits(n), { type: "i128" }), address = (to: string) => nativeToScVal(to, { type: "address" }), symbol = (s: string) => nativeToScVal(s, { type: "symbol" });
         const op = async () => {
           switch (a.do) {
             case "approve": return call("approve_payee", ...await payer.payeeArgs(place(a).net, a.to, a.name));
@@ -178,6 +201,20 @@ export function createUpbeat(config: Partial<TreasuryConfig> = {}) {
             case "pause": return call("set_paused", nativeToScVal(a.paused));
             case "deposit": return call("deposit", address(owner), amount(a.amount));
             case "withdraw": return call("withdraw", address(a.to ?? owner), amount(a.amount));
+            case "place": case "bring_back": {
+              const v = (await t.state(id)).venues.find((x) => x.id === a.place);
+              if (!v) throw new BadRequest(`There is no place called ${a.place}`);
+              if (a.do === "place") return call("set_venue", symbol(v.id), t.venueVal({ ...v, allowed: a.allowed }));
+              const most = Math.min(v.value, v.rate?.available ?? v.value);
+              if (most <= 0) throw new BadRequest(`Nothing can come back from ${v.name} right now`);
+              return call("owner_recall", symbol(v.id), amount(Math.min(a.amount ?? most, most)), nativeToScVal("Owner brings it back"));
+            }
+            case "add_place": {
+              const { venues } = await t.state(id);
+              if (venues.some((x) => x.address === a.address || x.id === placeId(a.name))) throw new BadRequest("There is already a place with that name or address");
+              if (!(await t.holdsDollars(a.kind, a.address))) throw new BadRequest("That contract is not a place for the treasury's dollar");
+              return call("set_venue", symbol(placeId(a.name)), t.venueVal({ kind: a.kind, address: a.address, allowed: true }));
+            }
           }
         };
         return t.unsigned(owner, await op());

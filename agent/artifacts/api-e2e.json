@@ -1,9 +1,14 @@
 {
-  "at": "2026-12-28T18:47:12.808Z",
-  "treasury": "CCJN2TIPRUADLLA4DWY4W7TZYCRT2ZFKR37EOTIWURJVMQEU5U25PLQQ",
+  "at": "2026-12-28T19:04:49.195Z",
+  "treasury": "CCMA4733HFIPF4MHFFJQ2A4X2IY5SIOZJHJVGBBR7PMLTL76PDG7CO6J",
   "checks": [
     {
-      "check": "without the key nobody gets in",
+      "check": "without a key nobody gets in",
+      "ok": true,
+      "note": ""
+    },
+    {
+      "check": "a key cannot give itself more",
       "ok": true,
       "note": ""
     },
@@ -15,7 +20,7 @@
     {
       "check": "puts idle money to work",
       "ok": true,
-      "note": "https://stellar.expert/explorer/testnet/tx/a1e20cd49902cc17b06e571bb383eeb7bb0dc4dfc8c9f75aed95f1a2da998b3a"
+      "note": "https://stellar.expert/explorer/testnet/tx/e8bab2d8ca150be024d6b5ba29be67fe4a2e6f5ee8f7c38a53e92ec0e158e276"
     },
     {
       "check": "says yes before paying",
@@ -25,7 +30,7 @@
     {
       "check": "the same bill sent twice at once is paid once",
       "ok": true,
-      "note": "https://stellar.expert/explorer/testnet/tx/3dfd1b6fc289296f5febde37805f4985e6433e012a8ef13fff749dbd060c959e"
+      "note": "https://stellar.expert/explorer/testnet/tx/da57bd574a2d8bfc8957d7d0974553424e645960c1c1597ed0457de073096e34"
     },
     {
       "check": "it brought back only what was missing",
@@ -35,7 +40,7 @@
     {
       "check": "the money that left is the bill, to the cent",
       "ok": true,
-      "note": "420.0000172"
+      "note": "420.0000156"
     },
     {
       "check": "says no to a bill already paid",
@@ -48,9 +53,14 @@
       "note": "The owner never approved that recipient"
     },
     {
-      "check": "over the limit is not paid",
+      "check": "over the contract's limit is not paid, not even from the console",
       "ok": true,
       "note": "$120 is over the limit of $100 for one payment"
+    },
+    {
+      "check": "nor over the limits of the key",
+      "ok": true,
+      "note": "Only $20 of the $100 a day of this key is left"
     },
     {
       "check": "the agent's key cannot approve anyone",
@@ -60,27 +70,52 @@
     {
       "check": "the owner approves it in their own wallet",
       "ok": true,
-      "note": "https://stellar.expert/explorer/testnet/tx/b48e10989d8ab761e54522aabf80916e88d1d27a06fd11ac2ab063cb31101a90"
+      "note": "https://stellar.expert/explorer/testnet/tx/5d3fb34945ff0627773ac4b5dd491aa72ca38e66880b502dfd4a16a5ece4c8e0"
     },
     {
       "check": "and it is paid on Stellar",
       "ok": true,
-      "note": "https://stellar.expert/explorer/testnet/tx/e70e63a040c07d5a06731a1779d5481d0f50cfd9678a7e3ada3a9d61cafddfe4"
+      "note": "https://stellar.expert/explorer/testnet/tx/9773d3619351d28ccdd0a85945a7eb68ccb72ecbc6282275449a04b705aeac33"
+    },
+    {
+      "check": "the owner switches a place off and brings the money back",
+      "ok": true,
+      "note": "https://stellar.expert/explorer/testnet/tx/d9eac26c0fa3e2c22995a76b24aee195256eb32d9622ac97080e9fb7dd96c0a9"
+    },
+    {
+      "check": "a contract that is not a place for dollars is not added",
+      "ok": true,
+      "note": "That contract is not a place for the treasury's dollar"
+    },
+    {
+      "check": "risk with other limits is told before signing",
+      "ok": true,
+      "note": "0 now, 50 after"
     },
     {
       "check": "paused by the owner, nothing leaves",
       "ok": true,
-      "note": "https://stellar.expert/explorer/testnet/tx/e675468243f1577c3be019abf6be40b69867cc269bfb4bcd0892251ad5929221"
+      "note": "https://stellar.expert/explorer/testnet/tx/9240e34ca7b955a4f4af2d7a2c85f9a901724b293a75ebe043b7b6b5e0d93cce"
     },
     {
       "check": "the payment abroad arrived",
       "ok": true,
-      "note": "https://sepolia.basescan.org/tx/0x0c90ed39867d76e11991e67f30b3faccf49b9577843fc8c2657483d5937fc16c"
+      "note": "https://sepolia.basescan.org/tx/0x5707491f07214befb99b812321887c07d6729ebbd20bb1bbd64506aa641697cd"
     },
     {
       "check": "the record has both payments",
       "ok": true,
-      "note": "9 entries"
+      "note": "11 entries"
+    },
+    {
+      "check": "usage adds up",
+      "ok": true,
+      "note": "16 calls"
+    },
+    {
+      "check": "a revoked key stops at once",
+      "ok": true,
+      "note": ""
     }
   ]
 }

@@ -7,6 +7,7 @@
  *   npm run treasury -- agent [ID]     run the agent; one review a minute until you stop it
  *   npm run treasury -- refill [N]     top up the demo dispenser from Blend's faucet (1,000 each)
  *   npm run treasury -- approve NETWORK ADDRESS "NAME"    the owner lets the agent pay someone
+ *   npm run treasury -- sign TRANSACTION    the owner signs what the console prepared, without sending it
  *   npm run treasury -- bill "NAME" AMOUNT REFERENCE      hand the agent a bill; "agent" pays it
  *   npm run treasury -- upload         publish the built contracts and point treasury.json at them
  *   npm run treasury:e2e               full cycle against the real Blend and DeFindex contracts
@@ -149,7 +150,11 @@ async function e2e() {
   process.exit(failed ? 1 : 0);
 }
 
-if (cmd === "create") {
+if (cmd === "sign") {
+  const tx = TransactionBuilder.fromXDR(arg ?? "", cfg.passphrase);
+  tx.sign(key("TREASURY_OWNER_SECRET"));
+  console.log(tx.toXDR());
+} else if (cmd === "create") {
   const c = await create();
   appendFileSync(ENV, `TREASURY_ID=${c.id}\nTREASURY_OWNER_SECRET=${c.owner.secret()}\nTREASURY_AGENT_SECRET=${c.agent.secret()}\n`, { mode: 0o600 });
   console.log(`treasury ${c.id} with ${c.amount} test dollars. Keys saved in agent/${ENV} (git-ignored).`);

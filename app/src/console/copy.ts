@@ -1,0 +1,176 @@
+import type { Lang } from "../treasury/copy";
+
+/** Words of the console. It loads only there, so it does not weigh on the first page. */
+const en = {
+  title: "Console", site: "Home page", app: "Open the treasury", projects: "Projects", project: "Project", build: "Build",
+  nav: { home: "Overview", keys: "API keys", usage: "Usage", risk: "Risk and yield", networks: "Networks", protocols: "Protocols", try: "Playground", sdk: "SDK", api: "HTTP API", contract: "Contract" },
+  example: "Public example", unnamed: "My treasury", readOnly: "Read only",
+  exampleNote: "This is a public example, so you can look but not change it.", open: "Open your own", copy: "Copy", copied: "Copied", never: "Never", now: "Just now", ago: (t: string) => `${t} ago`,
+  save: "Save", cancel: "Cancel", back: "Back", offline: "The network did not answer. Try again in a moment.", retry: "Try again",
+  by: { contract: "Contract", api: "API", contractWhy: "The contract on Stellar enforces it. Nobody can skip it, not even with the agent's key.", apiWhy: "Your API checks it on every call made with a key. The contract's limits still apply underneath." },
+  login: { h: "Your server's console", lead: "Paste the admin key. It is UPBEAT_ADMIN_KEY in agent/.env.treasury, and it stays in this tab.", key: "Admin key", go: "Enter", wrong: "That is not the admin key of this server.", out: "Sign out" },
+  sign: { h: "The owner has to sign", lead: "This server does not have the owner's key. Sign this in the owner's wallet, or in a terminal, and paste the result. It is valid for 5 minutes.", copy: "Copy the transaction", signed: "Signed transaction", send: "Send", terminal: "In a terminal, from agent/" },
+  list: { h: "Projects", lead: "Each project is a treasury with its own contract, limits and API keys.", new: "New project", name: "Name", placeholder: "Treasury of my company", create: "Create", note: "About half a minute. You get 500 test dollars and test keys that stay in this browser.", keys: (n: number) => (n === 1 ? "1 key on" : `${n} keys on`) },
+  home: {
+    lead: "What this treasury has, what it earns and what could go wrong.", total: "Total balance", working: "working", yearly: "Earns in a year", yearlyNote: (r: string) => `At today's test rate, ${r}`, stolen: "Could leave if the key is stolen", stolenNote: "Only to people you approved",
+    agent: "The agent", on: "It can move money inside your limits.", off: "Paused. Nothing leaves, whoever asks.", steps: "Get it running", left: "Can still go out today",
+    todo: { work: ["Put idle money to work", "Do it"], person: ["Approve who can be paid", "Networks"], key: ["Create an API key", "API keys"], call: ["Make a call with it", "Playground"] } as Record<"work" | "person" | "key" | "call", [string, string]>, done: "Done", rename: "Rename", recent: "Latest calls", all: "See all",
+  },
+  keys: {
+    h: "API keys", lead: "One for each app or person that uses this treasury. Each has its own permissions, networks and limits, on top of the contract's.",
+    new: "New key", none: "No keys yet. Create one for the first app that will use this treasury.", name: "Name", placeholder: "Payroll", may: "What it may do",
+    presets: { look: ["Look", "Reads and asks if a payment is allowed"], pay: ["Pay", "Also pays people you approved"], all: ["Operate", "Also puts money to work and prepares what the owner signs"] } as Record<"look" | "pay" | "all", [string, string]>,
+    can: { read: "Read", check: "Check payments", pay: "Pay", review: "Put money to work", prepare: "Prepare for the owner" }, where: "Where it may pay", max: "Most per payment", daily: "Most in 24 hours", minute: "Calls a minute", expires: "Expires",
+    expiry: { never: "Never", d30: "In 30 days", d90: "In 90 days", keep: "Leave as it is" }, noLimit: "Contract's limit", create: "Create key", edit: "Edit", pause: "Pause", resume: "Turn on", revoke: "Revoke", sure: "Revoke for good?", yes: "Yes, revoke",
+    once: "Copy it now", onceLead: "This is the only time you will see it. Only a fingerprint of it is kept.", ok: "I have it", spent: "in 24 hours", used: "Last used", state: { on: "On", paused: "Paused", revoked: "Revoked", expired: "Expired" }, revoked: "Revoked keys", cannotPay: "Cannot pay",
+    here: "Keys made on this page work in this browser, to try them. For your backend, start the server: it has this same console.", how: "How",
+  },
+  usage: {
+    h: "Usage", lead: "Who called, what for and how it ended.", calls: "Calls, 14 days", refused: "Refused", paid: "Paid with keys", chart: "Calls each day", day: (d: string, n: number, no: number, usd: string) => `${d}: ${n} calls, ${no} refused, ${usd} paid`, hint: "Pass over a day to see it",
+    byKey: "By key", log: "Latest calls", every: "All keys", empty: "No calls yet. Make one in the Playground.", key: "Key", when: "When", action: "Call", result: "Result", took: "Took", console: "Console", count: "Calls", sum: "Paid",
+    names: { read: "Read", activity: "Activity", risk: "Risk", check: "Check", payments: "Payment", review: "Put to work", "owner-actions": "Prepare", transactions: "Owner's change", arrival: "Follow" } as Record<string, string>,
+  },
+  risk: {
+    h: "Risk and yield", lead: "Move a limit and see what you gain and what you expose, before you sign.",
+    now: "Now", then: "With these limits", yearly: "Earns in a year, at most", stolen: "Could leave if the key is stolen", next: "And after the limit starts again", reach: "You can bring back now", strangers: "To someone you never approved",
+    adjust: "Limits", start: "Start from", presets: { careful: "Careful", even: "Balanced", open: "Open" }, cap: "Most that can move in a day", keep: "Always ready", pay: "Most per payment", sign: "Sign the new limits", same: "Move something to compare.", saved: "Done. The contract has the new limits.",
+    places: "Where the money is", share: "of the total", lent: "Lent out", back: "Could give back", rate: "Rate", unknown: "Unknown", big: (n: string, p: string) => `${n} holds ${p} of everything. If it failed, that part is what you would lose.`, price: (p: string) => `The dollar is at ${p}`, stops: (p: string) => `The agent stops below ${p}.`,
+    note: "Rates and money are from the test network. They say nothing about real ones.",
+  },
+  networks: {
+    h: "Networks", lead: "Where your money may go, and how much.", on: "Payments with keys", people: "People approved here", nobody: "Nobody yet, so nothing can go here.", max: "Most per payment", daily: "Most in 24 hours", none: "No limit of its own", spent: "in 24 hours",
+    offAll: "Stop everyone here", onAll: "Allow everyone here", offWhy: "In the contract: not even a stolen key could pay here.", add: "Approve someone", name: "Name", address: "Address", approve: "Approve", fixed: "Name and address cannot be edited later, only switched off.", badAddress: "That address does not belong to this network.", manage: "Manage", instant: "Same network", viaCircle: "Through Circle", off: "Off",
+  },
+  protocols: {
+    h: "Protocols", lead: "Where idle money may work. Switching one off stops new money; what is inside stays until you bring it back.",
+    about: { blend_v21: "Lends your dollars to people who leave a guarantee.", blend_v2: "The previous version of Blend, with less activity.", defindex: "A vault that invests in Blend for you." } as Record<string, string>, custom: "Added by you.", in: "Inside", rate: "Rate today", lent: "Lent out", back: "Bring it back", allow: "The agent may use it",
+    unknown: "Unknown: the agent will not choose it", add: "Add another", addLead: "Any Blend pool or DeFindex vault that holds this treasury's dollar. We check that before you sign.", kind: "Type", address: "Contract address", name: "Name", addGo: "Check and add", badPlace: "That contract does not hold this treasury's dollar, or it is not of that type. Nothing changed.",
+    later: "Not connected", laterLead: "We looked at these on 28 December 2026. Each one says what is missing, so nobody counts on it.",
+    others: [
+      ["Spectra", "https://docs.spectra.finance/", "Fixed rate until a date. On Stellar it works with a token of US Treasury bills, on the real network. We found no test version and no market for this dollar."],
+      ["Aquarius", "https://aqua.network/", "Pools with two tokens. You can end up with more of one than of the other, and our rules only count one dollar."],
+      ["Etherfuse", "https://etherfuse.com/", "Government bonds as tokens. The money stops being dollars you can pay with, so bills would have to wait for a sale."],
+    ] as [string, string, string][], visit: "Visit",
+  },
+  play: {
+    h: "Playground", lead: "Real calls on Stellar testnet. The answer is what your code would get.",
+    calls: { state: "Read the treasury", check: "Check a payment", pay: "Pay", review: "Put idle money to work", arrival: "Follow a payment abroad", activity: "List what happened" },
+    who: "Who gets paid", stranger: "Someone never approved", other: "Another address", network: "Network", to: "Address", amount: "Amount in dollars", reference: "Bill number", hold: "Keep ready, in dollars", tx: "Payment to follow",
+    run: "Send request", running: "Waiting for Stellar…", needs: "This call moves money, so it needs a treasury of yours.", key: "Key", admin: "Console, all permissions", paste: "Paste a key", pasted: "Your key",
+    response: "Response", empty: "Send a request to see the answer here.", proof: "Open the proof",
+    log: "Requests", logEmpty: "What you send appears here. It is not saved.", when: "Time", call: "Call", result: "Result", took: "Took",
+    
+  },
+  sdk: {
+    build: "What you can build with it", uses: [
+      ["Payroll and marketplaces", "Send your bills with your own reference. The same one is not paid twice."],
+      ["Wallets", "Show a treasury and let its owner sign approvals and limits in the wallet they already use."],
+      ["AI agents", "Give an agent a budget it cannot break, even if someone steals its key."],
+    ],
+    h: "SDK", lead: "The same code this app uses. It talks to Stellar directly: there is no account to open and no server of ours.",
+    install: "Install", installLead: "It installs from this page. It is not on npm yet.", browser: "Or in a page, without installing",
+    read: "Read and ask first", readLead: "Neither needs a key.", pay: "Pay", payLead: "It needs the agent's key, so keep it on your server. Money that is earning comes back by itself, only what is missing.",
+    owner: "What only the owner can do", ownerLead: "Approve someone, change limits, pause or withdraw. You get a transaction, the owner signs it in their wallet, and you send it. You never see that key.",
+    create: "A new treasury for your user", createLead: "Your user is the owner from the first second. The agent's account pays for the setup.",
+    safe: "Before you ship",
+    notes: ["Testnet only, and not audited.", "Repeat a payment with the same reference if you get no answer. On other networks it is blocked forever; on Stellar, for about a day.", "The owner needs a classic Stellar account (G...) to sign what you prepare."],
+  },
+  api: {
+    h: "HTTP API", lead: "You run it next to your backend, with this same console to manage it. It holds the agent's key, never the owner's, and the contract keeps its limits even if someone takes the server.",
+    start: "Start it", startLead: "The first run saves two keys in agent/.env.treasury: one for the console and one for your code.", call: "Call it", endpoints: "To use the treasury", manage: "To manage the project", spec: "Download the OpenAPI file",
+    body: "Body", params: "Parameters", example: "Example", required: "required", answers: "Answers",
+  },
+  contract: {
+    h: "Contract", lead: "Everything above ends here. Anyone can read it, and nobody can replace its code.",
+    treasury: "This treasury", code: "Code hash", terminal: "From a terminal", terminalLead: "Reading is free. Any account you have in the Stellar CLI works as the source.",
+    rust: "From another contract", rustLead: "Download the code once and import it. Your contract can read the balance, the limits, and if a bill sent to another network was paid.",
+    errors: "Why it says no", errorsLead: "The number in the network's error, and its name.", explorer: "Open in Stellar Expert",
+  },
+};
+const es: typeof en = {
+  title: "Consola", site: "Página principal", app: "Abrir la tesorería", projects: "Proyectos", project: "Proyecto", build: "Construir",
+  nav: { home: "Resumen", keys: "Llaves de API", usage: "Uso", risk: "Riesgo y rentabilidad", networks: "Redes", protocols: "Protocolos", try: "Probar", sdk: "SDK", api: "API HTTP", contract: "Contrato" },
+  example: "Ejemplo público", unnamed: "Mi tesorería", readOnly: "Solo lectura",
+  exampleNote: "Este es un ejemplo público: puedes mirarlo, pero no cambiarlo.", open: "Abrir la tuya", copy: "Copiar", copied: "Copiado", never: "Nunca", now: "Ahora mismo", ago: (t) => `Hace ${t}`,
+  save: "Guardar", cancel: "Cancelar", back: "Volver", offline: "La red no respondió. Intenta de nuevo en un momento.", retry: "Intentar de nuevo",
+  by: { contract: "Contrato", api: "API", contractWhy: "Lo hace cumplir el contrato en Stellar. Nadie puede saltárselo, ni con la llave del agente.", apiWhy: "Tu API lo revisa en cada llamada con una llave. Debajo siguen los límites del contrato." },
+  login: { h: "La consola de tu servidor", lead: "Pega la llave de administración. Es UPBEAT_ADMIN_KEY en agent/.env.treasury y se queda en esta pestaña.", key: "Llave de administración", go: "Entrar", wrong: "Esa no es la llave de administración de este servidor.", out: "Salir" },
+  sign: { h: "Tiene que firmar el dueño", lead: "Este servidor no tiene la llave del dueño. Firma esto en su billetera, o en una terminal, y pega el resultado. Vale por 5 minutos.", copy: "Copiar la transacción", signed: "Transacción firmada", send: "Enviar", terminal: "En una terminal, desde agent/" },
+  list: { h: "Proyectos", lead: "Cada proyecto es una tesorería con su propio contrato, sus límites y sus llaves de API.", new: "Nuevo proyecto", name: "Nombre", placeholder: "Tesorería de mi empresa", create: "Crear", note: "Tarda cerca de medio minuto. Recibes 500 dólares de prueba y llaves de prueba que se quedan en este navegador.", keys: (n) => (n === 1 ? "1 llave activa" : `${n} llaves activas`) },
+  home: {
+    lead: "Cuánto tiene esta tesorería, cuánto gana y qué podría salir mal.", total: "Saldo total", working: "rindiendo", yearly: "Gana en un año", yearlyNote: (r) => `Con la tasa de prueba de hoy, ${r}`, stolen: "Podría salir si roban la llave", stolenNote: "Solo a personas que aprobaste",
+    agent: "El agente", on: "Puede mover dinero dentro de tus límites.", off: "En pausa. No sale nada, lo pida quien lo pida.", steps: "Ponla en marcha", left: "Todavía puede salir hoy",
+    todo: { work: ["Poner a rendir el dinero quieto", "Hacerlo"], person: ["Aprobar a quién se le paga", "Redes"], key: ["Crear una llave de API", "Llaves"], call: ["Hacer una llamada con ella", "Probar"] }, done: "Listo", rename: "Cambiar nombre", recent: "Últimas llamadas", all: "Ver todas",
+  },
+  keys: {
+    h: "Llaves de API", lead: "Una para cada app o persona que use esta tesorería. Cada una tiene sus permisos, redes y límites, además de los del contrato.",
+    new: "Nueva llave", none: "Todavía no hay llaves. Crea una para la primera app que use esta tesorería.", name: "Nombre", placeholder: "Nómina", may: "Qué puede hacer",
+    presets: { look: ["Mirar", "Lee y pregunta si un pago está permitido"], pay: ["Pagar", "También paga a quienes aprobaste"], all: ["Operar", "También pone dinero a rendir y prepara lo que firma el dueño"] },
+    can: { read: "Leer", check: "Revisar pagos", pay: "Pagar", review: "Poner a rendir", prepare: "Preparar para el dueño" }, where: "Dónde puede pagar", max: "Máximo por pago", daily: "Máximo en 24 horas", minute: "Llamadas por minuto", expires: "Vence",
+    expiry: { never: "Nunca", d30: "En 30 días", d90: "En 90 días", keep: "Dejarlo como está" }, noLimit: "El del contrato", create: "Crear llave", edit: "Editar", pause: "Pausar", resume: "Activar", revoke: "Revocar", sure: "¿Revocar para siempre?", yes: "Sí, revocar",
+    once: "Cópiala ahora", onceLead: "Es la única vez que la verás. Solo guardamos una huella de ella.", ok: "Ya la tengo", spent: "en 24 horas", used: "Último uso", state: { on: "Activa", paused: "En pausa", revoked: "Revocada", expired: "Vencida" }, revoked: "Llaves revocadas", cannotPay: "No puede pagar",
+    here: "Las llaves creadas en esta página funcionan en este navegador, para probarlas. Para tu backend, inicia el servidor: trae esta misma consola.", how: "Cómo",
+  },
+  usage: {
+    h: "Uso", lead: "Quién llamó, para qué y cómo terminó.", calls: "Llamadas, 14 días", refused: "Rechazadas", paid: "Pagado con llaves", chart: "Llamadas por día", day: (d, n, no, usd) => `${d}: ${n} llamadas, ${no} rechazadas, ${usd} pagados`, hint: "Pasa sobre un día para verlo",
+    byKey: "Por llave", log: "Últimas llamadas", every: "Todas las llaves", empty: "Todavía no hay llamadas. Haz una en Probar.", key: "Llave", when: "Cuándo", action: "Llamada", result: "Resultado", took: "Tardó", console: "Consola", count: "Llamadas", sum: "Pagado",
+    names: { read: "Leer", activity: "Actividad", risk: "Riesgo", check: "Revisar", payments: "Pago", review: "Poner a rendir", "owner-actions": "Preparar", transactions: "Cambio del dueño", arrival: "Seguir" },
+  },
+  risk: {
+    h: "Riesgo y rentabilidad", lead: "Mueve un límite y mira qué ganas y qué expones, antes de firmar.",
+    now: "Ahora", then: "Con estos límites", yearly: "Gana en un año, como máximo", stolen: "Podría salir si roban la llave", next: "Y cuando el límite se renueve", reach: "Puedes traer de vuelta ya", strangers: "A alguien que nunca aprobaste",
+    adjust: "Límites", start: "Empezar desde", presets: { careful: "Prudente", even: "Equilibrado", open: "Abierto" }, cap: "Máximo que se mueve en un día", keep: "Siempre disponible", pay: "Máximo por pago", sign: "Firmar los nuevos límites", same: "Mueve algo para comparar.", saved: "Listo. El contrato ya tiene los nuevos límites.",
+    places: "Dónde está el dinero", share: "del total", lent: "Prestado", back: "Podría devolver", rate: "Tasa", unknown: "Desconocida", big: (n, p) => `${n} tiene el ${p} de todo. Si fallara, esa parte es la que perderías.`, price: (p) => `El dólar está en ${p}`, stops: (p) => `El agente se detiene por debajo de ${p}.`,
+    note: "Las tasas y el dinero son de la red de pruebas. No dicen nada de los reales.",
+  },
+  networks: {
+    h: "Redes", lead: "A dónde puede ir tu dinero, y cuánto.", on: "Pagos con llaves", people: "Personas aprobadas aquí", nobody: "Nadie todavía, así que nada puede salir hacia aquí.", max: "Máximo por pago", daily: "Máximo en 24 horas", none: "Sin límite propio", spent: "en 24 horas",
+    offAll: "Detener a todos aquí", onAll: "Permitir a todos aquí", offWhy: "En el contrato: ni una llave robada podría pagar aquí.", add: "Aprobar a alguien", name: "Nombre", address: "Dirección", approve: "Aprobar", fixed: "El nombre y la dirección no se pueden editar después, solo apagar.", badAddress: "Esa dirección no es de esta red.", manage: "Administrar", instant: "Misma red", viaCircle: "Por Circle", off: "Apagada",
+  },
+  protocols: {
+    h: "Protocolos", lead: "Dónde puede trabajar el dinero quieto. Apagar uno detiene el dinero nuevo; lo que ya está adentro sigue ahí hasta que lo traigas.",
+    about: { blend_v21: "Presta tus dólares a personas que dejan una garantía.", blend_v2: "La versión anterior de Blend, con menos actividad.", defindex: "Una bóveda que invierte en Blend por ti." }, custom: "Lo agregaste tú.", in: "Adentro", rate: "Tasa hoy", lent: "Prestado", back: "Traerlo de vuelta", allow: "El agente puede usarlo",
+    unknown: "Desconocida: el agente no lo elegirá", add: "Agregar otro", addLead: "Cualquier pool de Blend o bóveda de DeFindex que tenga el dólar de esta tesorería. Lo comprobamos antes de que firmes.", kind: "Tipo", address: "Dirección del contrato", name: "Nombre", addGo: "Comprobar y agregar", badPlace: "Ese contrato no tiene el dólar de esta tesorería o no es de ese tipo. No cambió nada.",
+    later: "Sin conectar", laterLead: "Los revisamos el 28 de diciembre de 2026. Cada uno dice qué falta, para que nadie cuente con él.",
+    others: [
+      ["Spectra", "https://docs.spectra.finance/", "Tasa fija hasta una fecha. En Stellar funciona con un token de bonos del Tesoro de EE. UU., en la red real. No encontramos una versión de prueba ni un mercado para este dólar."],
+      ["Aquarius", "https://aqua.network/", "Fondos con dos tokens. Puedes terminar con más de uno que del otro, y nuestras reglas solo cuentan un dólar."],
+      ["Etherfuse", "https://etherfuse.com/", "Bonos de gobierno en forma de token. El dinero deja de ser dólares con los que puedas pagar, así que las facturas tendrían que esperar una venta."],
+    ], visit: "Visitar",
+  },
+  play: {
+    h: "Probar", lead: "Llamadas reales en la red de pruebas de Stellar. La respuesta es la que recibiría tu código.",
+    calls: { state: "Leer la tesorería", check: "Revisar un pago", pay: "Pagar", review: "Poner a rendir el dinero quieto", arrival: "Seguir un pago a otra red", activity: "Ver lo que pasó" },
+    who: "Quién recibe", stranger: "Alguien que nunca se aprobó", other: "Otra dirección", network: "Red", to: "Dirección", amount: "Monto en dólares", reference: "Número de factura", hold: "Dejar listo, en dólares", tx: "Pago a seguir",
+    run: "Enviar", running: "Esperando a Stellar…", needs: "Esta llamada mueve dinero, así que necesita una tesorería tuya.", key: "Llave", admin: "Consola, todos los permisos", paste: "Pegar una llave", pasted: "Tu llave",
+    response: "Respuesta", empty: "Envía una llamada para ver aquí la respuesta.", proof: "Abrir la prueba",
+    log: "Llamadas", logEmpty: "Aquí aparece lo que envías. No se guarda.", when: "Hora", call: "Llamada", result: "Resultado", took: "Tardó",
+    
+  },
+  sdk: {
+    build: "Qué puedes construir", uses: [
+      ["Nóminas y marketplaces", "Manda tus facturas con tu propia referencia. La misma no se paga dos veces."],
+      ["Billeteras", "Muestra una tesorería y deja que su dueño firme aprobaciones y límites en la billetera que ya usa."],
+      ["Agentes de IA", "Dale a un agente un presupuesto que no puede romper, aunque le roben la llave."],
+    ],
+    h: "SDK", lead: "El mismo código que usa esta app. Habla directo con Stellar: no abres cuenta y no hay un servidor nuestro.",
+    install: "Instalar", installLead: "Se instala desde esta página. Todavía no está en npm.", browser: "O en una página, sin instalar",
+    read: "Leer y preguntar antes", readLead: "Ninguna de las dos necesita llave.", pay: "Pagar", payLead: "Necesita la llave del agente, así que guárdala en tu servidor. El dinero que está rindiendo vuelve solo, únicamente lo que falta.",
+    owner: "Lo que solo puede hacer el dueño", ownerLead: "Aprobar a alguien, cambiar límites, pausar o retirar. Recibes una transacción, el dueño la firma en su billetera y tú la envías. Nunca ves esa llave.",
+    create: "Una tesorería nueva para tu usuario", createLead: "Tu usuario es el dueño desde el primer segundo. La cuenta del agente paga la creación.",
+    safe: "Antes de lanzar",
+    notes: ["Solo funciona en la red de pruebas y no está auditado.", "Si no recibes respuesta, repite el pago con la misma referencia. En otras redes queda bloqueado para siempre; en Stellar, cerca de un día.", "El dueño necesita una cuenta clásica de Stellar (G...) para firmar lo que preparas."],
+  },
+  api: {
+    h: "API HTTP", lead: "La corres junto a tu backend, con esta misma consola para administrarla. Guarda la llave del agente, nunca la del dueño, y el contrato mantiene sus límites aunque alguien tome el servidor.",
+    start: "Iniciarla", startLead: "La primera vez guarda dos llaves en agent/.env.treasury: una para la consola y otra para tu código.", call: "Llamarla", endpoints: "Para usar la tesorería", manage: "Para administrar el proyecto", spec: "Descargar el archivo OpenAPI",
+    body: "Cuerpo", params: "Parámetros", example: "Ejemplo", required: "obligatorio", answers: "Respuestas",
+  },
+  contract: {
+    h: "Contrato", lead: "Todo lo anterior termina aquí. Cualquiera puede leerlo y nadie puede reemplazar su código.",
+    treasury: "Esta tesorería", code: "Hash del código", terminal: "Desde una terminal", terminalLead: "Leer es gratis. Sirve cualquier cuenta que tengas en la CLI de Stellar.",
+    rust: "Desde otro contrato", rustLead: "Descarga el código una vez e impórtalo. Tu contrato puede leer el saldo, los límites y si ya se pagó una factura enviada a otra red.",
+    errors: "Por qué dice que no", errorsLead: "El número que trae el error de la red y su nombre.", explorer: "Abrir en Stellar Expert",
+  },
+};
+export const DEV: Record<Lang, typeof en> = { en, es };
