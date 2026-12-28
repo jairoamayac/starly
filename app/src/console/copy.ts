@@ -39,7 +39,7 @@ const en = {
   },
   networks: {
     h: "Networks", lead: "Where your money may go, and how much.", on: "Payments with keys", people: "People approved here", nobody: "Nobody yet, so nothing can go here.", max: "Most per payment", daily: "Most in 24 hours", none: "No limit of its own", spent: "in 24 hours",
-    offAll: "Stop everyone here", onAll: "Allow everyone here", offWhy: "In the contract: not even a stolen key could pay here.", add: "Approve someone", name: "Name", address: "Address", approve: "Approve", fixed: "Name and address cannot be edited later, only switched off.", badAddress: "That address does not belong to this network.", manage: "Manage", instant: "Same network", viaCircle: "Through Circle", off: "Off",
+    offAll: "Stop everyone here", onAll: "Allow everyone here", offWhy: "The contract does this. Not even a stolen key can pay someone you switch off.", add: "Approve someone", name: "Name", address: "Address", approve: "Approve", fixed: "Name and address cannot be edited later, only switched off.", badAddress: "That address does not belong to this network.", manage: "Manage", instant: "Same network", viaCircle: "Through Circle", off: "Off",
   },
   protocols: {
     h: "Protocols", lead: "Where idle money may work. Switching one off stops new money; what is inside stays until you bring it back.",
@@ -125,7 +125,7 @@ const es: typeof en = {
   },
   networks: {
     h: "Redes", lead: "A dónde puede ir tu dinero, y cuánto.", on: "Pagos con llaves", people: "Personas aprobadas aquí", nobody: "Nadie todavía, así que nada puede salir hacia aquí.", max: "Máximo por pago", daily: "Máximo en 24 horas", none: "Sin límite propio", spent: "en 24 horas",
-    offAll: "Detener a todos aquí", onAll: "Permitir a todos aquí", offWhy: "En el contrato: ni una llave robada podría pagar aquí.", add: "Aprobar a alguien", name: "Nombre", address: "Dirección", approve: "Aprobar", fixed: "El nombre y la dirección no se pueden editar después, solo apagar.", badAddress: "Esa dirección no es de esta red.", manage: "Administrar", instant: "Misma red", viaCircle: "Por Circle", off: "Apagada",
+    offAll: "Detener a todos aquí", onAll: "Permitir a todos aquí", offWhy: "Esto lo hace el contrato. Ni una llave robada puede pagarle a alguien que apagaste.", add: "Aprobar a alguien", name: "Nombre", address: "Dirección", approve: "Aprobar", fixed: "El nombre y la dirección no se pueden editar después, solo apagar.", badAddress: "Esa dirección no es de esta red.", manage: "Administrar", instant: "Misma red", viaCircle: "Por Circle", off: "Apagada",
   },
   protocols: {
     h: "Protocolos", lead: "Dónde puede trabajar el dinero quieto. Apagar uno detiene el dinero nuevo; lo que ya está adentro sigue ahí hasta que lo traigas.",

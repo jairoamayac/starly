@@ -17,7 +17,7 @@ The agent puts idle dollars to work and pays the bills, on Stellar and on five o
 | **Working product** | [Open a demo treasury](#how-to-run) in half a minute, with no wallet or account. The agent earns, pays on six networks and is refused, in English and Spanish. A [console, an API and an SDK](#for-developers) let other products use it |
 | **Innovation** | [What already exists and what we add](#what-already-exists-and-what-we-add), and [we stole our own agent's key](#we-stole-the-agents-key). The rules said 250 dollars could leave, only to an approved supplier. Exactly 250 left, and the thief got 0 |
 | **Market fit** | [Who needs it and why now](#the-problem), and a [market size](#business-model-and-market) you can redo with a calculator, evidence against us included |
-| **Code quality** | The [architecture](docs/architecture.md), with tests that keep it from drifting. 38 contract tests, a payment cut at every step in [`trip.test.ts`](agent/src/treasury/trip.test.ts), five full runs on testnet, and `npm run proofs`, which asks each network if this README tells the truth |
+| **Code quality** | The [architecture](docs/architecture.md), with tests that keep it from drifting. 38 contract tests, a payment cut at every step in [`trip.test.ts`](agent/src/treasury/trip.test.ts), six full runs on testnet, and `npm run proofs`, which asks each network if this README tells the truth |
 
 ## The problem
 

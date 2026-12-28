@@ -21,6 +21,10 @@ export function Welcome({ lang, has, onOpen, onWatch }: { lang: Lang; has: boole
           <article key={img} className={img}><img src={file(`art/${img}.webp`)} alt="" width="720" height="720" loading="lazy" decoding="async" /><h2>{h}</h2><p>{p}</p></article>
         ))}
       </section>
+      <section className="ub-card lilac ub-build">
+        <div><h2>{c.build}</h2><p>{c.buildLead}</p></div>
+        <button className="ub-btn ink" onClick={() => { location.hash = "console"; }}>{c.buildGo}</button>
+      </section>
       <section className="ub-last">
         <div><h2>{c.last}</h2><p>{c.lastLead}</p>{open}</div>
         <img src={file("art/beat.webp")} alt="" width="720" height="720" loading="lazy" decoding="async" />

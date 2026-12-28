@@ -3,6 +3,7 @@ import type { Plan } from "../../../agent/src/treasury/core";
 export type Lang = "en" | "es";
 const en = {
   home: "Home page", console: "Console", built: "Built on", goMine: "Go to my treasury",
+  build: "Put a treasury in your own product", buildLead: "Give each app its own key, with permissions and limits. Payroll, wallets, marketplaces and other agents can pay with it, and the contract still has the last word.", buildGo: "Open the console",
   net: "Test money",
   chapters: [
     ["Idle cash, now upbeat.", "An agent puts your startup's dollars to work and pays the bills, inside limits a contract enforces."],
@@ -142,6 +143,7 @@ const en = {
 };
 const es: typeof en = {
   home: "Página principal", console: "Consola", built: "Hecho sobre", goMine: "Ir a mi tesorería",
+  build: "Pon una tesorería en tu propio producto", buildLead: "Dale a cada app su llave, con permisos y límites. Nóminas, billeteras, marketplaces y otros agentes pueden pagar con ella, y el contrato sigue teniendo la última palabra.", buildGo: "Abrir la consola",
   net: "Dinero de prueba",
   chapters: [
     ["Tu dinero quieto, ahora con ritmo.", "Un agente pone a rendir tus dólares y paga tus facturas, con límites que un contrato hace cumplir."],
