@@ -19,6 +19,10 @@ Option 3. `gateway.ts` answers every route without knowing about HTTP or files. 
 
 A key never gets what belongs to the owner. The API prepares that transaction and the owner signs it.
 
+The server has the agent's key and not the owner's. At first one file held both, so whoever took the server took the owner too, and the first fence was worth nothing there. An independent review found it. Now each key has its file, the server does not start if it finds the owner's, and `treasury -- sign` shows what it is about to sign and refuses anything that is not a call of the owner to their own treasury.
+
+A treasury made on the page moves to a server without its keys moving: the server makes a new agent and the owner approves it. The contract has one agent at a time, so the old one stops, and it says so with `agent_replaced`.
+
 ## Consequences
 
 - **Good**: Nothing of ours to trust, and what you try on the page is what your server does. A stolen key is worth its own limits. A stolen server is worth the contract's.
@@ -27,4 +31,4 @@ A key never gets what belongs to the owner. The API prepares that transaction an
 
 ## How we know it still holds
 
-`architecture.test.ts` checks that the gateway never needs Node, and that keys and risk need no network. `api.test.ts` checks every limit and that the description matches the server. `npm run api:e2e` does it on testnet.
+`architecture.test.ts` checks that the gateway never needs Node, and that keys and risk need no network. `owner.test.ts` checks that the server does not start next to the owner's key. `api.test.ts` checks every limit and that the description matches the server. `npm run api:e2e` does it on testnet.

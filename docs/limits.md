@@ -1,0 +1,17 @@
+# Limits today, in full
+
+The [README](../README.md#what-is-real-and-what-is-simulated) has the ones that matter most. Here are all of them.
+
+- A treasury can approve up to 16 recipients in its whole life. They can be switched off, not deleted, and the contract cannot be upgraded: after that it needs a new treasury. Enough for a small team's suppliers, not for a marketplace or a big payroll. Removing one is the first change of the next contract.
+- x402 depends on a public service, x402.org, which failed several times on 28 December. The agent does not trust the answer of the service: it asks the network if its signature was used, and waits until it can no longer be used. If the network itself cannot say, the agent says so and does not try again.
+- A payment you make yourself is not marked as paid in the contract. The app takes the bill away from the agent, so do not hand it over again.
+- The daily limit renews all at once, as in [Stellar's guide](https://developers.stellar.org/docs/build/guides/contract-accounts/advanced-patterns). A limit that renews little by little is the next version of the contract.
+- The limits of an API key and of each network are checked by the API, not by the contract. In the contract, a network is switched off by switching off the people approved there.
+- The API keeps its keys in a file, so it runs as one process.
+- Not audited, one owner, and the keys of a demo live in your browser. They are throwaway test keys.
+- A treasury opens with one place allowed, Blend v2.1. Blend v2, the older version, is off because its safety reserve was drained in August 2026. DeFindex is off too, because its vault on testnet lends through that same Blend v2 pool, and today it has nothing invested. The console lets the owner allow either one, and says this.
+- In the app, the agent works while the page is open. In a terminal it runs all day.
+- For payments on Stellar, the same bill is blocked for about one day. For other networks, forever.
+- The dollar price stops new moves. It does not protect money that is already lent out, and Blend can only return what is not lent at that moment.
+- BNB Chain is missing because CCTP does not carry USDC there.
+- The code and the contract match on a Mac with an Apple chip: from a fresh clone, `stellar contract build` gives the hash below (Rust 1.96, Stellar CLI 27.1). On Linux the same source gives different bytes. [A clean machine on GitHub got the same hash](https://github.com/truway-xyz/upbeat/actions/runs/52376325569) on 28 December. Next: a build that is identical everywhere, published where explorers show it.

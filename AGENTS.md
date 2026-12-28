@@ -31,7 +31,8 @@ If one fails with a timeout or "faucet did not answer", testnet is busy: run it 
 From `agent/`:
 
 ```bash
-npm run treasury -- create                                  # keys saved in .env.treasury, ignored by git
+npm run treasury -- create                                  # the agent's key goes to .env.treasury, the owner's to .env.owner; git ignores both
+npm run treasury -- join ID                                 # or work for a treasury that exists: its owner approves this agent
 npm run treasury -- approve base 0xADDRESS "Design studio"  # signed by the owner
 npm run treasury -- bill "Design studio" 20 INV-001         # leave a bill for the agent
 npm run treasury -- agent                                   # reviews once a minute, pays or explains
@@ -40,7 +41,7 @@ npm run treasury -- history                                 # every move with it
 
 Networks: `stellar`, `base`, `solana`, `arc`, `arbitrum`, `avalanche`.
 
-Over HTTP: `npm run api` starts the API for that treasury and saves two keys in `.env.treasury`, one for the console (`UPBEAT_ADMIN_KEY`) and one for your code (`UPBEAT_API_KEY`). `GET /openapi.json` describes every route and needs no key. Ask with `POST /v1/treasuries/{id}/payments/check` before you pay, and send the same `reference` again if an answer never comes: a bill is never paid twice.
+Over HTTP: `npm run api` starts the API for that treasury and saves two keys in `.env.treasury`, one for the console (`UPBEAT_ADMIN_KEY`) and one for your code (`UPBEAT_API_KEY`). It does not start if the owner's key is in `.env.treasury`. `GET /openapi.json` describes every route and needs no key. Ask with `POST /v1/treasuries/{id}/payments/check` before you pay, and send the same `reference` again if an answer never comes: a bill is never paid twice.
 
 ## Where things are
 
