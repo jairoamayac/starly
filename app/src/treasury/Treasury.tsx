@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Tab } from "./Board";
 import { Welcome } from "./Welcome";
 import { Hop, Mark, StellarLogo } from "./brand";
@@ -10,13 +10,13 @@ import "./treasury.css";
 const Board = lazy(() => import("./Board").then((m) => ({ default: m.Board })));
 
 const Console = lazy(() => import("../console/Console"));
-const isConsole = () => /^#(console|developers)(\/|$)/.test(location.hash);
+const isConsole = (hash: string) => /^#(console|developers)(\/|$)/.test(hash);
 
 const REPO = "https://github.com/truway-xyz/upbeat";
 const STEPS: SetupStep[] = ["accounts", "rules", "dollars", "deposit", "payee"];
 const TABS: Tab[] = ["home", "rules", "send", "activity"];
 const ICONS: Record<Tab, string> = {
-  home: "M3 9l7-6 7 6v8H3zM8 17v-5h4v5",
+  home: "M3.5 3.5h5v5h-5zM11.5 3.5h5v5h-5zM3.5 11.5h5v5h-5zM11.5 11.5h5v5h-5z",
   rules: "M3 6h8M15 6h2M3 14h2M9 14h8M13 4v4M7 12v4",
   send: "M17 3L9 11M17 3l-5 14-3-6-6-3z",
   activity: "M2 11h4l2.5-7 4 12L15 11h3",
@@ -26,10 +26,10 @@ export default function Treasury() {
   const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("lang") as Lang) || (navigator.language.startsWith("es") ? "es" : "en"));
   const [dark, setDark] = useState(() => localStorage.getItem("theme") === "dark");
   const [demo, setDemo] = useState<Demo | null>(() => demoStore.get());
-  const [shared, setShared] = useState(() => sharedFrom(location.hash));
-  const [mode, setMode] = useState<"welcome" | "setup" | "demo">(() => (demoStore.get() && location.hash !== "#home" ? "demo" : "welcome"));
-  const [credits, setCredits] = useState(() => location.hash === "#credits");
-  const [inConsole, setInConsole] = useState(isConsole);
+  // The address alone says which page is open. The plain one is always the home page.
+  const [address, setAddress] = useState(() => location.hash);
+  const [making, setMaking] = useState(false); // a treasury is being opened, or could not be
+  const busy = useRef(false);
   const project = useRef<string | undefined>(undefined); // its name, when it is asked for from the console
   const [tab, setTab] = useState<Tab>("home");
   const [done, setDone] = useState<SetupStep[]>([]);
@@ -40,48 +40,50 @@ export default function Treasury() {
   useEffect(() => { document.documentElement.dataset.theme = dark ? "dark" : "light"; localStorage.setItem("theme", dark ? "dark" : "light"); }, [dark]);
   useEffect(() => { document.documentElement.lang = lang; localStorage.setItem("lang", lang); }, [lang]);
   useEffect(() => {
-    const on = () => { setShared(sharedFrom(location.hash)); setCredits(location.hash === "#credits"); setInConsole(isConsole()); setTab("home"); scrollTo(0, 0);
-      // The home page and the treasury have an address, so the browser's Back works between them.
-      if (/^#(home|treasury)$/.test(location.hash)) setMode((m) => (m === "setup" ? m : location.hash === "#treasury" && demoStore.get() ? "demo" : "welcome"));
-    };
+    const on = () => { setAddress(location.hash); setTab("home"); scrollTo(0, 0); };
     addEventListener("hashchange", on);
     return () => removeEventListener("hashchange", on);
   }, []);
   // The same treasury open in two tabs: what one saves, the other shows.
   useEffect(() => {
-    const on = () => { const x = demoStore.get(); setDemo(x); if (!x) setMode((m) => (m === "demo" ? "welcome" : m)); };
+    const on = () => setDemo(demoStore.get());
     addEventListener("storage", on);
     return () => removeEventListener("storage", on);
   }, []);
   const save = useCallback((d: Demo | null) => { demoStore.set(d); setDemo(d); }, []);
-  const closeShared = () => { history.replaceState(null, "", location.pathname + location.search); setShared(null); setCredits(false); setInConsole(false); setTab("home"); };
   const go = (where: "home" | "treasury" | "console") => { location.hash = where; };
 
   /** Without rules or a name it goes to the treasury there is. With them it opens another one: the rest wait in the console. */
   async function open(r?: Rules, name?: string) {
-    if (demoStore.get() && !r && !name) return go("treasury");
+    go("treasury");
+    if (busy.current) return; // one at a time: show how it is going
+    if (demoStore.get() && !r && !name) return setMaking(false);
+    busy.current = true;
     project.current = name;
-    closeShared();
     setRules(r);
-    setMode("setup");
+    setMaking(true);
     setDone([]);
     setError(null);
-    scrollTo(0, 0);
     try {
       const { openDemo } = await import("./session");
       const made = await openDemo((s) => setDone((x) => [...x, s]), r);
       projects.use(made);
       setDemo(made);
-      setMode("demo");
-      if (name) { await import("../console/service").then((m) => { m.seen.set(made.id); return m.rename(made.id, name); }); location.hash = "console/home"; }
+      if (name) await import("../console/service").then((m) => { m.seen.set(made.id); return m.rename(made.id, name); });
+      setMaking(false);
+      // Whoever left while it was opening stays where they are.
+      if (name && location.hash === "#treasury") location.hash = "console/home";
     } catch (e) {
       setError((e as Error).message);
+    } finally {
+      busy.current = false;
     }
   }
 
-  const page = credits || inConsole;
-  const board = !page && (!!shared || (mode === "demo" && !!demo));
-  const welcome = !page && !shared && mode === "welcome";
+  const shared = useMemo(() => sharedFrom(address), [address]);
+  const credits = address === "#credits", inConsole = isConsole(address), app = address === "#treasury";
+  const board = !!shared || (app && !making && !!demo);
+  const welcome = !shared && !credits && !inConsole && !(app && (making || demo));
   // Sending needs the owner's key, so a view-only link does not offer it.
   const tabs = shared ? TABS.filter((t) => t !== "send") : TABS;
   const nav = (where: string) => (
@@ -97,12 +99,13 @@ export default function Treasury() {
   return (
     <div className={`ub ${board ? "has-tabs" : ""} ${welcome ? "on-story" : ""}`}>
       <header className="ub-top">
-        <button className="ub-brand" aria-label={c.home} onClick={() => { if (mode === "setup") { if (!error) return; setMode("welcome"); } go("home"); }}>
+        <button className="ub-brand" aria-label={c.home} title={c.home} onClick={() => go("home")}>
           <Mark /><b>upbeat</b>
         </button>
         <a className="ub-stellar" href="https://stellar.org" target="_blank" rel="noreferrer"><span>{c.built}</span><StellarLogo /></a>
         {board && nav("up")}
         <div className="ub-tools">
+          {!welcome && <a className="ub-out" href="#home" title={c.home} aria-label={c.home}><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden><path d="M3 9.2 10 3.5l7 5.7V17h-4.6v-4.6H7.6V17H3Z" /></svg><span>{c.out}</span></a>}
           {!inConsole && <a href="#console" aria-label={c.console}><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden><path d="M3 4h14v12H3zM6 8l2.5 2L6 12M10.5 12.5H14" /></svg><span>{c.console}</span></a>}
           <button onClick={() => setLang(lang === "es" ? "en" : "es")} aria-label={lang === "es" ? "Switch to English" : "Cambiar a español"}>{lang === "es" ? "EN" : "ES"}</button>
           <button onClick={() => setDark(!dark)} aria-label={lang === "es" ? "Cambiar tema" : "Change theme"}>
@@ -113,16 +116,16 @@ export default function Treasury() {
 
       <Suspense fallback={<main className="ub-loading" aria-live="polite"><Hop />{c.loading}</main>}>{credits ? (
         <main className="ub-stack ub-credits">
-          <div className="ub-head"><h1>{c.creditsPage.title}</h1><button className="ub-btn gold" onClick={closeShared}>{c.creditsPage.back}</button></div>
+          <div className="ub-head"><h1>{c.creditsPage.title}</h1><button className="ub-btn gold" onClick={() => go(demo ? "treasury" : "home")}>{c.creditsPage.back}</button></div>
           <dl className="ub-card">{c.creditsPage.items.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         </main>
       ) : inConsole ? (
         <Console lang={lang} onNew={(name) => open(undefined, name)} onUse={(d) => { projects.use(d); setDemo(d); }} onSite={() => go("home")} onApp={() => go("treasury")} />
       ) : shared ? (
         <Board key={shared.id} lang={lang} tab={tab} id={shared.id} fromLedger={shared.fromLedger} refusals={shared.refusals} transfers={shared.transfers} onOpen={() => open()} />
-      ) : mode === "welcome" ? (
+      ) : welcome ? (
         <Welcome lang={lang} has={!!demo} onOpen={open} onWatch={showcase ? () => { location.href = shareLink(showcase!.id, showcase!.fromLedger); } : undefined} />
-      ) : mode === "setup" ? (
+      ) : making ? (
         <main className="ub-setup">
           <Hop size={120} />
           <h1>{c.setup}</h1>

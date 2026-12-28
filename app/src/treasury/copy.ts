@@ -2,7 +2,7 @@ import type { Plan } from "../../../agent/src/treasury/core";
 
 export type Lang = "en" | "es";
 const en = {
-  home: "Home page", console: "Console", built: "Built on", goMine: "Go to my treasury",
+  home: "Home page", out: "Home", console: "Console", built: "Built on", goMine: "Go to my treasury",
   build: "Put a treasury in your own product", buildLead: "Give each app its own key, with permissions and limits. Payroll, wallets, marketplaces and other agents can pay with it, and the contract still has the last word.", buildGo: "Open the console",
   net: "Test money",
   chapters: [
@@ -36,7 +36,7 @@ const en = {
   retry: "Try again",
   loading: "Reading the treasury…",
   offline: "The network did not answer. It retries by itself.",
-  tabs: { home: "Home", rules: "Rules", send: "Send", activity: "Activity" },
+  tabs: { home: "Overview", rules: "Rules", send: "Send", activity: "Activity" },
   balance: "Total balance", earned: "earned", working: "Working", ready: "Ready to spend",
   start: "Put it to work", startBusy: "Moving money…", bring: "Bring it all back", bringBusy: "Bringing it back…",
   example: "You are looking at a treasury. You cannot move it.", own: "Open your own", leave: "Close this demo",
@@ -142,7 +142,7 @@ const en = {
   },
 };
 const es: typeof en = {
-  home: "Página principal", console: "Consola", built: "Hecho sobre", goMine: "Ir a mi tesorería",
+  home: "Página principal", out: "Inicio", console: "Consola", built: "Hecho sobre", goMine: "Ir a mi tesorería",
   build: "Pon una tesorería en tu propio producto", buildLead: "Dale a cada app su llave, con permisos y límites. Nóminas, billeteras, marketplaces y otros agentes pueden pagar con ella, y el contrato sigue teniendo la última palabra.", buildGo: "Abrir la consola",
   net: "Dinero de prueba",
   chapters: [
@@ -176,7 +176,7 @@ const es: typeof en = {
   retry: "Intentar de nuevo",
   loading: "Leyendo la tesorería…",
   offline: "La red no respondió. Se reintenta solo.",
-  tabs: { home: "Inicio", rules: "Reglas", send: "Enviar", activity: "Actividad" },
+  tabs: { home: "Resumen", rules: "Reglas", send: "Enviar", activity: "Actividad" },
   balance: "Saldo total", earned: "ganado", working: "Rindiendo", ready: "Listo para usar",
   start: "Ponerlo a rendir", startBusy: "Moviendo el dinero…", bring: "Traer todo de vuelta", bringBusy: "Trayéndolo de vuelta…",
   example: "Estás mirando una tesorería. No puedes moverla.", own: "Abrir la tuya", leave: "Cerrar esta prueba",

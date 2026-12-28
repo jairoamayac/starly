@@ -55,6 +55,8 @@ html:has(.ub) { overflow-x: clip; }
 .ub .ub-tools a { display: grid; place-items: center; height: 42px; padding: 0 14px; border-radius: 99px; font-size: 14px; font-weight: 600; text-decoration: none; }
 .ub .ub-tools a:hover { background: var(--sink); }
 .ub-tools a svg { display: none; }
+.ub .ub-tools .ub-out { display: flex; align-items: center; gap: 8px; margin-right: 4px; background: var(--sink); white-space: nowrap; } .ub .ub-tools .ub-out:hover { background: var(--rule); }
+.ub-top:has(.ub-tabs.up) .ub-stellar span { display: none; } .ub-tools .ub-out svg { display: block; }
 .ub-tools svg, .ub-tabs svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
 .ub-tabs { display: flex; gap: 4px; padding: 5px; border-radius: 99px; background: #0f0f0f; color: #fff; }
 :root[data-theme="dark"] .ub-tabs { background: #2a2a28; }
@@ -372,7 +374,7 @@ html:has(.ub) { overflow-x: clip; }
   .ub-stellar svg { flex: none; height: 17px; }
   .ub-tools { margin-right: -8px; }
   .ub-tools button { width: 36px; }
-  .ub .ub-tools a { width: 36px; padding: 0; }
+  .ub .ub-tools a, .ub .ub-tools .ub-out { width: 36px; height: 36px; margin-top: 3px; padding: 0; justify-content: center; }
   .ub-tools a svg { display: block; } .ub-tools a span { display: none; }
   .ub-tabs.up { display: none; }
   .ub-tabs.up + .ub-tools { margin-left: auto; }
@@ -415,4 +417,7 @@ html:has(.ub) { overflow-x: clip; }
   .ub-foot span { flex-wrap: wrap; justify-content: center; }
 }
 @media (max-width: 480px) { .ub-fields { grid-template-columns: minmax(0, 1fr); } .ub-top:has(.ub-tools a) .ub-stellar span { display: none; } }
+@media (min-width: 821px) and (max-width: 1080px) { .ub-tabs.up svg { display: none; } .ub-top { gap: 12px; } }
+@media (min-width: 821px) and (max-width: 960px) { .ub-top { gap: 8px; } .ub-tabs.up button { padding: 0 13px; } .ub .ub-tools a, .ub .ub-tools .ub-out { width: 42px; padding: 0; justify-content: center; } .ub-tools a svg { display: block; } .ub-tools a span { display: none; } }
+@media (max-width: 350px) { .ub-top:has(.ub-out) .ub-stellar { display: none; } }
 @media (prefers-reduced-motion: reduce) { .ub *, .ub *::before { animation: none !important; transition: none !important; } }

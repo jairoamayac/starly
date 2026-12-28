@@ -77,7 +77,7 @@ Most of them protect what an agent **spends**, and each of the newest ones cover
 
 1. **One limit for everything.** Yield, bills on six networks and x402 purchases share the same daily limit, the same minimum that stays ready and the same price check. There is no side door between modules.
 2. **The contract pays abroad by itself.** It burns the dollars through Circle, to a recipient read from the approved list. The agent never holds them, not even for a second.
-3. **The worst case is a number on the home screen,** and we attacked our own treasury to see if it was true.
+3. **The worst case is a number on the first screen,** and we attacked our own treasury to see if it was true.
 
 We searched the public record of Stellar hackathon projects on 28 December 2026 and did not find those three together. That is a search, not a proof.
 
