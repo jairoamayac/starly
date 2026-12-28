@@ -45,4 +45,4 @@ Neither study is about companies, agents or payments. We use them to choose what
 
 Conversations with teams that hold digital dollars and pay abroad. No survey replaces them, and we do not count any here until they happen.
 
-What we do have comes from Truway, our other product: conversations with more than 40 organizations and two pilots signed in December 2026, with no money moved yet. They show that we can reach organizations that care about controlling payments. They do not prove demand for Upbeat.
+What we do have comes from Truway, our other product: conversations with more than 40 organizations and two pilots signed in December 2026, with no money moved yet. One of those two and another company that is willing to use what we build move about 5.4 million dollars a year between them. The figure is what they told us, most of it is from the one that has not signed, and we keep their names private. They show that we can reach organizations that care about controlling payments. They do not prove demand for Upbeat.
