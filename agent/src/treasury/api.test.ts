@@ -108,6 +108,37 @@ test("what was refused gives its room back; what has no answer keeps it", async 
   assert.equal(await paid(), 40);
   await ask("POST", PAY, bill(40, "A"), k.secret); assert.equal(await paid(), 40);
 });
+test("a lost payment keeps its room until nothing can still pay it", async () => {
+  let next: () => Promise<any> = async () => ({ status: "paid" });
+  const lost = async () => { throw Object.assign(new Error("late"), { hash: "abc" }); }, down = async () => { throw new Error("down"); }, unpaid = async () => ({ status: "not_paid", code: "cap_used" });
+  const { ask, key, clock } = setup({ pay: () => next() }), k = await key({ daily: 100 });
+  const used = async () => (await ask("GET", `${HOME}/keys`)).body[0].spentToday, pay = (how: typeof next, ref: string, n = 100) => { next = how; return ask("POST", PAY, bill(n, ref), k.secret); };
+  // The answer is lost, and the retry meets the network down: the first one may have landed.
+  await pay(lost, "A"); await pay(down, "A"); assert.equal(await used(), 100);
+  assert.equal((await pay(async () => ({ status: "paid" }), "B")).body.error.code, "over_key_day");
+  // Unpaid a moment later proves nothing, because what was signed is still good.
+  await pay(unpaid, "A"); assert.equal(await used(), 100);
+  clock.now += 301_000; await pay(unpaid, "A"); assert.equal(await used(), 0);
+  // The first one did land, and the retry finds out: it counts.
+  await pay(lost, "C"); await pay(async () => ({ status: "already_paid" }), "C"); assert.equal(await used(), 100);
+  assert.equal((await pay(async () => ({ status: "paid" }), "D", 1)).body.error.code, "over_key_day");
+  // Paid by someone else before we ever tried: it is not ours to count.
+  clock.now += 86_400_000; await pay(async () => ({ status: "already_paid" }), "E"); assert.equal(await used(), 0);
+});
+test("a call that fails gives nothing back while another one is paying the same bill", async () => {
+  let answer!: (r: object) => void, n = 0;
+  const { ask, key } = setup({ pay: () => (n++ ? Promise.reject(new Error("down")) : new Promise((r) => (answer = r))) }), k = await key({ daily: 100 });
+  const used = async () => (await ask("GET", `${HOME}/keys`)).body[0].spentToday, pay = (ref: string) => ask("POST", PAY, bill(100, ref), k.secret);
+  const first = pay("A"); while (!answer) await new Promise((r) => setTimeout(r, 1));
+  assert.equal((await pay("A")).status, 502); assert.equal(await used(), 100);
+  answer({ status: "paid" }); assert.equal((await first).status, 200); assert.equal(await used(), 100);
+});
+test("the limit of calls a minute holds when they all arrive at once", async () => {
+  const { ask, key, clock } = setup({ state: async () => { await new Promise((r) => setTimeout(r, 5)); return {}; } }), k = await key({ perMinute: 5 });
+  const burst = async () => (await Promise.all(Array.from({ length: 200 }, () => ask("GET", HOME, undefined, k.secret)))).filter((r) => r.status === 200).length;
+  assert.equal(await burst(), 5); assert.equal(await burst(), 0);
+  clock.now += 61_000; assert.equal(await burst(), 5);
+});
 test("a network can be switched off or limited for every key, and for the console", async () => {
   const { ask, key } = setup(), k = await key({});
   await ask("PATCH", `${HOME}/networks/base`, { on: false });

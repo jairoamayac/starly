@@ -186,7 +186,7 @@ export function createTreasury(cfg: TreasuryConfig) {
       if (r.status !== "TRY_AGAIN_LATER") return r.hash;
       await sleep(2000);
     }
-    throw new Error("The network is busy. Try again in a moment.");
+    throw Object.assign(new Error("The network is busy. Try again in a moment."), cut && { hash });
   }
 
   /** An account that was just opened can take a moment to reach every node. */

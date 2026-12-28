@@ -57,6 +57,7 @@ The rules are checked twice on purpose. `rules.ts` checks so that the agent can 
 | Someone steals an API key | Pay only the people, networks and amounts of that key, until it is revoked | `api.test.ts` and `npm run api:e2e` |
 | The network cuts while a transaction is being sent | Send that same one again, never another, and say which one to look for if there is no answer | `core.test.ts` |
 | Someone signs in from a new computer | Find their treasuries and leave the old agent without power | `npm run signin:e2e` |
+| The answer to a payment by API gets lost, and the retry fails too | Keep it inside the key's daily limit until nothing can still pay it | `api.test.ts` |
 | Two payments ask for the last dollars of a key at once | Let one through | `api.test.ts` counts before sending |
 | A lending place or Circle takes a different amount | Undo the whole move | Contract tests for `VenueMismatch` and `BurnMismatch` |
 | The dollar loses its value, or its price stops arriving | Stop new moves | Contract tests for `PriceTooLow` and `NoFreshPrice` |

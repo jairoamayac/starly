@@ -4,7 +4,7 @@
  * the public page runs it in the browser, so what you see there is what your server will do.
  */
 import spec from "../../openapi.json" with { type: "json" };
-import { CONSOLE, KEY_DEFAULTS, NETWORK_OPEN, hold, nameOf, networkFrom, newProject, note, refusal, rulesFrom, settle, spent, type ApiKey, type Can, type No, type Project, type Store } from "./keys.ts";
+import { CONSOLE, KEY_DEFAULTS, NETWORK_OPEN, hold, nameOf, networkFrom, newProject, note, refusal, rulesFrom, settle, spent, type End, type ApiKey, type Can, type No, type Project, type Store } from "./keys.ts";
 import { BadRequest, NETWORK_IDS, Refused, billOf, type NetworkId, type Payment, type Upbeat } from "./sdk.ts";
 
 export type Reply = { status: number; body: unknown };
@@ -74,14 +74,14 @@ export function createGateway({ upbeat, agents, adminKey, store, now = Date.now 
       run: async (c) => {
         const bill = paymentOf(c.body), t = mine(c.id);
         // Checked and counted in one go: two payments at once cannot use the same room.
-        const held = change(c.id, (p) => { const no = refusal(p, c.by, "pay", now(), bill); if (no) throw new Stop(no); return hold(p, c.by?.id ?? CONSOLE, bill, now()); });
+        change(c.id, (p) => { const no = refusal(p, c.by, "pay", now(), bill); if (no) throw new Stop(no); hold(p, c.by?.id ?? CONSOLE, bill, now()); });
+        const ended = (how: End) => change(c.id, (p) => settle(p, bill, how, now()));
         try {
           const r = await t.pay(bill);
-          // "already_paid" and not ours: it does not count. Ours, from a call that never got its answer: it does.
-          change(c.id, (p) => settle(p, bill, r.status === "paid" || (r.status === "already_paid" && held === "again")));
+          ended(r.status === "paid" ? "paid" : r.status === "already_paid" ? "before" : "unpaid");
           return { status: r.status === "not_paid" ? 409 : 200, body: r };
         } catch (e: any) {
-          if (!e?.hash) change(c.id, (p) => settle(p, bill, false)); // never sent
+          ended(e?.hash ? "lost" : "unsent");
           throw e;
         }
       },
@@ -134,6 +134,8 @@ export function createGateway({ upbeat, agents, adminKey, store, now = Date.now 
     return { method, ...r, name: r.can === "manage" ? "manage" : path.split("/").pop()!.replace(/\{.*\}/, path.includes("arrivals") ? "arrival" : "read"), test: new RegExp(`^${path.replace("{id}", "(C[A-Z2-7]{55})").replace("{sub}", "([A-Za-z0-9_]{1,64})")}$`) };
   });
 
+  /** When each key started its calls of the last minute. Counted at the start: at the end, a hundred at once would all fit. */
+  const starts = new Map<string, number[]>();
   async function handle(method: string, url: string, auth = "", text = ""): Promise<Reply> {
     const { pathname, searchParams: query } = new URL(url, "http://local"), began = now();
     if (method === "GET" && pathname === "/openapi.json") return { status: 200, body: spec };
@@ -153,7 +155,12 @@ export function createGateway({ upbeat, agents, adminKey, store, now = Date.now 
       try { body = text ? JSON.parse(text) : {}; } catch { return fail(400, "bad_request", "The body is not JSON"); }
       if (body === null || typeof body !== "object" || Array.isArray(body)) return fail(400, "bad_request", "The body must be a JSON object");
       if (route.can === "manage") { if (by) return fail(403, "key_not_allowed", "Only the admin key manages the project"); }
-      else { const no = refusal(project(id), by, route.can, now()); if (no) return fail(no.status, no.code, no.reason); }
+      else {
+        const lately = by ? (starts.get(by.id) ?? []).filter((at) => began - at < 60_000) : [];
+        const no = refusal(project(id), by, route.can, began, undefined, lately.length);
+        if (no) return fail(no.status, no.code, no.reason);
+        if (by) starts.set(by.id, [...lately, began]);
+      }
       try {
         return await route.run({ id, key, by, body, query });
       } catch (e: any) {

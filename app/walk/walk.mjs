@@ -3,7 +3,7 @@
  *
  * It builds the page, opens it on a phone in Spanish and on a computer in English at the same
  * time, and presses the buttons. One line per check; it exits with 1 if any fails. Needs Chrome
- * (CHROME_PATH if it is somewhere unusual). About two minutes.
+ * (CHROME_PATH if it is somewhere unusual). About three minutes.
  */
 import { spawn, execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -74,6 +74,11 @@ async function walk(name, { lang, width, height, theme }) {
     await press(".ub-card .ub-btn.gold", T("Put it to work", "Ponerlo a rendir"));
     await until("the agent puts money to work", "document.querySelector('.ub-balance dd').innerText.match(/[1-9]/) && !document.querySelector('.ub-spin')", 90);
     await press(".ub-tabs button", T("Send", "Enviar"));
+    const bill = async (amount) => { await type(".ub-send .ub-fields input", amount); await press(".ub-send form .ub-btn.gold", T("Give the bill", "Darle la factura")); };
+    await bill("80");
+    await until("a bill on Base is paid, and its dollars arrive", "document.querySelector('.ub-took') && !document.querySelector('.ub-spin')", 180);
+    await bill("120");
+    await until("a bill over the limit waits for the owner instead", "document.querySelector('.ub-send .ub-ask .ub-btn.ink')?.offsetParent && !document.querySelector('.ub-spin')", 60);
     await press(".ub-tries button", T("Pay someone you never approved", "Pagarle a alguien que nunca aprobaste"));
     await until("the network refuses a payment to a stranger", "JSON.parse(localStorage.getItem('upbeat_demo')).refusals[0]?.rule === 'PayeeNotApproved' && document.querySelector('main a[href*=\"/tx/\"]')", 90);
     await see("location.hash = 'console/risk'");

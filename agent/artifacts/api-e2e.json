@@ -1,6 +1,6 @@
 {
-  "at": "2026-12-28T19:04:49.195Z",
-  "treasury": "CCMA4733HFIPF4MHFFJQ2A4X2IY5SIOZJHJVGBBR7PMLTL76PDG7CO6J",
+  "at": "2026-12-28T20:28:01.079Z",
+  "treasury": "CB5NIXAD3JEN3S2J26H6LPWLZKT27R75GPK567H2BZ2A2I5AJQQ543KU",
   "checks": [
     {
       "check": "without a key nobody gets in",
@@ -20,7 +20,7 @@
     {
       "check": "puts idle money to work",
       "ok": true,
-      "note": "https://stellar.expert/explorer/testnet/tx/e8bab2d8ca150be024d6b5ba29be67fe4a2e6f5ee8f7c38a53e92ec0e158e276"
+      "note": "https://stellar.expert/explorer/testnet/tx/4ef70aa9cae127c80c8643baf35bfb2bd333df685884662eaf6d81529fba4670"
     },
     {
       "check": "says yes before paying",
@@ -30,7 +30,7 @@
     {
       "check": "the same bill sent twice at once is paid once",
       "ok": true,
-      "note": "https://stellar.expert/explorer/testnet/tx/da57bd574a2d8bfc8957d7d0974553424e645960c1c1597ed0457de073096e34"
+      "note": "https://stellar.expert/explorer/testnet/tx/0968b80e8ee3527ee9633d622395e52e9c4bb92a8745b86ba5555f908ed80f53"
     },
     {
       "check": "it brought back only what was missing",
@@ -40,7 +40,7 @@
     {
       "check": "the money that left is the bill, to the cent",
       "ok": true,
-      "note": "420.0000156"
+      "note": "420.0000054"
     },
     {
       "check": "says no to a bill already paid",
@@ -70,17 +70,17 @@
     {
       "check": "the owner approves it in their own wallet",
       "ok": true,
-      "note": "https://stellar.expert/explorer/testnet/tx/5d3fb34945ff0627773ac4b5dd491aa72ca38e66880b502dfd4a16a5ece4c8e0"
+      "note": "https://stellar.expert/explorer/testnet/tx/502530d4c9e5dda54c532e9a4036a29f9efcb454741a66341feb1b4ccd63bbe4"
     },
     {
       "check": "and it is paid on Stellar",
       "ok": true,
-      "note": "https://stellar.expert/explorer/testnet/tx/9773d3619351d28ccdd0a85945a7eb68ccb72ecbc6282275449a04b705aeac33"
+      "note": "https://stellar.expert/explorer/testnet/tx/63e2f3819ea8579e07880931abd8d76dbffa9c0e0bae3e90c502a3247322ea2b"
     },
     {
       "check": "the owner switches a place off and brings the money back",
       "ok": true,
-      "note": "https://stellar.expert/explorer/testnet/tx/d9eac26c0fa3e2c22995a76b24aee195256eb32d9622ac97080e9fb7dd96c0a9"
+      "note": "https://stellar.expert/explorer/testnet/tx/cf90af715bd2fb995db86a0fd6b8a3d456bb627156cc88e5a680928bdec44173"
     },
     {
       "check": "a contract that is not a place for dollars is not added",
@@ -95,12 +95,12 @@
     {
       "check": "paused by the owner, nothing leaves",
       "ok": true,
-      "note": "https://stellar.expert/explorer/testnet/tx/9240e34ca7b955a4f4af2d7a2c85f9a901724b293a75ebe043b7b6b5e0d93cce"
+      "note": "https://stellar.expert/explorer/testnet/tx/4494aa0c7a489be8c7df2535915eae1372953a4293f9bb6e1bc75fdbb505dccd"
     },
     {
       "check": "the payment abroad arrived",
       "ok": true,
-      "note": "https://sepolia.basescan.org/tx/0x5707491f07214befb99b812321887c07d6729ebbd20bb1bbd64506aa641697cd"
+      "note": "https://sepolia.basescan.org/tx/0x9cb9daa021a39e4a9ec79a91080f961be6f6418e7a8e0502cfa657a1609a79d3"
     },
     {
       "check": "the record has both payments",

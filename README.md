@@ -53,7 +53,7 @@ The four questions of Full Orbit, what you can check for each one, and what is s
 
 - **Build on it.** A [console, an HTTP API and an SDK](#for-developers) let another product use a treasury with a key that has its own limits.
 - **Trust it.** Every rule of the contract has a test that breaks it. A payment is cut at every step in [`trip.test.ts`](agent/src/treasury/trip.test.ts), the network fails on purpose in [`core.test.ts`](agent/src/treasury/core.test.ts), and [`architecture.test.ts`](agent/src/treasury/architecture.test.ts) keeps the [design](docs/architecture.md) from drifting. Seven full runs go through testnet.
-- **The screens too.** `npm run walk` opens the app in a real Chrome, on a phone in Spanish and on a computer in English at once, and presses the buttons as a person would.
+- **The screens too.** `npm run walk` opens the app in a real Chrome, on a phone in Spanish and on a computer in English at once, and presses the buttons as a person would: it opens a demo, puts money to work, pays a bill on Base, tries one over the limit and one to a stranger, and signs in from a second computer.
 - **Still missing:** CI does not run the walk or the testnet runs, because a slow test network would turn it red. We run them by hand before publishing. The first module, for cash in and out, is older code that nobody has cleaned up.
 
 ## The problem
@@ -109,7 +109,8 @@ Agents with limits are not a new idea on Stellar, and we did not invent it:
 - [Eunomia](https://lumenloop.com/projects/eunomia) gives agents budgets with approved payees, limits per payment, day and month, and capped keys that the contract itself checks. Our API keys are checked by the API, one step weaker, and only the treasury's own limits live in the contract.
 - [CriPay](https://dorahacks.io/buidl/42669) may be the closest: by its own description, an agent that reads and pays utility bills in Latin America through x402, earns on idle funds and has spending limits. [Contextio](https://dorahacks.io/buidl/46162), also by its own, earns on idle dollars and pays teams across the region.
 - [Smart Treasury](https://stellarlight.xyz/project/smart-treasury), funded by the Stellar Community Fund, runs payroll and supplier payments for teams under shared approval rules, with recovery. There people approve, and it is ahead of us in that.
-- In this same event, by their own descriptions: [Fisc](https://dorahacks.io/buidl/56663) pays a company's listed bills and lends spare cash with the owners' approval, [Tyche](https://dorahacks.io/buidl/57186) refills wallets on other networks inside contract limits, [Ekman](https://dorahacks.io/buidl/56542) invests what the next payouts do not need, and [OrbitVault](https://dorahacks.io/buidl/56839) joins spending caps with x402.
+- In this same event, by their own descriptions: [Fisc](https://dorahacks.io/buidl/56663) pays a company's listed bills and lends spare cash with the owners' approval, [Tyche](https://dorahacks.io/buidl/57186) refills wallets on other networks inside contract limits, [Ekman](https://dorahacks.io/buidl/56542) invests what the next payouts do not need, and [OrbitVault](https://dorahacks.io/buidl/56839) joins spending caps with x402. [Rabaz](https://dorahacks.io/buidl/57252) sweeps idle funds and lets agents pay under limits on the network. [Par](https://dorahacks.io/buidl/57258) moves dollars out of one that is losing its value, and its agent cannot take them. Upbeat stops new moves when that happens, but does not change one dollar for another.
+- At HackMeridian 2026, also by their own descriptions, [Tsuna](https://github.com/CHAAIISE/tsuna) has vaults where agents propose and the contract checks every call, with a wait before the rules change that we do not have, and [Nomad Vault](https://github.com/harsxul/nomad-vault) pays salaries from a treasury with spending limits.
 
 Most of them protect what an agent **spends**, and each of the newest ones covers a part of the rest. Upbeat is about a company's whole cash, which has to **earn**, **pay** and **reach suppliers elsewhere** under one set of limits. What we add:
 
@@ -297,7 +298,7 @@ npm run x402:e2e        # buys from a paid service through the public x402.org f
 npm run orbit:e2e       # pays on Arc, and brings dollars back from Arc
 npm run api:e2e         # the HTTP API with a key that has limits, from first call to revoked
 npm run signin:e2e      # an owner who signs in, and comes back from another computer
-npm run treasury:e2e    # earns on Blend and DeFindex, pauses, withdraws
+npm run treasury:e2e    # earns on Blend, goes in and out of DeFindex, pauses, withdraws
 npm run treasury -- create && npm run treasury -- agent     # your own, reviewed once a minute
 ```
 
@@ -321,12 +322,12 @@ Tests: `cargo test` in `contracts/` (38 for the treasury, and every refusal has 
 - The limits of an API key and of each network are checked by the API, not by the contract. In the contract, a network is switched off by switching off the people approved there.
 - The API keeps its keys in a file, so it runs as one process.
 - Not audited, one owner, and the keys of a demo live in your browser. They are throwaway test keys.
-- Blend v2, the older version, is off when a treasury opens: its safety reserve was drained in August 2026. The console lets the owner allow it and says so.
+- A treasury opens with one place allowed, Blend v2.1. Blend v2, the older version, is off because its safety reserve was drained in August 2026. DeFindex is off too, because its vault on testnet lends through that same Blend v2 pool, and today it has nothing invested. The console lets the owner allow either one, and says this.
 - In the app, the agent works while the page is open. In a terminal it runs all day.
 - For payments on Stellar, the same bill is blocked for about one day. For other networks, forever.
 - The dollar price stops new moves. It does not protect money that is already lent out, and Blend can only return what is not lent at that moment.
 - BNB Chain is missing because CCTP does not carry USDC there.
-- The code and the contract match on a Mac with an Apple chip: from a fresh clone, `stellar contract build` gives the hash below (Rust 1.96, Stellar CLI 27.1). On Linux the same source gives different bytes. Next: a build that is identical everywhere, published where explorers show it. [This workflow](.github/workflows/same-code.yml) will repeat the comparison on a clean machine.
+- The code and the contract match on a Mac with an Apple chip: from a fresh clone, `stellar contract build` gives the hash below (Rust 1.96, Stellar CLI 27.1). On Linux the same source gives different bytes. [A clean machine on GitHub got the same hash](https://github.com/truway-xyz/upbeat/actions/runs/52376325569) on 28 December. Next: a build that is identical everywhere, published where explorers show it.
 
 **What is new.** Everything here was written during the hackathon, from 14 December 2026: a first module for cash in and out (20 December, no longer part of the app you open, [docs](docs/bridge.md)) and the treasury, agent, payments and app (28 December). The treasury is what we present.
 

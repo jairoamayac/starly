@@ -23,7 +23,8 @@ export type KeyRules = {
 export type ApiKey = KeyRules & { id: string; hint: string; hash: string; createdAt: string; state: "on" | "paused" | "revoked"; lastUsedAt: string | null };
 /** The same for every key of the project. */
 export type NetworkRules = { on: boolean; maxPayment: number | null; daily: number | null };
-export type Spend = { key: string; network: NetworkId; bill: string; amount: number; at: number; done: boolean };
+/** `open` is how many calls are paying it now. `lostAt`, when one was sent and its answer never came. */
+export type Spend = { key: string; network: NetworkId; bill: string; amount: number; at: number; done: boolean; open?: number; lostAt?: number };
 export type Call = { at: number; key: string; action: string; status: number; code: string; ms: number; amount?: number; network?: string; tx?: string };
 export type Day = Record<string, { calls: number; refused: number; paid: number }>;
 export type Project = { name: string; keys: ApiKey[]; networks: Partial<Record<NetworkId, NetworkRules>>; spends: Spend[]; calls: Call[]; days: Record<string, Day> };
@@ -35,6 +36,8 @@ export const CONSOLE = "console";
 export const newProject = (name = "My project"): Project => ({ name, keys: [], networks: {}, spends: [], calls: [], days: {} });
 export const NETWORK_OPEN: NetworkRules = { on: true, maxPayment: null, daily: null };
 const DAY = 86_400_000;
+/** What the agent signs is good for one minute. Well after that, a payment that never appeared never will. */
+const LAPSED = 300_000;
 const usd = (n: number) => `$${Number(n.toFixed(2)).toLocaleString("en-US")}`;
 
 export type Bill = { network: NetworkId; to: string; reference: string; amount: number };
@@ -44,15 +47,18 @@ export const spent = (p: Project, now: number, by: { key?: string; network?: str
   p.spends.filter((s) => now - s.at < DAY && s.bill !== except && (!by.key || s.key === by.key) && (!by.network || s.network === by.network)).reduce((n, s) => n + s.amount, 0);
 
 export type No = { status: number; code: string; reason: string };
-/** Why this call may not go on, or null. `key` is null for the console. */
-export function refusal(p: Project, key: ApiKey | null, action: Can, now: number, bill?: Bill): No | null {
+/**
+ * Why this call may not go on, or null. `key` is null for the console. `lately` is how many
+ * calls the key started in the last minute, finished or not.
+ */
+export function refusal(p: Project, key: ApiKey | null, action: Can, now: number, bill?: Bill, lately = 0): No | null {
   const no = (code: string, reason: string, status = 403): No => ({ status, code, reason });
   if (key) {
     if (key.state === "revoked") return no("key_revoked", "This key was revoked", 401);
     if (key.expiresAt && Date.parse(key.expiresAt) <= now) return no("key_expired", "This key has expired", 401);
     if (key.state === "paused") return no("key_paused", "This key is paused");
     if (!key.can.includes(action)) return no("key_not_allowed", `This key may not ${action}`);
-    if (p.calls.filter((c) => c.key === key.id && now - c.at < 60_000).length >= key.perMinute) return no("key_too_fast", `This key may make ${key.perMinute} calls a minute`, 429);
+    if (Math.max(lately, p.calls.filter((c) => c.key === key.id && now - c.at < 60_000).length) >= key.perMinute) return no("key_too_fast", `This key may make ${key.perMinute} calls a minute`, 429);
   }
   if (!bill) return null;
   const net = p.networks[bill.network] ?? NETWORK_OPEN, id = billId(bill);
@@ -66,28 +72,34 @@ export function refusal(p: Project, key: ApiKey | null, action: Can, now: number
 }
 
 /** Counts a payment before it is sent, so two at once cannot both fit in the same room. */
-export function hold(p: Project, key: string, bill: Bill, now: number): "new" | "again" {
+export function hold(p: Project, key: string, bill: Bill, now: number) {
   p.spends = p.spends.filter((s) => now - s.at < DAY);
-  const id = billId(bill);
-  const before = p.spends.find((s) => s.bill === id);
-  if (before) {
-    // The same bill for more, while we do not know if the first one went out: count the larger.
-    if (!before.done) before.amount = Math.max(before.amount, bill.amount);
-    return "again";
-  }
-  p.spends.push({ key, network: bill.network, bill: id, amount: bill.amount, at: now, done: false });
-  return "new";
+  const id = billId(bill), before = p.spends.find((s) => s.bill === id);
+  if (!before) return void p.spends.push({ key, network: bill.network, bill: id, amount: bill.amount, at: now, done: false, open: 1 });
+  before.open = (before.open ?? 0) + 1;
+  // The same bill for more, while we do not know if the first one went out: count the larger.
+  if (!before.done) before.amount = Math.max(before.amount, bill.amount);
 }
 /** The numbers of one key on one day. */
 const dayOf = (p: Project, at: number, key: string) => ((p.days[new Date(at).toISOString().slice(0, 10)] ??= {})[key] ??= { calls: 0, refused: 0, paid: 0 });
 /**
- * It went out, or it never will. Without an answer, call neither: it keeps counting. What was
- * paid is added here, once, even when it is a later call that finds out.
+ * How a call ended: it `paid`; the bill was paid `before`; the contract says it is `unpaid`; it was
+ * `lost`, sent without an answer; or it was `unsent`. The room comes back only when nothing can
+ * still pay the bill: no other call is on it, and a lost one was seen unpaid after what it signed
+ * had lapsed. What was paid is added here, once, even when it is a later call that finds out.
  */
-export function settle(p: Project, bill: Bill, paid: boolean) {
-  const id = billId(bill), waiting = p.spends.find((s) => s.bill === id && !s.done);
-  if (paid && waiting) dayOf(p, waiting.at, waiting.key).paid += waiting.amount;
-  p.spends = p.spends.flatMap((s) => (s.bill !== id ? [s] : paid ? [{ ...s, done: true }] : s.done ? [s] : []));
+export type End = "paid" | "before" | "unpaid" | "lost" | "unsent";
+export function settle(p: Project, bill: Bill, end: End, now: number) {
+  const id = billId(bill), s = p.spends.find((x) => x.bill === id);
+  if (!s) return;
+  s.open = Math.max(0, (s.open ?? 1) - 1);
+  if (s.done) return;
+  // Paid before, and none of our calls could have done it: someone else did, and it does not count.
+  const ours = end === "paid" || (end === "before" && (s.open > 0 || s.lostAt !== undefined));
+  if (ours) { s.done = true; dayOf(p, s.at, s.key).paid += s.amount; return; }
+  if (end === "lost") s.lostAt = now;
+  if (end === "unpaid" && s.lostAt !== undefined && now - s.lostAt > LAPSED) delete s.lostAt;
+  if (!s.open && s.lostAt === undefined) p.spends = p.spends.filter((x) => x !== s);
 }
 export function note(p: Project, call: Call) {
   // Calls over the speed limit only count: listed, they would push out the ones that set it.

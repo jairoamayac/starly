@@ -31,7 +31,7 @@
       "name": "DeFindex",
       "kind": "Defindex",
       "address": "CBMVK2JK6NTOT2O4HNQAIQFJY232BHKGLIMXDVQVHIIZKDACXDFZDWHN",
-      "allowed": true
+      "allowed": false
     },
     {
       "id": "blend_v2",

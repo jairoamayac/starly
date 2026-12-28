@@ -130,6 +130,7 @@ async function e2e() {
   // Both kinds of place, there and back, in a fresh allowance.
   await t.setPolicy(c.owner, c.id, { ...cfg.policy, cap: 10_000, minIdle: 0 });
   const go = { do: "allocate", code: "test", reason: "End to end check", name: "DeFindex", venue: "defindex", amount: 20 } as const;
+  await t.setVenue(c.owner, c.id, cfg.venues.find((v: { id: string }) => v.id === "defindex")!, true); // off until the owner allows it
   const put = await t.agentMove(c.agent, c.id, go);
   const s2 = await t.state(c.id);
   check("DeFindex holds the money", near(s2.venues.find((v) => v.id === "defindex")!.value, 20, 0.05), t.link(put.hash));

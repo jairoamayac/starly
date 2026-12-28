@@ -175,7 +175,10 @@ export function createUpbeat(config: Partial<TreasuryConfig> = {}) {
         const b = billOf(p), agent = signer(keys.agent);
         return inTurn(async () => {
           const broughtBack: { from: string; amount: number; tx: string }[] = [];
-          const r = await payer.settle(agent, id, b, (plan, hash) => { if (plan.do === "recall" && hash) broughtBack.push({ from: plan.venue, amount: plan.amount, tx: hash }); });
+          const r = await payer.settle(agent, id, b, (plan, hash) => { if (plan.do === "recall" && hash) broughtBack.push({ from: plan.venue, amount: plan.amount, tx: hash }); })
+            // It was paid between our look and our order.
+            .catch((e) => { if (e instanceof Refused && e.code === "AlreadyPaid") return null; throw e; });
+          if (!r) return { status: "already_paid" };
           if (r.plan.do === "pay" && r.hash) return { status: "paid", tx: r.hash, link: t.link(r.hash), fee: r.plan.fee, broughtBack };
           if (r.done) return { status: "already_paid" };
           return { status: "not_paid", code: r.plan.code, reason: r.plan.reason, retry: r.plan.do !== "wait" || LATER.includes(r.plan.code) };
