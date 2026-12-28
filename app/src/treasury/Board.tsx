@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Keypair } from "@stellar/stellar-sdk";
-import { Refused, decide, rulesOf, toHex, type Holding, type Move, type TreasuryState } from "../../../agent/src/treasury/core";
+import { Refused, decide, rulesOf, toHex, worstCase, type Holding, type Move, type TreasuryState } from "../../../agent/src/treasury/core";
 import { addressOf, networkByDomain, networkOf, payeeKey, throwaway, walletBytes } from "../../../agent/src/treasury/crosschain";
 import { decidePay, held, type Bill } from "../../../agent/src/treasury/pay";
 import { Activity, record } from "./Activity";
@@ -147,14 +147,15 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
   });
 
   /** Each stage is saved as it happens, so trying again picks up where it stopped. */
-  const travel = (o: Order, from?: Transfer) => run("send", async () => {
+  const journey = async (o: Order, from?: Transfer, bill?: Bill & { name: string }) => {
     const to = networkOf(o.net), fee = await cross.fee(to);
     if (o.amount <= fee) throw new Error(c.send.small(usd(fee)));
     let x = from ? { ...from, fee } : null;
     if (!x) {
       const out = await net.withdraw(owner(), id, owner().publicKey(), o.amount);
-      x = { ...o, id: out.hash, at: new Date().toISOString(), fee, stage: "out", outTx: out.hash };
+      x = { ...o, id: out.hash, at: new Date().toISOString(), fee, stage: "out", outTx: out.hash, bill: bill && { name: bill.name, reference: bill.reference } };
       track(x);
+      if (bill) drop(bill); // it left the treasury: the agent must not pay it too
     }
     if (x.stage === "out") {
       await cross.prepare(owner(), o.amount);
@@ -167,7 +168,27 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
       if (!hash) throw e;
       track({ ...x, tx: hash, stage: "sent" }); // no answer in time: Circle will tell whether it left
     }
-  });
+  };
+  const travel = (o: Order, from?: Transfer) => run("send", () => journey(o, from));
+  /** A bill outside the agent's rules: the owner pays this one, and the rules stay as they are. */
+  const payMine = (b: Bill) => { setWay("you"); return run("send", async () => {
+    const to = networkByDomain(b.domain)!, now = await net.state(id);
+    const name = now.payees.find((p) => payeeKey(p) === payeeKey(b))?.name ?? to.name;
+    // Bring back what the bill needs and, if there is enough, what must stay ready too.
+    let missing = b.amount + now.minIdle - now.idle;
+    for (const v of now.venues) {
+      if (missing <= 0) break;
+      const out = Math.min(v.value, v.rate?.available ?? v.value, Math.ceil(missing * 100) / 100);
+      if (out < 0.0001) continue;
+      await net.ownerRecall(owner(), id, v.id, out, `Bill ${b.reference} from ${name} needs it`);
+      missing -= out;
+    }
+    if (missing > now.minIdle) throw new Error(c.refused.NotEnough);
+    if (to.id !== "stellar") return journey({ net: to.id, to: addressOf(b), amount: b.amount }, undefined, { ...b, name });
+    const began = Date.now(), r = await net.withdraw(owner(), id, addressOf(b), b.amount);
+    drop(b);
+    track({ id: r.hash, at: new Date().toISOString(), net: "stellar", to: addressOf(b), amount: b.amount, fee: 0, stage: "arrived", seconds: Math.round((Date.now() - began) / 1000), outTx: r.hash, tx: r.hash, bill: { name, reference: b.reference } });
+  }); };
   const waiting = (demo?.transfers ?? []).filter((x) => x.stage === "sent" || x.stage === "confirmed").map((x) => x.id).join();
   useEffect(() => {
     if (!waiting) return;
@@ -236,6 +257,7 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
               <Cash c={c} usd={usd} ready={s.idle} mine={mine} busy={busy} error={err("cash")}
                 onMove={(way, n) => run("cash", () => way === "out" ? net.withdraw(owner(), id, owner().publicKey(), n) : net.deposit(owner(), id, n))} /></div>}
             <div className="ub-stack">
+              {s.pays && <Worst c={c} usd={usd} s={s} />}
               {checked}
               <section className="ub-card lilac">
                 <div className="ub-between"><h2>{c.agent}</h2>
@@ -257,6 +279,7 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
       {tab === "rules" && (
         <>
           <div className="ub-head"><h1>{c.rules}</h1>{demo && <p className="ub-muted">{c.rulesLead}</p>}</div>
+          {s.pays && <Worst c={c} usd={usd} s={s} />}
           <div className="ub-cols">
             <section className="ub-card gold">
               <Limit key={`l${s.cap}`} c={c} label={c.limit} value={s.cap} usd={usd} saving={busy === "limit"} disabled={!!busy} onSave={demo && ((n) => setRules("limit", n))} />
@@ -305,7 +328,7 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
             {s.pays && <div className="ub-seg">{(["agent", "you"] as const).map((w) => <button key={w} aria-pressed={way === w} onClick={() => { setWay(w); setError(null); }}>{c.pay.ways[w]}</button>)}</div>}</div>
           {way === "agent" && s.pays ? <Pay c={c} lang={lang} usd={usd} s={s} busy={!!busy} working={busy === "pay" || busy === "approve" || busy === "payee_set" || busy === "payee" ? busy : null} now={now} bills={demo.bills ?? []}
             last={transfers.find((x) => x.agent)} paid={transfers.filter((x) => x.agent).length} error={err("pay", "approve", "payee_set", "payee")} refusal={last?.pay && last.code !== "ok" && checked}
-            onApprove={approve} onSet={(p, on) => run("payee_set", () => payer.setPayee(owner(), id, p, on))} onPay={pay} onDrop={drop} onTry={() => attempt("payee")} />
+            onApprove={approve} onSet={(p, on) => run("payee_set", () => payer.setPayee(owner(), id, p, on))} onPay={pay} onMine={payMine} onDrop={drop} onTry={() => attempt("payee")} />
           : <Send c={c} usd={usd} ready={s.idle} busy={!!busy} working={busy === "send"} last={transfers.find((x) => !x.agent)} error={err("send")}
             onSend={(o) => travel(o)} onRetry={(x) => travel(x, x)} />}
         </>
@@ -374,6 +397,23 @@ function Checks({ c, code, pay, proof }: { c: Copy; code: string; pay?: boolean;
       <div className="ub-between"><h2>{c.inside}</h2><em className={code === "ok" ? "" : "no"}>{code === "ok" ? c.insideOk : c.insideNo}</em></div>
       <ul>{list.map(([k, text], i) => <li key={k} className={k === code ? "no" : ""} style={{ animationDelay: `${i * 0.12}s` }}>{text}<span>{k === code ? "✕" : "✓"}</span></li>)}</ul>
       {proof && <p><b>{c.refused[code]}.</b> <a href={proof} target="_blank" rel="noreferrer">{c.proof}</a></p>}
+    </section>
+  );
+}
+
+/** What the rules are worth: the most that could leave if the agent's key were stolen this second. */
+function Worst({ c, usd, s }: { c: Copy; usd: (n: number) => string; s: TreasuryState }) {
+  const w = worstCase(s), l = c.worst;
+  return (
+    <section className="ub-card dark ub-worst">
+      <h2>{l.title}</h2>
+      <dl>
+        <div className="big"><dt>{l.stranger}</dt><dd>{usd(0)}</dd></div>
+        <div><dt>{l.people(w.people)}</dt><dd>{w.out > 0 ? l.upTo(usd(w.out)) : usd(0)}</dd></div>
+        <div><dt>{l.stays}</dt><dd>{usd(w.stays)}</dd></div>
+      </dl>
+      <div className="ub-share" aria-hidden><i style={{ width: `${s.total > 0 ? (w.stays / s.total) * 100 : 100}%` }} /></div>
+      <p className="ub-muted">{s.paused ? l.paused : l.note(resets(s.periodEndsAt))}</p>
     </section>
   );
 }

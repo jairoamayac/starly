@@ -24,6 +24,8 @@ export type Transfer = {
   outTx: string; tx?: string; landed?: string; seconds?: number;
   /** Set when the agent paid it: who, and the invoice. */
   agent?: { name: string; reference: string };
+  /** Set when the owner paid a bill the agent could not. */
+  bill?: { name: string; reference: string };
 };
 /** A bill the agent has not paid yet, and why. */
 export type Waiting = Bill & { why?: string };

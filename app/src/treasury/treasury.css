@@ -96,6 +96,11 @@ html:has(.ub) { overflow-x: clip; }
 @keyframes ub-spin { to { transform: rotate(1turn); } }
 .ub-share { height: 14px; border-radius: 7px; background: var(--sink); overflow: hidden; }
 .ub-share i { display: block; height: 100%; border-radius: 7px; background: var(--gold); transition: width 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.ub-worst dl { display: grid; gap: 10px; margin: 0; }
+.ub-worst dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; font-size: 14px; }
+.ub .ub-worst dd { font: 600 16px Inter, "Inter wait", sans-serif; letter-spacing: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ub .ub-worst .big dd { font-size: 34px; }
+.ub-worst .ub-share { background: #4a4944; }
 .gold .ub-share { background: rgba(15, 15, 15, 0.16); }
 .gold .ub-share i { background: #0f0f0f; }
 .ub-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 16px 22px; border-radius: 24px; background: var(--card); font-weight: 500; }
@@ -252,6 +257,7 @@ html:has(.ub) { overflow-x: clip; }
 .ub-rate b { display: block; font-weight: 600; font-size: 15px; }
 .ub-ask { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 12px 12px 18px; border-radius: 20px; background: var(--sink); }
 .ub-ask p { flex: 1 1 220px; color: var(--ub-ink); }
+.ub-send .ub-ask p { flex-basis: 100%; }
 .ub-ask .ub-btn:not(.ink) { background: var(--card); }
 .ub-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .ub-three .ub-limit strong { font-size: 32px; }

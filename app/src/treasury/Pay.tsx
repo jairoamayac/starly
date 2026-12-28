@@ -11,11 +11,11 @@ import { NetworkLogo } from "./networks";
 type Usd = (n: number, d?: number) => string;
 export type NewPayee = { net: NetworkId; to: string; name: string };
 
-export function Pay({ c, lang, usd, s, busy, working, now, bills, last, paid, error, refusal, onApprove, onSet, onPay, onDrop, onTry }: {
+export function Pay({ c, lang, usd, s, busy, working, now, bills, last, paid, error, refusal, onApprove, onSet, onPay, onMine, onDrop, onTry }: {
   c: Copy; lang: Lang; usd: Usd; s: TreasuryState; busy: boolean; working: "pay" | "approve" | "payee_set" | "payee" | null;
   /** What the agent is doing this second. */
   now: string; bills: Waiting[]; last?: Transfer; paid: number; error: ReactNode; refusal: ReactNode;
-  onApprove: (p: NewPayee) => Promise<boolean>; onSet: (p: Payee, on: boolean) => void; onPay: (b: Bill) => void; onDrop: (b: Waiting) => void; onTry: () => void;
+  onApprove: (p: NewPayee) => Promise<boolean>; onSet: (p: Payee, on: boolean) => void; onPay: (b: Bill) => void; onMine: (b: Waiting) => void; onDrop: (b: Waiting) => void; onTry: () => void;
 }) {
   const l = c.pay;
   const [who, setWho] = useState("");
@@ -87,8 +87,9 @@ export function Pay({ c, lang, usd, s, busy, working, now, bills, last, paid, er
           const p = s.payees.find((x) => payeeKey(x) === payeeKey(b));
           return (
             <div key={`${payeeKey(b)}${b.reference}`} className="ub-ask" role="status">
-              <p><b>{l.waits(usd(b.amount), p?.name ?? short(addressOf(b)), b.reference)}</b>{b.why && <><br />{reasonIn(lang, b.why)}.</>}</p>
-              <button className="ub-btn small ink" disabled={busy} onClick={() => onPay(b)}>{c.retry}</button><button className="ub-btn small" disabled={busy} onClick={() => onDrop(b)}>{l.drop}</button>
+              <p><b>{l.waits(usd(b.amount), p?.name ?? short(addressOf(b)), b.reference)}</b>{b.why && <><br />{reasonIn(lang, b.why)}. {l.mineNote}</>}</p>
+              {b.why && <button className="ub-btn small ink" disabled={busy} onClick={() => onMine(b)}>{l.mine}</button>}
+              <button className="ub-btn small" disabled={busy} onClick={() => onPay(b)}>{c.retry}</button><button className="ub-btn small" disabled={busy} onClick={() => onDrop(b)}>{l.drop}</button>
             </div>
           );
         })}

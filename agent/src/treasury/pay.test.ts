@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { StrKey } from "@stellar/stellar-sdk";
-import { decide, toHex, type Holding, type TreasuryState } from "./core.ts";
+import { decide, toHex, worstCase, type Holding, type TreasuryState } from "./core.ts";
 import { NETWORKS, addressOf, networkOf, throwaway, validAddress, walletBytes } from "./crosschain.ts";
 import { decidePay, held, type Bill } from "./pay.ts";
 
@@ -37,6 +37,19 @@ test("waits, and says why, for every rule it would break", () => {
   assert.equal(code(state({ price: { usd: 0.97, at: Date.now() } })), "low_price");
   assert.equal(code(state({ price: null, minPrice: 0 })), "pay");
   assert.equal(code(state({ idle: 100, venues: [place("a", 29.99, 5)] })), "short");
+});
+test("knows the most a stolen key could move", () => {
+  const out = (more: Partial<TreasuryState>) => worstCase(state(more)).out;
+  assert.deepEqual(worstCase(state()), { out: 250, stays: 250, people: 1 }); // the limit
+  assert.equal(out({ left: 30 }), 30);
+  assert.equal(out({ idle: 120, total: 120 }), 70); // never the part that must stay ready
+  assert.equal(out({ idle: 60, venues: [place("a", 100, 5)] }), 110); // it could bring money back first
+  assert.equal(out({ idle: 60, venues: [place("a", 100, 5, { rate: { aprPct: 5, utilizationPct: 99, available: 20, open: true } })] }), 30);
+  assert.equal(out({ idle: 20 }), 0);
+  assert.equal(out({ paused: true }), 0);
+  assert.equal(out({ maxPayment: 0 }), 0);
+  assert.equal(out({ payees: [] }), 0);
+  assert.equal(out({ payees: [{ domain: 6, wallet, name: "Studio", allowed: false }] }), 0);
 });
 test("brings back only what is missing, from where it earns least", () => {
   const s = state({ idle: 100, venues: [place("best", 200, 6), place("worst", 200, 2)] });

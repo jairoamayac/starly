@@ -12,10 +12,12 @@
  *   npm run treasury:e2e               full cycle against the real Blend and DeFindex contracts
  *   npm run pay:e2e                    the agent pays on other networks, and is refused (pay-e2e.ts)
  *   npm run x402:e2e                   the treasury buys from a paid service (x402-e2e.ts)
+ *   npm run theft:e2e                  the agent's key is stolen: how much can leave (theft-e2e.ts)
+ *   npm run proofs                     checks on each network every transaction in the README
  */
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { Horizon, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
-import { createTreasury, decide, toHex } from "./core.ts";
+import { createTreasury, decide, toHex, worstCase } from "./core.ts";
 import { PAY_NETWORKS, addressOf, createCrosschain, networkByDomain, payeeKey, validAddress } from "./crosschain.ts";
 import { createPayer, held, type Bill } from "./pay.ts";
 
@@ -166,6 +168,8 @@ if (cmd === "create") {
     for (const v of s.venues) console.log(`  ${v.name.padEnd(11)}${usd(v.value)}   ${v.rate ? `${v.rate.aprPct.toFixed(2)}%`.padStart(7) : "no rate"}  ${v.allowed ? "allowed" : "not allowed"}`);
     console.log(`  dollar ${s.price ? `$${s.price.usd.toFixed(4)} (floor $${s.minPrice})` : "no price"}   up to ${s.maxPayment} per payment, delivery up to ${s.maxFee}`);
     for (const p of s.payees) console.log(`  pays ${p.name}: ${networkByDomain(p.domain)?.name ?? p.domain} ${addressOf(p)}${p.allowed ? "" : "  OFF"}`);
+    const w = worstCase(s);
+    console.log(`  if the agent's key were stolen now: 0 to a stranger, up to ${w.out.toFixed(2)} to ${w.people} approved, ${w.stays.toFixed(2)} stays`);
     for (const b of bills()) console.log(`  bill ${b.reference}: ${b.amount}`);
     console.log("  next: ", decide(s, held(s, bills())));
   } else if (cmd === "history") {

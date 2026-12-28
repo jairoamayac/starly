@@ -91,6 +91,18 @@ export type TreasuryState = {
   earned: number;
   venues: Holding[];
 };
+/**
+ * The most that could leave right now if someone stole the agent's key. It follows from the
+ * contract's rules: a stranger gets nothing, and approved people get at most what is left of
+ * the limit, counting what can be brought back and never the part that must stay ready. The
+ * price and the delivery fee can only lower it. theft-e2e.ts tries it for real.
+ */
+export function worstCase(s: TreasuryState): { out: number; stays: number; people: number } {
+  const people = s.payees.filter((p) => p.allowed).length;
+  const reach = s.idle + s.venues.reduce((n, v) => n + Math.min(v.value, v.rate?.available ?? v.value), 0);
+  const out = s.paused || !s.pays || !people || s.maxPayment <= 0 ? 0 : Math.max(0, Math.min(s.left, reach - s.minIdle));
+  return { out, stays: s.total - out, people };
+}
 export type Plan =
   | { do: "allocate" | "recall"; venue: string; name: string; amount: number; reason: string; code: string }
   | { do: "wait"; reason: string; code: string };
