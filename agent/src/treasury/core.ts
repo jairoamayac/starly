@@ -9,7 +9,7 @@ import {
   authorizeEntry, nativeToScVal, rpc, scValToNative, xdr,
 } from "@stellar/stellar-sdk";
 
-import { decide, verdict, type Payee, type Plan, type Policy, type Rate, type Rules, type TreasuryState, type VenueInfo, type VenueKind } from "./rules.ts";
+import { decide, signature, verdict, type Payee, type Plan, type Policy, type Rate, type Rules, type TreasuryState, type VenueInfo, type VenueKind } from "./rules.ts";
 
 export * from "./rules.ts";
 
@@ -373,10 +373,26 @@ export function createTreasury(cfg: TreasuryConfig) {
   async function nonceOf(id: string, to: string, bill: string) {
     const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${id}:${to}:${bill}`)));
     const nonce = new DataView(digest.buffer).getBigInt64(0);
-    const used = xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
-      contract: new Address(id).toScAddress(), key: xdr.ScVal.scvLedgerKeyNonce(new xdr.ScNonceKey({ nonce })), durability: xdr.ContractDataDurability.temporary,
-    }));
-    return { nonce, used };
+    return { nonce, used: usedKey(id, nonce) };
+  }
+  /** The mark the network leaves when it accepts a signature, so that it never works twice. */
+  const usedKey = (id: string, nonce: any) => xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
+    contract: new Address(id).toScAddress(), key: xdr.ScVal.scvLedgerKeyNonce(new xdr.ScNonceKey({ nonce })), durability: xdr.ContractDataDurability.temporary,
+  }));
+  /**
+   * Whether a payment that someone else sends with our signature went through. Waits until
+   * there is no doubt: the signature is used, or it is too old to be used any more.
+   */
+  async function signedPayment(id: string, transaction: string): Promise<"done" | "never"> {
+    const op = (TransactionBuilder.fromXDR(transaction, cfg.passphrase) as any).operations[0];
+    const mine = (op.auth ?? []).map((a: any) => a.credentials().address()).find((a: any) => Address.fromScAddress(a.address()).toString() === id);
+    if (!mine) throw new Error("That payment does not carry the treasury's signature");
+    for (const last = Number(mine.signatureExpirationLedger()), key = usedKey(id, mine.nonce()); ; await sleep(1500)) {
+      const { entries, latestLedger } = await again(() => server.getLedgerEntries(key));
+      const v = signature(entries.length > 0, latestLedger, last);
+      if (v === "done" || v === "never") return v;
+      if (v === "unknown") throw new Error("Could not tell whether that payment went through. Look at the treasury before paying again.");
+    }
   }
   /** Whether the network has already seen this bill today. */
   const paidDirect = async (id: string, to: string, bill: string) =>
@@ -423,7 +439,7 @@ export function createTreasury(cfg: TreasuryConfig) {
     } catch { /* empty: swap instead */ }
     const path = xdr.ScVal.scvVec([addr(cfg.xlm), addr(cfg.asset.contract)]);
     const out = (await read(cfg.swapRouter, "router_get_amounts_out", i128(toUnits(xlm)), path)) as bigint[];
-    const min = (out[1] * 97n) / 100n;
+    const min = (out[1] * 80n) / 100n; // it is test money: a worse price is better than no demo
     const r = await call(kp, cfg.swapRouter, "swap_exact_tokens_for_tokens", i128(toUnits(xlm)), i128(min), path, addr(kp.publicKey()), u64(Math.floor(Date.now() / 1000) + 600));
     return { ...r, amount: fromUnits(r.result[1]) };
   }
@@ -452,8 +468,8 @@ export function createTreasury(cfg: TreasuryConfig) {
   }
 
   return {
-    cfg, server, link, read, send, outcome, call, attempt, refusedWith, priceOf, readsPrice, state, history, rate, step, agentMove, deposit, withdraw, setPaused, setPolicy, setVenue, ownerRecall,
-    attemptAllocate, attemptTake, attemptDirect, payDirect, paidDirect, fund, getTestDollars, give, dollarsOf, deploy, deployContract,
+    cfg, server, link, read, send, sendNoted, outcome, call, attempt, refusedWith, priceOf, readsPrice, state, history, rate, step, agentMove, deposit, withdraw, setPaused, setPolicy, setVenue, ownerRecall,
+    attemptAllocate, attemptTake, attemptDirect, payDirect, paidDirect, signedPayment, fund, getTestDollars, give, dollarsOf, deploy, deployContract,
   };
 }
 export type Treasury = ReturnType<typeof createTreasury>;

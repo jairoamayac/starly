@@ -8,7 +8,8 @@ import { Pay, type NewPayee } from "./Pay";
 import { Send, type Order } from "./Send";
 import { Hop } from "./brand";
 import { COPY, money, pct, planText, type Copy, type Lang } from "./copy";
-import { cross, payer, shareLink, t as net, type Demo, type Refusal, type Transfer, type Waiting } from "./session";
+import { cross, file, payer, shareLink, t as net, type Demo, type Refusal, type Transfer, type Waiting } from "./session";
+import { travel } from "../../../agent/src/treasury/trip";
 
 export type Tab = "home" | "rules" | "send" | "activity";
 type Rule = "cap" | "place" | "take" | "payee";
@@ -37,6 +38,7 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
   latestDemo.current = demo;
   const patch = useCallback((f: (d: Demo) => Partial<Demo>) => { const d = { ...latestDemo.current!, ...f(latestDemo.current!) }; latestDemo.current = d; save!(d); }, [save]);
   const track = useCallback((x: Transfer) => patch((d) => ({ transfers: [x, ...(d.transfers ?? []).filter((y) => y.id !== x.id)].sort((a, b) => b.at.localeCompare(a.at)) })), [patch]);
+  const forget = useCallback((id: string) => patch((d) => ({ transfers: (d.transfers ?? []).filter((x) => x.id !== id) })), [patch]);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => setError(null), [tab]);
@@ -148,29 +150,17 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
     }
   }); };
 
-  /** Each stage is saved as it happens, so trying again picks up where it stopped. */
   const journey = async (o: Order, from?: Transfer) => {
     const to = networkOf(o.net), fee = await cross.fee(to);
     if (o.amount <= fee) throw new Error(c.send.small(usd(fee)));
-    let x = from ? { ...from, fee } : null;
-    if (!x) {
-      const out = await net.withdraw(owner(), id, owner().publicKey(), o.amount);
-      x = { ...o, id: out.hash, at: new Date().toISOString(), fee, stage: "out", outTx: out.hash };
-      track(x);
-    }
-    if (x.stage === "out") {
-      await cross.prepare(owner(), o.amount);
-      track((x = { ...x, stage: "ready" }));
-    }
-    try {
-      track((x = { ...x, tx: await cross.burn(owner(), to, o.to, o.amount, fee), stage: "sent" }));
-    } catch (e) {
-      const { hash } = e as { hash?: string };
-      if (!hash) throw e;
-      track({ ...x, tx: hash, stage: "sent" }); // no answer in time: Circle will tell whether it left
-    }
+    await travel(from ?? null, {
+      outcome: net.outcome,
+      withdraw: (signed) => net.withdraw(owner(), id, owner().publicKey(), o.amount, signed),
+      prepare: () => cross.prepare(owner(), o.amount),
+      burn: (signed) => cross.burn(owner(), to, o.to, o.amount, fee, signed),
+    }, (x) => track({ net: o.net, to: o.to, amount: o.amount, bill: from?.bill, ...x, fee }), forget);
   };
-  const travel = (o: Order, from?: Transfer) => run("send", () => journey(o, from));
+  const sendOut = (o: Order, from?: Transfer) => run("send", () => journey(o, from));
   /** A bill outside the agent's rules: the owner pays this one, and the rules stay as they are. */
   const payMine = (b: Waiting) => { setWay("you"); return run("send", async () => {
     const to = networkByDomain(b.domain)!, home = to.id === "stellar", order: Order = { net: to.id, to: addressOf(b), amount: b.amount };
@@ -331,7 +321,7 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
             last={transfers.find((x) => x.agent)} paid={transfers.filter((x) => x.agent).length} error={err("pay", "approve", "payee_set", "payee")} refusal={last?.pay && last.code !== "ok" && checked}
             onApprove={approve} onSet={(p, on) => run("payee_set", () => payer.setPayee(owner(), id, p, on))} onPay={pay} onMine={payMine} onDrop={drop} onTry={() => attempt("payee")} />
           : <Send c={c} usd={usd} ready={s.idle} busy={!!busy} working={busy === "send"} last={transfers.find((x) => !x.agent)} error={err("send")}
-            onSend={(o) => travel(o)} onRetry={(x) => travel(x, x)} />}
+            onSend={(o) => sendOut(o)} onRetry={(x) => sendOut(x, x)} />}
         </>
       )}
 
@@ -357,7 +347,7 @@ function Guide({ c, demo, started, busy, attempts, canStart, canReturn, onStart,
   const ok = [started, demo.refusals.length > 0, !!demo.returned];
   const now = ok.indexOf(false);
   if (now === -1) return (
-    <section className="ub-card lilac ub-finish"><img src="/art/beat.webp" alt="" width="720" height="720" /><h2>{c.guideDone}</h2><p>{c.guideDoneLead}</p>
+    <section className="ub-card lilac ub-finish"><img src={file("art/beat.webp")} alt="" width="720" height="720" /><h2>{c.guideDone}</h2><p>{c.guideDoneLead}</p>
       {error}{next}</section>
   );
   const steps = [["work", c.g1, c.g1b], ["stop", c.g2, c.g2b], ["back", c.g3, c.g3b]];
@@ -368,7 +358,7 @@ function Guide({ c, demo, started, busy, attempts, canStart, canReturn, onStart,
       <ol>
         {steps.map(([img, h, p], i) => (
           <li key={img} className={ok[i] ? "ok" : i === now ? "on" : ""} aria-current={i === now ? "step" : undefined}>
-            <img src={`/art/${img}.webp`} alt="" width="720" height="720" />
+            <img src={file(`art/${img}.webp`)} alt="" width="720" height="720" />
             <div><small>{c.stepN(i + 1)}</small><b>{h}</b>{i === now && <p>{p}</p>}</div>
             {ok[i] && <span aria-hidden>✓</span>}
           </li>

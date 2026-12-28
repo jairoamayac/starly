@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { StrKey } from "@stellar/stellar-sdk";
 import { toHex } from "./core.ts";
 import { NETWORKS, addressOf, networkOf, throwaway, validAddress, walletBytes } from "./crosschain.ts";
-import { decide, decidePay, gather, held, verdict, worstCase, type Bill, type Holding, type TreasuryState } from "./rules.ts";
+import { decide, decidePay, gather, held, signature, verdict, worstCase, type Bill, type Holding, type TreasuryState } from "./rules.ts";
 
 const base = networkOf("base");
 const wallet = toHex(walletBytes(base, "0x00000000000000000000000000000000000000Aa"));
@@ -104,4 +104,11 @@ test("only says a payment never happened when there is no doubt", () => {
   assert.equal(seen("NOT_FOUND", s + 30), "wait"); // it can still enter
   assert.equal(seen("NOT_FOUND", s + 62), "never"); // its time limit passed
   assert.equal(seen("NOT_FOUND", s + 900_000, s + 1), "unknown"); // the network no longer remembers
+});
+
+test("a signature somebody else sends is over only when nobody can use it any more", () => {
+  assert.equal(signature(true, 90, 100), "done");
+  assert.equal(signature(false, 99, 100), "wait"); // it can still be used
+  assert.equal(signature(false, 100, 100), "never"); // that was its last ledger
+  assert.equal(signature(false, 101, 100), "unknown"); // the mark is erased with it, so silence says nothing
 });

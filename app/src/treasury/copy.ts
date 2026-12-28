@@ -4,7 +4,6 @@ export type Lang = "en" | "es";
 const en = {
   built: "Built on",
   net: "Test money",
-  bridge: "Cash in and out",
   chapters: [
     ["Idle cash, now upbeat.", "An agent puts your startup's dollars to work and pays the bills, inside limits a contract enforces."],
     ["Still money earns nothing.", "You will not need most of it for months. Today it just sleeps in the account."],
@@ -71,7 +70,7 @@ const en = {
   ratesNote: "Live estimates from the test network. They change all the time and are not what real money would earn.",
   test: "Test your rules",
   testLead: "Send a forbidden order signed by the agent. The refusal stays public.",
-  tries: { cap: "Go over the limit", place: "Use a blocked place", take: "Take the money", payee: "Pay a wallet you never approved" },
+  tries: { cap: "Go over the limit", place: "Use a blocked place", take: "Take the money", payee: "Pay someone you never approved" },
   sending: "Sending…",
   refused: { OverCap: "Refused: over your limit", VenueNotAllowed: "Refused: that place is not on your list", NotOwner: "Refused: only the owner can take money out", Paused: "Refused: the agent is paused", BelowMinIdle: "Refused: too little would stay ready", NotEnough: "There is not enough ready money for that",
     PayeeNotApproved: "Refused: you never approved who receives it", OverMaxPayment: "Refused: too much for one payment", FeeTooHigh: "Refused: the delivery fee is over your limit", AlreadyPaid: "That bill was already paid",
@@ -85,7 +84,7 @@ const en = {
   moves: { deposited: "Deposit", withdrawn: "Withdrawal", allocated: "Put to work in", recalled: "Brought back from", collected: "Arrived from another network", policy_set: "Rules changed", agent_set: "Agent changed" } as Record<string, string>,
   ruleChange: (a: string, b: string) => `Up to ${a} a day, ${b} kept ready`,
   pausedOn: "Agent paused", pausedOff: "Agent resumed", venueOn: "Allowed", venueOff: "Blocked",
-  notDone: "It did not go through", unsure: "No answer yet, so it may have gone through. Check Activity first. If it was a bill, press again: we ask the network before paying.", badLimit: "Enter a number from 0 to 1,000,000",
+  notDone: "It did not go through", unsure: "No answer yet, so it may have gone through. Check Activity first. If it was a payment, use its button to finish: we ask the network before sending anything.", badLimit: "Enter a number from 0 to 1,000,000",
   code: "Code",
   send: {
     title: "Send to another network", lead: "It leaves your treasury on Stellar and lands on the network you pick. Only you can sign this.",
@@ -96,7 +95,7 @@ const en = {
     route: "The trip", idle: "Pick a network and an amount. You will follow the trip here.",
     steps: ["Out of the treasury", "Ready to travel", "Left Stellar", "Confirmed by Circle", "Arrived"],
     took: (s: number) => `Arrived in ${s} seconds`, seeOut: "Proof on Stellar", seeIn: (n: string) => `Proof on ${n}`,
-    failed: "The delivery failed. The proof shows where it stopped.", stuck: "It stopped halfway. The money is in your account and nothing was sent twice.",
+    failed: "The delivery failed. The proof shows where it stopped.", stuck: "It stopped halfway. Press the button to finish: first we ask the network how far it got, so nothing goes out twice.",
     bnb: "BNB Chain is not on the list because Circle does not carry this dollar there.",
     swap: "On the test network this dollar is a different token, so we exchange it one to one before it travels.",
   },
@@ -106,7 +105,7 @@ const en = {
     filters: { all: "All", agent: "Agent", owner: "You", refused: "Refused", sent: "Sent out" },
     today: "Today", yesterday: "Yesterday", none: "Nothing of this kind yet.", more: "Details",
     who: "Signed by", agent: "The agent", owner: "The owner", anyone: "Anyone can", why: "Reason", place: "Place", recipient: "Recipient", id: "Record code", fee: "Delivery fee, at most",
-    sentTo: (n: string) => (n === "Stellar" ? "Paid on Stellar" : `Sent to ${n}`), state: { out: "Halfway", ready: "Halfway", sent: "On its way", confirmed: "Almost there", arrived: "Arrived", failed: "Failed" } as Record<string, string>,
+    sentTo: (n: string) => (n === "Stellar" ? "Paid on Stellar" : `Sent to ${n}`), state: { leaving: "Halfway", out: "Halfway", ready: "Halfway", sent: "On its way", confirmed: "Almost there", arrived: "Arrived", failed: "Failed" } as Record<string, string>,
     refusedWhy: "The contract stopped it. No money moved.",
   },
   next: "Pay someone on another network",
@@ -127,7 +126,7 @@ const en = {
   worst: {
     title: "If someone stole the agent's key right now", stranger: "Could reach a stranger",
     people: (n: number) => (n === 1 ? "Could go to the one person you approved" : `Could go to the ${n} people you approved`), upTo: (a: string) => `up to ${a}`, stays: "Would stay in the treasury",
-    note: (h: string) => `The contract sets this, not the agent. The limit starts again in ${h}. Pause the agent and nothing can leave.`, paused: "The agent is paused, so its key cannot move anything.",
+    note: (h: string) => `The contract sets this, not the agent. The limit starts again in ${h}, and then this amount could leave once more, until you pause the agent.`, paused: "The agent is paused, so its key cannot move anything.",
   },
   credits: "Credits",
   creditsPage: {
@@ -144,7 +143,6 @@ const en = {
 const es: typeof en = {
   built: "Hecho sobre",
   net: "Dinero de prueba",
-  bridge: "Entrar y sacar dinero",
   chapters: [
     ["Tu dinero quieto, ahora con ritmo.", "Un agente pone a rendir tus dólares y paga tus facturas, con límites que un contrato hace cumplir."],
     ["El dinero quieto no gana nada.", "La mayor parte no la vas a necesitar en meses. Hoy solo duerme en la cuenta."],
@@ -211,7 +209,7 @@ const es: typeof en = {
   ratesNote: "Estimaciones en vivo de la red de pruebas. Cambian todo el tiempo y no son lo que ganaría dinero real.",
   test: "Pon a prueba tus reglas",
   testLead: "Envía una orden prohibida firmada por el agente. El rechazo queda público.",
-  tries: { cap: "Pasarse del límite", place: "Usar un lugar bloqueado", take: "Llevarse el dinero", payee: "Pagarle a una billetera que nunca aprobaste" },
+  tries: { cap: "Pasarse del límite", place: "Usar un lugar bloqueado", take: "Llevarse el dinero", payee: "Pagarle a alguien que nunca aprobaste" },
   sending: "Enviando…",
   refused: { OverCap: "Rechazado: supera tu límite", VenueNotAllowed: "Rechazado: ese lugar no está en tu lista", NotOwner: "Rechazado: solo el dueño puede sacar dinero", Paused: "Rechazado: el agente está en pausa", BelowMinIdle: "Rechazado: quedaría muy poco listo", NotEnough: "No hay suficiente dinero listo para eso",
     PayeeNotApproved: "Rechazado: nunca aprobaste a quien lo recibe", OverMaxPayment: "Rechazado: es mucho para un solo pago", FeeTooHigh: "Rechazado: la comisión de entrega supera tu límite", AlreadyPaid: "Esa factura ya se había pagado",
@@ -225,7 +223,7 @@ const es: typeof en = {
   moves: { deposited: "Depósito", withdrawn: "Retiro", allocated: "Puesto a rendir en", recalled: "Traído de vuelta desde", collected: "Llegó desde otra red", policy_set: "Reglas cambiadas", agent_set: "Agente cambiado" },
   ruleChange: (a, b) => `Hasta ${a} al día, ${b} siempre listos`,
   pausedOn: "Agente en pausa", pausedOff: "Agente reanudado", venueOn: "Permitido", venueOff: "Bloqueado",
-  notDone: "No se completó", unsure: "Todavía no hay respuesta, así que pudo haber salido. Mira primero Actividad. Si era una factura, vuelve a intentarlo: preguntamos a la red antes de pagar.", badLimit: "Escribe un número entre 0 y 1.000.000",
+  notDone: "No se completó", unsure: "Todavía no hay respuesta, así que pudo haber salido. Mira primero Actividad. Si era un pago, termínalo con su botón: le preguntamos a la red antes de enviar nada.", badLimit: "Escribe un número entre 0 y 1.000.000",
   code: "Código",
   send: {
     title: "Enviar a otra red", lead: "Sale de tu tesorería en Stellar y llega a la red que elijas. Solo tú puedes firmarlo.",
@@ -236,7 +234,7 @@ const es: typeof en = {
     route: "El viaje", idle: "Elige una red y un monto. Aquí vas a seguir el viaje.",
     steps: ["Salió de la tesorería", "Listo para viajar", "Salió de Stellar", "Confirmado por Circle", "Llegó"],
     took: (s) => `Llegó en ${s} segundos`, seeOut: "Comprobante en Stellar", seeIn: (n) => `Comprobante en ${n}`,
-    failed: "La entrega falló. El comprobante muestra dónde se detuvo.", stuck: "Se detuvo a mitad de camino. El dinero está en tu cuenta y nada se envió dos veces.",
+    failed: "La entrega falló. El comprobante muestra dónde se detuvo.", stuck: "Se detuvo a mitad de camino. Toca el botón para terminar: primero le preguntamos a la red hasta dónde llegó, así nada sale dos veces.",
     bnb: "BNB Chain no está en la lista porque Circle no lleva este dólar hasta allá.",
     swap: "En la red de pruebas este dólar es un activo distinto, así que lo cambiamos uno a uno antes de viajar.",
   },
@@ -246,7 +244,7 @@ const es: typeof en = {
     filters: { all: "Todo", agent: "Agente", owner: "Tú", refused: "Rechazado", sent: "Enviado" },
     today: "Hoy", yesterday: "Ayer", none: "Todavía no hay nada de este tipo.", more: "Detalles",
     who: "Firmado por", agent: "El agente", owner: "El dueño", anyone: "Cualquiera puede", why: "Motivo", place: "Lugar", recipient: "Destinatario", id: "Código de registro", fee: "Comisión de entrega, máximo",
-    sentTo: (n) => (n === "Stellar" ? "Pagado en Stellar" : `Enviado a ${n}`), state: { out: "A mitad de camino", ready: "A mitad de camino", sent: "En camino", confirmed: "Por llegar", arrived: "Llegó", failed: "Falló" },
+    sentTo: (n) => (n === "Stellar" ? "Pagado en Stellar" : `Enviado a ${n}`), state: { leaving: "A mitad de camino", out: "A mitad de camino", ready: "A mitad de camino", sent: "En camino", confirmed: "Por llegar", arrived: "Llegó", failed: "Falló" },
     refusedWhy: "El contrato lo detuvo. No se movió dinero.",
   },
   next: "Pagarle a alguien en otra red",
@@ -267,7 +265,7 @@ const es: typeof en = {
   worst: {
     title: "Si alguien robara la llave del agente ahora", stranger: "Podría llegarle a un desconocido",
     people: (n) => (n === 1 ? "Podría ir a la única persona que aprobaste" : `Podría ir a las ${n} personas que aprobaste`), upTo: (a) => `hasta ${a}`, stays: "Se quedaría en la tesorería",
-    note: (h) => `Esto lo decide el contrato, no el agente. El límite vuelve a empezar en ${h}. Si pausas al agente, no puede salir nada.`, paused: "El agente está en pausa: su llave no puede mover nada.",
+    note: (h) => `Esto lo decide el contrato, no el agente. El límite vuelve a empezar en ${h}, y entonces podría salir otra vez esta cantidad, hasta que pauses al agente.`, paused: "El agente está en pausa: su llave no puede mover nada.",
   },
   credits: "Créditos",
   creditsPage: {

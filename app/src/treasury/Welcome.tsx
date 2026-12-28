@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Rate } from "../../../agent/src/treasury/core";
 import { COPY, money, pct, type Lang } from "./copy";
 import { Story } from "./Story";
-import { DEMO_CASH, cfg, type Rules } from "./store";
+import { DEMO_CASH, cfg, file, type Rules } from "./store";
 
 export function Welcome({ lang, onOpen, onWatch }: { lang: Lang; onOpen: (r?: Rules) => void; onWatch?: () => void }) {
   const c = COPY[lang];
@@ -18,12 +18,12 @@ export function Welcome({ lang, onOpen, onWatch }: { lang: Lang; onOpen: (r?: Ru
       </div>
       <section className="ub-why">
         {c.why.map(([img, h, p]) => (
-          <article key={img} className={img}><img src={`/art/${img}.webp`} alt="" width="720" height="720" loading="lazy" decoding="async" /><h2>{h}</h2><p>{p}</p></article>
+          <article key={img} className={img}><img src={file(`art/${img}.webp`)} alt="" width="720" height="720" loading="lazy" decoding="async" /><h2>{h}</h2><p>{p}</p></article>
         ))}
       </section>
       <section className="ub-last">
         <div><h2>{c.last}</h2><p>{c.lastLead}</p>{open}</div>
-        <img src="/art/beat.webp" alt="" width="720" height="720" loading="lazy" decoding="async" />
+        <img src={file("art/beat.webp")} alt="" width="720" height="720" loading="lazy" decoding="async" />
       </section>
     </main>
   );

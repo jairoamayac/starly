@@ -14,7 +14,8 @@ import { fromUnits, toHex, type Treasury } from "./core.ts";
 import { STELLAR, walletBytes } from "./crosschain.ts";
 import { decidePay, type PayPlan } from "./pay.ts";
 
-export type Purchase = { plan: PayPlan; paid: boolean; price?: number; tx?: string; body?: unknown };
+/** `paid` is what the network says, whatever the service answered. `problem` is set when it did not deliver. */
+export type Purchase = { plan: PayPlan; paid: boolean; price?: number; tx?: string; body?: unknown; problem?: string };
 
 export async function buy(t: Treasury, agent: Keypair, id: string, url: string, saw?: (p: PayPlan, hash?: string) => void): Promise<Purchase> {
   const network = "stellar:testnet" as const;
@@ -43,9 +44,13 @@ export async function buy(t: Treasury, agent: Keypair, id: string, url: string, 
   }
   if (plan.do !== "pay") return { plan, paid: false, price };
   const payment = await client.createPaymentPayload(asked);
-  const second = await fetch(url, { headers: client.encodePaymentSignatureHeader(payment) });
-  const body = await second.json().catch(() => null);
-  if (!second.ok) throw new Error(`The service did not accept the payment: ${second.status} ${JSON.stringify(body)}`);
+  const second = await fetch(url, { headers: client.encodePaymentSignatureHeader(payment) }).catch(() => null);
+  const body = await second?.json().catch(() => null);
+  if (!second?.ok) {
+    // An error does not say whether the money left: the facilitator may have sent it already.
+    const paid = (await t.signedPayment(id, String(payment.payload.transaction))) === "done";
+    return { plan, paid, price, body, problem: `${second ? `The service answered ${second.status}` : "The service did not answer"}. ${paid ? "The payment did go through" : "Nothing was paid, and that signature no longer works, so it is safe to try again"}` };
+  }
   const receipt = client.getPaymentSettleResponse((n) => second.headers.get(n));
   return { plan, paid: receipt.success, price, tx: receipt.transaction, body };
 }

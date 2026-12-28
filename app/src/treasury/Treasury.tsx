@@ -118,7 +118,7 @@ export default function Treasury() {
           onLeave={() => { save(null); setMode("welcome"); setTab("home"); }} />
       )}</Suspense>
 
-      <footer className="ub-foot"><span><a href="#credits">{c.credits}</a><a href="#bridge">{c.bridge}</a><a href={REPO} target="_blank" rel="noreferrer">{c.code}</a></span>
+      <footer className="ub-foot"><span><a href="#credits">{c.credits}</a><a href={REPO} target="_blank" rel="noreferrer">{c.code}</a></span>
       </footer>
       {board && nav("down")}
     </div>

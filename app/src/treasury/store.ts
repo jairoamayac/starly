@@ -5,7 +5,11 @@
 import type { TreasuryConfig } from "../../../agent/src/treasury/core";
 import type { NetworkId } from "../../../agent/src/treasury/crosschain";
 import type { Bill } from "../../../agent/src/treasury/pay";
+import type { Trip } from "../../../agent/src/treasury/trip";
 import raw from "../../../agent/treasury.json";
+
+/** A file of `public/`, wherever the page is served from. */
+export const file = (path: string) => `${import.meta.env.BASE_URL}${path}`;
 
 export type Refusal = { rule: string; at: string; tx: string };
 export type Showcase = { id: string; fromLedger: number; refusals: Refusal[]; transfers?: Transfer[] };
@@ -17,11 +21,10 @@ export const cfg: TreasuryConfig = config;
  * Money on its way to another network. Saved at every stage, so a failure or a closed tab
  * never loses track of it and trying again never sends it twice.
  */
-export type Transfer = {
-  id: string; at: string; net: NetworkId; to: string; amount: number; fee: number;
-  stage: "out" | "ready" | "sent" | "confirmed" | "arrived" | "failed";
-  /** Withdrawal from the treasury, departure from Stellar, arrival on the other network. */
-  outTx: string; tx?: string; landed?: string; seconds?: number;
+export type Transfer = Trip & {
+  net: NetworkId; to: string; amount: number; fee: number;
+  /** The arrival on the other network. */
+  landed?: string; seconds?: number;
   /** Set when the agent paid it: who, and the invoice. */
   agent?: { name: string; reference: string };
   /** Set when the owner paid a bill the agent could not. */

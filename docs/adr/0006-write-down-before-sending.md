@@ -24,4 +24,8 @@ Option 3. A transaction carries a limit of 60 seconds. After it, if the network 
 
 ## How we know it still holds
 
-The test of `verdict` covers each answer. We also cut the connection right after sending in the real app, on testnet, and tried again: one payment.
+The test of `verdict` covers each answer. `trip.test.ts` cuts every step of a payment to another network, before and after the network gets it, and tries again: always one payment, and never "sent" without knowing. We did the same in the real app, on testnet.
+
+The first version of this decision left out one step. A payment that stopped at the permission before the departure was shown as sent forever. A review found it, and that is why the steps now live in their own module, `trip.ts`.
+
+With x402 somebody else sends the payment, so there is no transaction hash to ask about. There the agent looks at whether its signature was used (`signature` in `rules.ts`).

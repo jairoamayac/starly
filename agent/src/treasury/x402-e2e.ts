@@ -14,7 +14,7 @@ import { x402HTTPResourceServer } from "@x402/core/http";
 import { ExactStellarScheme } from "@x402/stellar/exact/server";
 import { createTreasury, toHex, toUnits } from "./core.ts";
 import { STELLAR, createCrosschain, walletBytes } from "./crosschain.ts";
-import { createPayer } from "./pay.ts";
+import { createPayer, type PayPlan } from "./pay.ts";
 import { buy } from "./x402.ts";
 
 const FACILITATOR = "https://x402.org/facilitator";
@@ -65,8 +65,11 @@ note("The agent puts the idle money to work", put.plan.do === "allocate", put.pl
 
 const [api, stranger] = await Promise.all([service(good.publicKey(), 0.25, { usdc: 0.9996 }), service(unknown.publicKey(), 0.25, { usdc: 0 })]);
 const before = await t.state(id);
-const got = await buy(t, agent, id, api.url, (p, h) => note("It brings back only what the service costs", p.do === "recall" && p.amount <= 0.27, `${p.do === "recall" ? p.amount : ""}`, h));
-note("The treasury pays the service with x402", got.paid, `${got.price} dollars, answer ${JSON.stringify(got.body)}`, got.tx);
+const saw = (p: PayPlan, h?: string) => note("It brings back only what the service costs", p.do === "recall" && p.amount <= 0.27, `${p.do === "recall" ? p.amount : ""}`, h);
+let got = await buy(t, agent, id, api.url, saw);
+// x402.org is public and sometimes slow. The agent tries again only once it is sure nothing left.
+for (let i = 0; i < 2 && got.problem && !got.paid; i++) { console.log(`     ${got.problem}`); got = await buy(t, agent, id, api.url, saw); }
+note("The treasury pays the service with x402", got.paid && !got.problem, got.problem ?? `${got.price} dollars, answer ${JSON.stringify(got.body)}`, got.tx);
 const after = await t.state(id);
 note("It counts toward the daily limit and is not a loss", Math.abs(after.used - before.used - 0.25) < 1e-6 && after.earned >= 0, `used ${before.used} -> ${after.used}`);
 const agentHolds = await t.dollarsOf(agent.publicKey()).catch(() => 0);

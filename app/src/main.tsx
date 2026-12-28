@@ -2,9 +2,11 @@ import { StrictMode, Suspense, lazy, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import Treasury from "./treasury/Treasury";
 
-// The treasury is the product. Cash in and out, an earlier module, lives at #bridge.
+// The treasury is the product. #bridge, an earlier module, needs its own server (docs/bridge.md),
+// so a published page does not have it.
 const Bridge = lazy(() => import("./App"));
-const isBridge = () => /^#(bridge|docs)/.test(location.hash);
+const HAS_BRIDGE = import.meta.env.DEV || !!import.meta.env.VITE_API_URL;
+const isBridge = () => HAS_BRIDGE && /^#(bridge|docs)/.test(location.hash);
 
 function Root() {
   const [bridge, setBridge] = useState(isBridge);

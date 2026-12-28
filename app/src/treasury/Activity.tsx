@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { addressOf, networkByDomain, networkOf } from "../../../agent/src/treasury/crosschain";
 import type { Move, TreasuryState } from "../../../agent/src/treasury/core";
 import { dayOf, hour, money, reasonIn, short, type Copy, type Lang } from "./copy";
-import { t as net, type Refusal, type Transfer } from "./session";
+import { file, t as net, type Refusal, type Transfer } from "./session";
 
 type Kind = "agent" | "owner" | "refused" | "sent";
 type Item = {
@@ -77,7 +77,7 @@ export function Activity({ c, lang, s, items, moves, loading, id, share }: { c: 
         {(["all", "agent", "owner", "sent", "refused"] as const).map((k) => <button key={k} aria-pressed={only === k} onClick={() => setOnly(k)}>{a.filters[k]}<i>{count(k)}</i></button>)}
       </div>
       {loading ? <section className="ub-card"><p className="ub-muted">{c.loading}</p></section>
-        : !shown.length ? <section className="ub-card ub-none"><img src="/art/sleep.webp" alt="" width="720" height="720" /><p>{items.length ? a.none : c.empty}</p></section>
+        : !shown.length ? <section className="ub-card ub-none"><img src={file("art/sleep.webp")} alt="" width="720" height="720" /><p>{items.length ? a.none : c.empty}</p></section>
         : days.map((d) => (
           <section key={d} className="ub-card ub-day">
             <h2>{d}</h2>

@@ -147,8 +147,12 @@ export function createCrosschain(t: Treasury) {
     await t.give(from, t.cfg.testDollars, short);
   }
 
-  /** Burn on Stellar. Returns the transaction the arrival is tracked by. */
-  async function burn(from: Keypair, net: Network, to: string, amount: number, maxFee: number): Promise<string> {
+  /**
+   * Burn on Stellar. Returns the transaction the arrival is tracked by, and gives it to
+   * `signed` before it is sent (see `outcome` in core.ts). The permission that goes first
+   * moves nothing, so if that is where it stops, there is nothing to look for.
+   */
+  async function burn(from: Keypair, net: Network, to: string, amount: number, maxFee: number, signed?: (hash: string) => void): Promise<string> {
     if (!validAddress(net, to)) throw new Error("That address does not belong to this network");
     if (amount <= maxFee) throw new Error("The amount does not cover the delivery fee");
     const { recipient, hook } = await destination(net, to);
@@ -156,8 +160,8 @@ export function createCrosschain(t: Treasury) {
     const { sequence } = await t.server.getLatestLedger();
     // Exactly this amount, for a few minutes: Circle's contract can never pull more.
     await t.send(from, new Contract(CIRCLE_USDC).call("approve", addr(from.publicKey()), addr(MESSENGER), i128(units), u32(sequence + 200)));
-    const r = await t.send(from, new Contract(MESSENGER).call("deposit_for_burn_with_hook",
-      addr(from.publicKey()), i128(units), u32(net.domain), bytes(recipient), addr(CIRCLE_USDC), bytes(new Uint8Array(32)), i128(toUnits(maxFee)), u32(2000), bytes(hook)));
+    const r = await t.sendNoted(from, [new Contract(MESSENGER).call("deposit_for_burn_with_hook",
+      addr(from.publicKey()), i128(units), u32(net.domain), bytes(recipient), addr(CIRCLE_USDC), bytes(new Uint8Array(32)), i128(toUnits(maxFee)), u32(2000), bytes(hook))], signed);
     return r.hash;
   }
 

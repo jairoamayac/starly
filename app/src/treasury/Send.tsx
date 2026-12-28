@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { NETWORKS, networkOf, throwaway, validAddress, type NetworkId } from "../../../agent/src/treasury/crosschain";
 import type { Copy } from "./copy";
 import { short } from "./copy";
-import { cross, t as net, type Transfer } from "./session";
+import { cross, file, t as net, type Transfer } from "./session";
 import { NetworkLogo } from "./networks";
 
 const STAGES: Transfer["stage"][] = ["out", "ready", "sent", "confirmed", "arrived"];
@@ -76,8 +76,8 @@ export function Send({ c, usd, ready, busy, working, last, error, onSend, onRetr
 
 export function Trip({ c, usd, x, busy, working, onRetry, idle }: { c: Copy; usd: (n: number) => string; x?: Transfer; busy: boolean; working: boolean; onRetry: (x: Transfer) => void; idle?: string }) {
   const l = c.send;
-  if (!x) return <section className="ub-card dark ub-trip empty"><h2>{l.route}</h2><img src="/art/send.webp" alt="" width="720" height="720" /><p className="ub-muted">{idle ?? l.idle}</p></section>;
-  const to = networkOf(x.net), home = x.net === "stellar", bill = x.agent ?? x.bill, done = x.agent || home ? (home ? HOME_STAGES : AGENT_STAGES).indexOf(x.stage) + (x.stage === "failed" ? 0 : 1) : STAGES.indexOf(x.stage), halfway = (x.stage === "out" || x.stage === "ready") && !working;
+  if (!x) return <section className="ub-card dark ub-trip empty"><h2>{l.route}</h2><img src={file("art/send.webp")} alt="" width="720" height="720" /><p className="ub-muted">{idle ?? l.idle}</p></section>;
+  const to = networkOf(x.net), home = x.net === "stellar", bill = x.agent ?? x.bill, done = x.agent || home ? (home ? HOME_STAGES : AGENT_STAGES).indexOf(x.stage) + (x.stage === "failed" ? 0 : 1) : STAGES.indexOf(x.stage), halfway = (x.stage === "leaving" || x.stage === "out" || x.stage === "ready") && !working;
   return (
     <section className="ub-card dark ub-trip" aria-live="polite">
       <div className="ub-between"><h2>{usd(x.amount)}</h2><span className="ub-to"><NetworkLogo id={x.net} size={50} />{to.name}</span></div>

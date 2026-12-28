@@ -46,6 +46,7 @@ Networks: `stellar`, `base`, `solana`, `arc`, `arbitrum`, `avalanche`.
 | `contracts/test-exchange`, `contracts/test-dollars` | Only for testnet |
 | `agent/src/treasury/rules.ts` | What to do and why. Pure functions, imports nothing |
 | `agent/src/treasury/core.ts` | Reads, signatures and sending |
+| `agent/src/treasury/trip.ts` | Dollars the owner sends abroad: saves each step before sending it, imports nothing |
 | `agent/src/treasury/pay.ts` | Paying bills, by the agent or by the owner |
 | `agent/src/treasury/crosschain.ts` | Networks, addresses, Circle's fee and arrivals |
 | `agent/src/treasury/x402.ts` | Buying from a paid service |

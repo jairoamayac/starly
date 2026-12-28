@@ -27,7 +27,7 @@ flowchart LR
     cli[Agent that runs all day]
   end
   subgraph shared [Shared code, agent/src/treasury]
-    rules["rules.ts: what to do and why. Imports nothing"]
+    rules["rules.ts and trip.ts: what to do, why, and how far it got. They import nothing"]
     ports["core.ts, crosschain.ts, pay.ts, x402.ts: talk to the networks"]
   end
   app --> ports

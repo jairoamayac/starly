@@ -8,6 +8,7 @@ import * as T from "three";
 import { Bars, Beat, C, Coin, Coins, Gate, Jar, Puck, Tag, HEAVY, clay, heap, pose, seeded, stack } from "./clay";
 import { useStudioLight } from "./light";
 import { SKY, where, type Story } from "./path";
+import { file } from "../store";
 
 extend({ Group: T.Group, Mesh: T.Mesh, InstancedMesh: T.InstancedMesh, Sprite: T.Sprite, Fog: T.Fog, DirectionalLight: T.DirectionalLight, OrthographicCamera: T.OrthographicCamera, PlaneGeometry: T.PlaneGeometry, SphereGeometry: T.SphereGeometry, CapsuleGeometry: T.CapsuleGeometry, MeshBasicMaterial: T.MeshBasicMaterial, SpriteMaterial: T.SpriteMaterial });
 
@@ -110,7 +111,7 @@ function Medal({ id, name }: { id: string; name: string }) {
       t.anisotropy = 8;
       setMap(t);
     };
-    img.src = `/networks/${id}.svg`;
+    img.src = file(`networks/${id}.svg`);
   }, [id]);
   return (
     <>

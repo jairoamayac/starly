@@ -7,6 +7,7 @@
 import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode } from "react";
 import { COPY, type Lang } from "./copy";
 import type { follow } from "./motion";
+import { file } from "./store";
 import { SKY, type Story as Route } from "./world/path";
 
 const World = lazy(() => import("./world/World"));
@@ -71,7 +72,7 @@ export function Story({ lang, first, end }: { lang: Lang; first: ReactNode; end:
           {step > 1 && ready && <Quiet><Suspense fallback={null}>
             <Grain className="ub-grain" colorBack="#00000000" colors={["#ffffff", "#ffffff66", "#00000055"]} shape="corners" softness={0.9} intensity={0.35} noise={0.55} speed={near && !phone ? 0.6 : 0} minPixelRatio={1} maxPixelCount={phone ? 250_000 : 500_000} />
           </Suspense></Quiet>}
-          <picture className={`ub-poster ${ready || now ? "gone" : ""}`}><source media={PHONE} srcSet="/art/poster-tall.webp" /><img src="/art/poster-wide.webp" alt="" fetchPriority="high" /></picture>
+          <picture className={`ub-poster ${ready || now ? "gone" : ""}`}><source media={PHONE} srcSet={file("art/poster-tall.webp")} /><img src={file("art/poster-wide.webp")} alt="" fetchPriority="high" /></picture>
           <div className={`ub-world ${ready ? "on" : ""}`}>{step > 0 && <Quiet><Suspense fallback={null}><World story={story} active={near} onReady={() => setReady(true)} /></Suspense></Quiet>}</div>
           <nav className={`ub-stops ${NIGHT.includes(now) ? "night" : ""}`}>
             {c.chapters.map(([h], i) => <button key={h} aria-label={c.chapterN(i + 1)} aria-current={now === i ? "step" : undefined} onClick={() => jump(i)}><i /></button>)}
@@ -86,7 +87,7 @@ export function Story({ lang, first, end }: { lang: Lang; first: ReactNode; end:
               <p>{p}</p>
               {i === 0 ? first : i === c.chapters.length - 1 ? end : null}
             </div>
-            {!live && <img src={`/art/${PICTURES[i]}.webp`} alt="" width="720" height="720" loading={i ? "lazy" : undefined} decoding="async" />}
+            {!live && <img src={file(`art/${PICTURES[i]}.webp`)} alt="" width="720" height="720" loading={i ? "lazy" : undefined} decoding="async" />}
           </section>
         ))}
       </div>

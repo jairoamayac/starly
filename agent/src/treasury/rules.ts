@@ -195,6 +195,16 @@ export function verdict(r: { status: string; latestLedgerCloseTime: number; olde
   return Number(r.latestLedgerCloseTime) * 1000 > signedAt + 61_000 ? "never" : "wait";
 }
 
+/**
+ * The same question for a signature that someone else sends (x402). The network marks it as
+ * used, and the mark lasts exactly as long as the signature could: until ledger `last`. Seen
+ * unused at that ledger, nobody can use it any more. Past it, the mark is gone too.
+ */
+export function signature(used: boolean, ledger: number, last: number): "done" | "never" | "wait" | "unknown" {
+  if (used) return "done";
+  return ledger < last ? "wait" : ledger === last ? "never" : "unknown";
+}
+
 /** Money to keep aside for bills that will go out once the limit, the fee or the price allows. */
 export function held(s: TreasuryState, bills: Bill[]): number {
   return bills.filter((b) => b.amount <= Math.min(s.maxPayment, s.cap) && s.payees.some((p) => p.allowed && payeeKey(p) === payeeKey(b))).reduce((n, b) => n + b.amount, 0);
