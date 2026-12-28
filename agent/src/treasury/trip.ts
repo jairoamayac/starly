@@ -25,11 +25,10 @@ export async function travel(from: Trip | null, go: Steps, save: (x: Trip) => vo
   let x = from;
   if (x?.stage === "leaving" && await go.outcome(x.outTx, Date.parse(x.at)) === "never") { forget(x.id); x = null; }
   if (!x) {
-    let tx = "";
-    const at = () => new Date().toISOString();
-    await go.withdraw((hash) => { tx = hash; save({ id: tx, at: at(), stage: "leaving", outTx: tx }); })
+    let tx = "", at = "";
+    await go.withdraw((hash) => { tx = hash; at = new Date().toISOString(); save({ id: tx, at, stage: "leaving", outTx: tx }); })
       .catch((e) => { if (tx && !e.hash) forget(tx); throw e; }); // without a hash there is no doubt: it did not leave
-    x = { id: tx, at: at(), stage: "out", outTx: tx };
+    x = { id: tx, at, stage: "out", outTx: tx };
   } else if (x.stage === "leaving") x = { ...x, stage: "out" };
   save(x);
   let tx = x.burn && await go.outcome(x.burn.tx, x.burn.at) === "done" ? x.burn.tx : "";

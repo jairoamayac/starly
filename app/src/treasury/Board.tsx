@@ -140,15 +140,15 @@ export function Board({ lang, tab, id, fromLedger, refusals, transfers = [], dem
     const keep = (why?: string) => patch((d) => ({ bills: [...(d.bills ?? []).filter((x) => !same(x, b)), { ...b, why }] }));
     keep();
     setNow("");
-    const began = Date.now(), home = networkByDomain(b.domain)!.id === "stellar";
+    const home = networkByDomain(b.domain)!.id === "stellar";
     try {
       const r = await payer.settle(agent(), id, b, (p) => p.do === "recall" && setNow(planText(lang, p, usd)));
       if (!r.done) return keep(r.plan.reason);
       drop(b);
       if (r.plan.do !== "pay") throw new Error(c.refused.AlreadyPaid);
       setLast({ code: "ok", pay: true });
-      const at = new Date().toISOString();
-      track({ id: r.hash!, at, net: networkByDomain(b.domain)!.id, to: addressOf(b), amount: b.amount, fee: r.plan.fee, stage: home ? "arrived" : "sent", seconds: home ? Math.round((Date.now() - began) / 1000) : undefined, outTx: r.hash!, tx: r.hash, agent: { name: r.plan.name, reference: b.reference } });
+      const sentAt = r.sentAt ?? Date.now();
+      track({ id: r.hash!, at: new Date(sentAt).toISOString(), net: networkByDomain(b.domain)!.id, to: addressOf(b), amount: b.amount, fee: r.plan.fee, stage: home ? "arrived" : "sent", seconds: home ? Math.round((Date.now() - sentAt) / 1000) : undefined, outTx: r.hash!, tx: r.hash, agent: { name: r.plan.name, reference: b.reference } });
     } finally {
       setNow("");
     }

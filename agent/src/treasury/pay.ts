@@ -30,15 +30,17 @@ export function createPayer(t: Treasury, x: Crosschain) {
   const feeFor = (b: Bill) => x.fee(networkByDomain(b.domain)!);
 
   /** One review of one bill: at most one move. */
-  async function step(agent: Keypair, id: string, b: Bill): Promise<{ plan: PayPlan; hash?: string; done: boolean }> {
+  async function step(agent: Keypair, id: string, b: Bill): Promise<{ plan: PayPlan; hash?: string; sentAt?: number; done: boolean }> {
     if (await isPaid(id, b)) return { plan: { do: "wait", code: "paid", reason: `Bill ${b.reference} is already paid` }, done: true };
     const [s, fee] = await Promise.all([t.state(id), feeFor(b)]);
     const plan = decidePay(s, b, fee);
     if (plan.do === "wait") return { plan, done: false };
     if (plan.do === "pay") {
-      if (b.domain === STELLAR.domain) return { plan, hash: (await t.payDirect(agent, id, addressOf(b), b.amount, b.reference)).hash, done: true };
-      if (t.cfg.cctp.exchange) await x.stock(agent, b.amount); // testnet only
-      return { plan, hash: (await t.call(agent, id, "pay", ...args(b, plan.fee, plan.reason))).hash, done: true };
+      const home = b.domain === STELLAR.domain;
+      if (!home && t.cfg.cctp.exchange) await x.stock(agent, b.amount); // testnet only
+      const sentAt = Date.now();
+      const { hash } = await (home ? t.payDirect(agent, id, addressOf(b), b.amount, b.reference) : t.call(agent, id, "pay", ...args(b, plan.fee, plan.reason)));
+      return { plan, hash, sentAt, done: true };
     }
     return { plan, hash: (await t.agentMove(agent, id, plan)).hash, done: false };
   }
