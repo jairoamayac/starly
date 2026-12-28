@@ -1,0 +1,61 @@
+# For agents working in this repository
+
+Upbeat is a treasury on Stellar testnet. The contract holds the money and the rules; the agent only proposes. Read [README.md](README.md) for the product.
+
+## Run it and check it
+
+Needs Node.js 22+. For contracts, also Rust with the `wasm32v1-none` target and Stellar CLI 27.
+
+```bash
+cd agent && npm install && npx tsc && npm test    # rules of the agent, no network
+npm run pay:e2e                                   # about 2.5 min, testnet: "all checks passed"
+npm run x402:e2e                                  # about 1 min
+npm run orbit:e2e                                 # about 1 min
+npm run treasury:e2e                              # about 2 min
+cd ../app && npm install && npm run build         # typecheck and bundle
+npm run dev                                       # http://localhost:5173
+cd ../contracts && cargo test --locked && stellar contract build
+```
+
+The testnet scripts create and fund their own accounts, so they need no keys, and they can run at the same time. They print one line per check with a link to the transaction, exit with 1 if any check fails, and save results in `agent/artifacts/`.
+
+If one fails with a timeout or "faucet did not answer", testnet is busy: run it again before changing code. If the dispenser of test dollars is empty, `npm run treasury -- refill` tops it up.
+
+## Drive a treasury yourself
+
+From `agent/`:
+
+```bash
+npm run treasury -- create                                  # keys saved in .env.treasury, ignored by git
+npm run treasury -- approve base 0xADDRESS "Design studio"  # signed by the owner
+npm run treasury -- bill "Design studio" 20 INV-001         # leave a bill for the agent
+npm run treasury -- agent                                   # reviews once a minute, pays or explains
+npm run treasury -- history                                 # every move with its reason
+```
+
+Networks: `stellar`, `base`, `solana`, `arc`, `arbitrum`, `avalanche`.
+
+## Where things are
+
+| Path | What |
+|---|---|
+| `contracts/policy-treasury/src/lib.rs` | The contract: rules, payments and `__check_auth`. Its tests are in `test.rs` |
+| `contracts/policy-treasury/src/cctp.rs`, `oracle.rs` | Interfaces of Circle and Reflector |
+| `contracts/test-exchange`, `contracts/test-dollars` | Only for testnet |
+| `agent/src/treasury/core.ts` | Reads, signatures and where to put idle money |
+| `agent/src/treasury/pay.ts` | Whether to pay a bill, wait or bring money back |
+| `agent/src/treasury/crosschain.ts` | Networks, addresses, Circle's fee and arrivals |
+| `agent/src/treasury/x402.ts` | Buying from a paid service |
+| `agent/treasury.json` | Contract addresses, WASM hash and default policy |
+| `app/src/treasury` | The app. It imports the agent's code, so a change there reaches both |
+| `contracts/bridge-router`, `agent/src/*.ts` | The first module, described in [docs/bridge.md](docs/bridge.md) |
+
+## Rules for changes
+
+- Testnet only. Never write, print or commit a secret key (`S…`) or a seed phrase.
+- A limit belongs in the contract. The agent may be stricter, never the only one checking.
+- Every rule needs a test that breaks it and expects the exact error.
+- Every order of the agent carries a reason, and when it does nothing it says why.
+- The app shows people plain words: "account", "dollars", "proof". No blockchain terms. Text lives in `copy.ts`, in English and Spanish.
+- After changing the contract: `cargo test`, `stellar contract build`, `npm run treasury -- upload`, run the four testnet scripts, `npm run showcase`, and update the hashes in the README. They must all come from the same WASM.
+- Commits in English, Conventional Commits.

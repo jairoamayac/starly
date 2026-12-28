@@ -1,6 +1,6 @@
 # Confluence: cash in and out
 
-> This is the first module of the project, built on 20 December 2026 and not submitted to any other hackathon.
+> This is the first module of the project, built on 20 December 2026. Like the rest, it was not submitted to any other hackathon.
 > The main product is now the [treasury](../README.md). This app is still there, at `#bridge`. Since 28 December its idle allocation points to
 > Blend v2.1; the Blend transactions listed below were made in the older v2 pool.
 
