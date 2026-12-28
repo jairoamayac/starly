@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, "feat/**"]
 
 jobs:
   contracts:
@@ -28,10 +28,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libdbus-1-dev libudev-dev pkg-config
           mkdir -p "$HOME/.local/bin"
-          curl -sSfL "https://github.com/stellar/stellar-cli/releases/download/v27.0.0/stellar-cli-27.0.0-x86_64-unknown-linux-gnu.tar.gz" \
+          curl -sSfL "https://github.com/stellar/stellar-cli/releases/download/v27.1.0/stellar-cli-27.1.0-x86_64-unknown-linux-gnu.tar.gz" \
             | tar -xz -C "$HOME/.local/bin" stellar
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - run: stellar contract build
+      - name: The treasury on testnet runs this exact code
+        run: |
+          built=$(sha256sum target/wasm32v1-none/release/policy_treasury.wasm | cut -d' ' -f1)
+          deployed=$(jq -r .wasmHash ../agent/treasury.json)
+          echo "built    $built"; echo "deployed $deployed"
+          test "$built" = "$deployed"
 
   agent:
     name: Agent typecheck and tests
