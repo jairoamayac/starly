@@ -1,6 +1,6 @@
 # ADR 8: Owners who sign in, with their key somewhere else
 
-- **Status**: accepted. The wallet works in the public page, the email is not switched on there yet
+- **Status**: accepted, and both ways in are in the public page
 - **Written**: 28 December 2026, after building it
 
 ## Context

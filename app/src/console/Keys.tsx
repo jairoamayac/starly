@@ -42,7 +42,7 @@ export function Keys(x: Ctx) {
       {made && (
         <section className="ub-card gold ub-made"><h2>{k.once}</h2><p>{k.onceLead}</p><div className="ub-secret"><code>{made.secret}</code><Copier c={c} text={made.secret} className="ub-btn ink small" /></div><button className="ub-btn small" onClick={() => setMade(null)}>{k.ok}</button></section>
       )}
-      {form && <Form key={form === "new" ? "new" : form.id} {...x} from={form === "new" ? null : form} onClose={() => setForm(null)} onDone={async (r) => { setForm(null); if (r.secret) { secrets.set(r.id, r.secret); setMade({ name: r.name, secret: r.secret }); } await reload(); }} />}
+      {form && (x.view ? <Form key={form === "new" ? "new" : form.id} {...x} from={form === "new" ? null : form} onClose={() => setForm(null)} onDone={async (r) => { setForm(null); if (r.secret) { secrets.set(r.id, r.secret); setMade({ name: r.name, secret: r.secret }); } await reload(); }} /> : <i className="ub-skel" />)}
       {error ? <p className="ub-err">{error}</p> : !keys ? <i className="ub-skel" /> : on!.length ? <ul className="ub-keys">{on!.map(card)}</ul> : !form && <section className="ub-card"><p>{k.none}</p></section>}
       {gone.length > 0 && <details className="ub-gone"><summary>{k.revoked} ({gone.length})</summary><ul className="ub-keys">{gone.map(card)}</ul></details>}
       {!onServer && x.canMove && <p className="ub-look"><span>{k.here}</span><a className="ub-btn small" href="#console/api">{k.how}</a></p>}

@@ -6,7 +6,7 @@
  * One line per check; it exits with 1 if any fails. Needs Chrome (CHROME_PATH if it is somewhere
  * unusual). About a minute. With SHOTS=folder it leaves pictures of what it saw.
  */
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
@@ -19,10 +19,11 @@ if (!CHROME) throw new Error("Chrome was not found. Say where it is with CHROME_
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** The page with email, where the walk's own door.js stands in for Privy, and the page without it. */
-const [site, plain] = await Promise.all([["email", "walk"], ["plain", ""]].map(([folder, app]) => new Promise((done, no) => {
+const [site, plain] = [["email", "walk"], ["plain", ""]].map(([folder, app]) => {
   const out = join(dir, folder);
-  spawn("npx", ["vite", "build", "--outDir", out, "--logLevel", "error"], { cwd: join(here, ".."), env: { ...process.env, VITE_PRIVY_APP_ID: app }, stdio: "inherit" }).on("close", (code) => (code ? no(new Error("the page does not build")) : done(out)));
-})));
+  execFileSync("npx", ["vite", "build", "--outDir", out, "--logLevel", "error"], { cwd: join(here, ".."), env: { ...process.env, VITE_PRIVY_APP_ID: app }, stdio: "inherit" });
+  return out;
+});
 rmSync(join(site, "account"), { recursive: true, force: true });
 cpSync(join(here, "door.js"), join(site, "account/index.js"));
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2" };

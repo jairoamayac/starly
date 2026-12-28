@@ -279,7 +279,7 @@ On a new computer the owner names a new agent, and the old one stops working at 
 | The new agent puts money to work | [546ae570…](https://stellar.expert/explorer/testnet/tx/546ae570483a2ae5def09152383545bb35a1185ef0ce58ca9608995e1984f071) |
 | The owner pauses it, signing from outside | [15821baf…](https://stellar.expert/explorer/testnet/tx/15821baf763dd2535590def5694352bff6146dd2f6538c3dc143967b394a5e26) |
 
-**The wallet works in the public page. The email is not switched on there yet**, because it needs an app in Privy. `npm run walk` tries both ways on testnet, with a simulated wallet extension and with a [stand-in](app/walk/door.js) for Privy. To switch the email on in your copy, build [`account/`](account) and give the app your ID, as [`.env.example`](app/.env.example) explains.
+Both are in the public page. `npm run walk` tries them on testnet with a simulated wallet extension and a [stand-in](app/walk/door.js) for Privy, because a real code goes to a real inbox. To switch the email on in your copy, build [`account/`](account) and give the app your ID, as [`.env.example`](app/.env.example) explains.
 
 ## How to run
 

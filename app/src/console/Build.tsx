@@ -136,12 +136,14 @@ export function Sdk({ c, id, view }: Ctx) {
 export function Ai({ c, id }: Ctx) {
   const a = c.ai, [keys] = useRead<Key[]>(`${home(id)}/keys`), mine = onServer ? keys?.find((k) => k.state === "on" && secrets.has(k.id)) : undefined;
   const key = mine ? secrets.get(mine.id)! : "YOUR_KEY", url = `${API}/mcp`;
+  // On your own server the first step is already done.
+  const step = (title: string) => (onServer ? title.replace(/^\d/, (n) => `${+n - 1}`) : title);
   return (
     <>
       <Head h={a.h} lead={a.lead} />
       {!onServer && <Part h={a.start} lead={a.startLead}><Code c={c} text={START} /></Part>}
-      <Part h={a.key} lead={mine ? a.keyReady(mine.name) : a.keyLead}>{!mine && <div className="ub-row"><a className="ub-btn small" href={onServer ? "#console/keys" : `${API}/#console/keys`}>{a.keyGo}</a></div>}</Part>
-      <Part h={a.connect} lead={a.connectLead}><Code c={c} tabs={[["Claude Code", `claude mcp add --transport http upbeat ${url} \\\n  --header "Authorization: Bearer ${key}"`], [a.others, JSON.stringify({ mcpServers: { upbeat: { type: "http", url, headers: { Authorization: `Bearer ${key}` } } } }, null, 2)]]} /></Part>
+      <Part h={step(a.key)} lead={mine ? a.keyReady(mine.name) : a.keyLead}>{!mine && <div className="ub-row"><a className="ub-btn small" href={onServer ? "#console/keys" : `${API}/#console/keys`}>{a.keyGo}</a></div>}</Part>
+      <Part h={step(a.connect)} lead={a.connectLead}><Code c={c} tabs={[["Claude Code", `claude mcp add --transport http upbeat ${url} \\\n  --header "Authorization: Bearer ${key}"`], [a.others, JSON.stringify({ mcpServers: { upbeat: { type: "http", url, headers: { Authorization: `Bearer ${key}` } } } }, null, 2)]]} /></Part>
       <Part h={a.ask}><ul className="ub-notes">{a.asks.map((x) => <li key={x}>{x}</li>)}</ul></Part>
       <Part h={a.safe}><ul className="ub-uses">{a.why.map(([h, t]) => <li key={h}><b>{h}</b><span>{t}</span></li>)}</ul></Part>
     </>
