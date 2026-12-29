@@ -96,7 +96,7 @@ Tests: `cargo test` in `contracts/` (39 for the treasury and 10 for the signed b
 
 In a December 2026 study of 300 finance leaders in the UK and Spain, [91 % expect AI agents to raise profits, and among those in the UK only 3 % trust AI to work without oversight](https://ffnews.com/news/ai-in-finance-embat-research-report-972c3114). In May 2026 an attacker [tricked an agent with a hidden message](https://oecd.ai/en/incidents/2026-05-04-4a73) into sending away tokens worth 150,000 to 200,000 dollars. The agent simply had the power to do it, and limits written in its own code do not help once the agent is the one that fails.
 
-Meanwhile the money waits. An ordinary checking account that pays interest gives [0.07 % a year](https://www.fdic.gov/national-rates-and-rate-caps) in the United States, and [64 % of small and medium companies in the UK](https://cfotech.co.uk/story/uk-smes-leave-cash-in-current-accounts-survey-finds) keep reserves in a current account.
+Meanwhile the money waits. In banks of the United States [4.01 trillion dollars earn nothing](docs/market.md#the-need), one of every five, between companies and people ([FDIC data, third quarter of 2026](https://fred.stlouisfed.org/series/QBPBSTLKDPDOFFDPNIDP)). An ordinary checking account that does pay gives [0.07 % a year](https://www.fdic.gov/national-rates-and-rate-caps).
 
 And paying the wrong person is an old problem. In 2025 people in the United States reported losing [3,046 million dollars to this kind of fraud](https://www.ic3.gov/AnnualReport/Reports/2025_IC3Report.pdf): somebody gets into the email, or writes like a supplier, and the payment goes to another account. An agent that reads the email can be fooled the same way.
 
