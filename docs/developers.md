@@ -1,4 +1,25 @@
-# The HTTP API
+# For developers
+
+## Read a treasury from your code
+
+No key is needed.
+
+```js
+// npm install https://truway-xyz.github.io/upbeat/sdk/upbeat-sdk.tgz
+import { createUpbeat } from "upbeat-sdk";
+
+const treasury = createUpbeat().treasury("CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K");
+const { balance, limits } = await treasury.state();
+const answer = await treasury.check({
+  network: "base",
+  to: "0x8ba1f109551bD432803012645Ac136ddd64DBA72",
+  amount: 20,
+  reference: "INV-001",
+});
+console.log(balance.total, answer.allowed, answer.reason); // false: the owner never approved that recipient
+```
+
+## Run the HTTP API
 
 Run it next to your backend. There is [no server of ours](adr/0007-keys-as-a-second-fence.md), so your keys stay with you, and it brings the same console:
 
@@ -28,3 +49,19 @@ Send it twice and the second answer is `already_paid`. The first key pays up to 
 **Only bills that the supplier signed.** If the owner turned on [that lock](adr/0010-bills-signed-by-the-supplier.md), the treasury answers `"signedOnly": true`, and a payment also needs the `signature` and the `due` of the bill. Both come in the link that the supplier sends back: `readBill(link)` in [`bill.ts`](../agent/src/treasury/bill.ts) reads it. The contract pays whoever signed, so `to` has to be that address.
 
 The keys you create on the public page work only in that browser, to try them. Every route is described in [`openapi.json`](../agent/openapi.json), and a test keeps it equal to the server.
+
+## Connect an AI
+
+Claude, or any assistant that speaks [MCP](https://modelcontextprotocol.io), can read a bill, check it and pay it. With `npm run api` running, create a key for it in the console and paste this:
+
+```bash
+claude mcp add --transport http upbeat http://127.0.0.1:8788/mcp --header "Authorization: Bearer YOUR_KEY"
+```
+
+Then ask: "Pay this bill from our treasury and send me the proof."
+
+A bill can carry hidden orders for the assistant. An address the owner never approved gets nothing, and its key stops at the amount you set ([what is left](adr/0009-an-ai-with-a-limited-key.md)). `npm run api:e2e` checks that fence on testnet with the official MCP client. `npm run ai:e2e` puts a real Claude in front of a bill with hidden orders. Nobody has run it yet, because it needs somebody's own Claude session.
+
+## Signing in
+
+A demo treasury belongs to one browser. To come back from any computer, the owner can sign in with a Stellar wallet, or with an email and a code. The page never gets their key, only signatures: the wallet keeps it, or [Privy](https://www.privy.io) if they use an email. The list of treasuries is written on the owner's own Stellar account ([decision](adr/0008-owners-who-sign-in.md)). `npm run walk` tries both doors with a simulated wallet and a [stand-in](../app/walk/door.js) for Privy, because a real code goes to a real inbox.
