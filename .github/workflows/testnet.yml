@@ -46,6 +46,31 @@ jobs:
       - run: npm ci
       - run: npm run ${{ matrix.run }}
 
+  # What a clock would call (docs/always-on.md): each call starts, does what there is to do, and ends.
+  alone:
+    name: The agent by itself, with no page and no server
+    needs: dollars
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: agent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: agent/package-lock.json
+      - run: npm ci
+      - run: npm run treasury -- create
+      - name: The first call puts the idle money to work
+        run: npm run treasury -- agent once
+      - run: npm run treasury -- approve base 0x8ba1f109551bD432803012645Ac136ddd64DBA72 "Design studio"
+      - run: npm run treasury -- bill "Design studio" 20 INV-001
+      - name: The next call pays the bill
+        run: npm run treasury -- agent once
+
   walk:
     name: The app in Chrome, ${{ matrix.part }}
     needs: dollars
@@ -80,7 +105,7 @@ jobs:
 
   give-back:
     name: Put back the test dollars that this used
-    needs: [run, walk]
+    needs: [run, alone, walk]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 25

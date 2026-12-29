@@ -6,7 +6,7 @@ On the page, the agent works while the page is open. `npm run treasury -- agent`
 npm run treasury -- agent once
 ```
 
-It puts idle money to work, moves it when a place is no longer allowed or runs short of cash, and pays the bills in its file (`agent/.bills.json`). If it could not do its work, it ends with an error, so whoever calls it notices.
+It puts idle money to work, moves it when a place is no longer allowed or runs short of cash, and pays the bills in its file (`agent/.bills.json`). If it could not do its work, it ends with an error, so whoever calls it notices. Our [full run](../.github/workflows/testnet.yml) does this on a clean machine: one call invests, and the next one brings back 20 dollars and pays a bill.
 
 ## With GitHub, for free
 
