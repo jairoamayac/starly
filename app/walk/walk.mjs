@@ -9,7 +9,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { tmpdir } from "node:os";
+import { availableParallelism, tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
 
@@ -421,9 +421,15 @@ async function walk(device, { lang, width, height, theme }, part) {
 
 const phone = { lang: "es", width: 390, height: 844, theme: "dark" },
   computer = { lang: "en", width: 1280, height: 860, theme: "light" };
-await Promise.all(
-  ["treasury", "email", "wallet"].flatMap((part) => [walk("phone", phone, part), walk("computer", computer, part)]),
-);
+const walks = ["treasury", "email", "wallet"].flatMap((part) => [
+  () => walk("phone", phone, part),
+  () => walk("computer", computer, part),
+]);
+// Six browsers drown a small machine, and wallets give up on a page that takes 2 seconds to answer.
+const lane = async () => {
+  for (let next = walks.shift(); next; next = walks.shift()) await next();
+};
+await Promise.all(Array.from({ length: availableParallelism() < 8 ? 2 : walks.length }, lane));
 await sleep(500);
 rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
 console.log(failed ? `${failed} failed` : "all checks passed");
