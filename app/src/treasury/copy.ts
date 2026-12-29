@@ -39,11 +39,11 @@ const en = {
     ] as [string, string, string, NetworkId | ""][],
   },
   versus: {
-    h: "It works while you sleep. You keep control.",
+    h: "It works on its own. You keep control.",
     lead: "For startups and remote teams that hold dollars and pay suppliers and contractors abroad.",
     cols: ["A bank account and a person", "An agent with its own account", "Upbeat"],
     rows: [
-      ["Bills get paid while you sleep", ["No", "Yes", "Yes, only to people you approved"]],
+      ["Bills get paid on their own", ["No", "Yes", "Yes, only to people you approved"]],
       ["Idle money earns", ["Rarely", "If someone programs it", "Yes, in the places you allow"]],
       [
         "If someone steals the agent's key",
@@ -493,11 +493,11 @@ const es: typeof en = {
     ],
   },
   versus: {
-    h: "Trabaja mientras duermes. Tú sigues al mando.",
+    h: "Trabaja por su cuenta. Tú sigues al mando.",
     lead: "Para startups y equipos remotos que tienen dólares y les pagan a proveedores y contratistas en otros países.",
     cols: ["Una cuenta de banco y una persona", "Un agente con su propia cuenta", "Upbeat"],
     rows: [
-      ["Las facturas se pagan mientras duermes", ["No", "Sí", "Sí, solo a quienes aprobaste"]],
+      ["Las facturas se pagan solas", ["No", "Sí", "Sí, solo a quienes aprobaste"]],
       ["El dinero quieto rinde", ["Casi nunca", "Si alguien lo programa", "Sí, en los lugares que permites"]],
       [
         "Si alguien roba la llave del agente",
