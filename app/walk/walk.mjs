@@ -309,6 +309,14 @@ async function walk(device, { lang, width, height, theme }, part) {
         180,
       );
       await press(".ub-tabs button", T("Send", "Enviar"));
+      await press(".ub-send .ub-between .ub-btn.small", T("Approve someone", "Aprobar a alguien"));
+      await until(
+        "approving somebody says that they could sign their bills",
+        `document.querySelector('.ub-approve .ub-inline')?.innerText === ${JSON.stringify(T("See the lock", "Ver el candado"))}`,
+        10,
+      );
+      await shot("approve");
+      await press(".ub-send .ub-between .ub-btn.small", T("Cancel", "Cancelar"));
       const bill = async (amount) => {
         await type(".ub-send .ub-fields input", amount);
         await press(".ub-send form .ub-btn.gold", T("Give the bill", "Darle la factura"));
@@ -534,6 +542,11 @@ async function walk(device, { lang, width, height, theme }, part) {
       await until("the rules open", two());
       await see(`${two(".querySelector('.gold')")}.click()`);
       await until("a second person joins", `${two()}.classList.contains("lilac") && ${idle}`, 60);
+      say(
+        (await see(`[...document.querySelectorAll('.ub-signers b')].map((x) => x.innerText).join()`)) ===
+          T("You,Your test person", "Tú,Tu persona de prueba"),
+        "and the card names everybody who can sign",
+      );
       await shot("two");
       await fits("with two people");
       const was = await see(limit);

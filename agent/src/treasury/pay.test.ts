@@ -9,6 +9,7 @@ import {
   daysLeft,
   decide,
   decidePay,
+  earnsWaiting,
   gather,
   held,
   signature,
@@ -135,6 +136,15 @@ test("a bill with a day of its own waits for it, and its money goes on earning u
   // Its money works until one limit period before, and from then on it is kept, with its room in the limit.
   assert.deepEqual([held(state(), [inDays(10)]), held(state(), [inDays(1)]), held(state(), [inDays(0)])], [0, 80, 80]);
   assert.equal(held(state({ periodSeconds: 7 * 86_400 }), [inDays(6)]), 80);
+});
+test("a bill that waits only promises what the part that is working earns", () => {
+  const s = (idle: number) => state({ idle, minIdle: 50, venues: [place("low", 40, 2), place("high", 400, 6)] });
+  // 80 with 60 ready: 50 have to stay, so 70 come out of work, first from where it earns least.
+  const most = earnsWaiting(s(60), 80, 365);
+  assert.deepEqual([most.working, most.earns.toFixed(6)], [70, "2.600000"]);
+  assert.deepEqual(earnsWaiting(s(130), 80, 365), { working: 0, earns: 0 });
+  // Less ready than what has to stay: the bill still counts only itself.
+  assert.equal(earnsWaiting(s(0), 80, 365).working, 80);
 });
 /** Does what the agent decides, as the contract would, until it waits. Says how much was working at each wait. */
 function run(s: TreasuryState, hold = 0) {

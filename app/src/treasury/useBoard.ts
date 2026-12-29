@@ -342,10 +342,12 @@ export function useBoard({ lang, tab, id, fromLedger, refusals, transfers = [], 
                       transfers.flatMap((x) => x.tx ?? []),
                     )
                   : null;
+            // Paid, but the network has not written it down yet: it stays here, and the next look finds it.
+            if (tried && !paid && !before && !wasPaid(b)) return keep(c.refused.AlreadyPaid);
             drop(b);
             if (!paid && !tried) throw new Error(c.refused.AlreadyPaid);
             setLast({ code: "ok", pay: true });
-            if (!paid && !before) return; // the network has not written it down yet: the activity will show it
+            if (!paid && !before) return;
             const hash = before?.tx ?? r!.hash!,
               sentAt = before ? Date.parse(before.at) : (r!.sentAt ?? Date.now());
             track({

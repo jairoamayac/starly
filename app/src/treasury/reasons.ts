@@ -22,10 +22,7 @@ export function reasonIn(lang: "en" | "es", r: string): string {
       "Esta tesorería solo paga facturas firmadas. Primero apágalo en sus reglas",
     ],
     [/^A signed bill needs .+$/, "A la factura firmada le falta la firma o su último día"],
-    [
-      /^It is for (\d+)-(\d+)-(\d+)\. Until that day its money keeps earning$/,
-      "Es para el $3/$2/$1. Hasta ese día su dinero sigue ganando",
-    ],
+    [/^It is for (\d+)-(\d+)-(\d+), so it waits until that day$/, "Es para el $3/$2/$1, así que espera hasta ese día"],
     [/^The owner switched (.+) off$/, "El dueño apagó a $1"],
     [/^(\S+) is over the limit of (\S+) for one payment$/, "$1 supera el límite de $2 por pago"],
     [/^(\S+) is over the whole daily limit of (\S+)$/, "$1 supera todo el límite diario de $2"],
@@ -126,6 +123,7 @@ export function reasonIn(lang: "en" | "es", r: string): string {
       /^The network does not see that account yet\. Try again in a moment\.$/,
       "La red todavía no ve esa cuenta. Intenta de nuevo en un momento.",
     ],
+    [/^The network did not answer\. Try again in a moment\.$/, "La red no respondió. Intenta de nuevo en un momento."],
     [/^The network is busy\. Try again in a moment\.$/, "La red está ocupada. Intenta de nuevo en un momento."],
     [
       /^It was sent, but the network has not answered\. .+$/,

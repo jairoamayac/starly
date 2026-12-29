@@ -11,7 +11,7 @@ import {
   type NetworkId,
 } from "../../../agent/src/treasury/crosschain";
 import type { Payee, TreasuryState } from "../../../agent/src/treasury/core";
-import { billNumber, dayOf, daysLeft, sameBill, type Bill } from "../../../agent/src/treasury/rules";
+import { billNumber, dayOf, daysLeft, earnsWaiting, sameBill, type Bill } from "../../../agent/src/treasury/rules";
 import { reasonIn, short, type Copy, type Lang } from "./copy";
 import { Trip } from "./Send";
 import { cross, testAccount, type Transfer, type Waiting } from "./session";
@@ -41,6 +41,7 @@ export function Pay({
   canMine,
   onDrop,
   onTry,
+  onRules,
   signed,
 }: {
   c: Copy;
@@ -66,6 +67,7 @@ export function Pay({
   canMine: (b: Waiting) => boolean;
   onDrop: (b: Waiting) => void;
   onTry: () => void;
+  onRules: () => void;
   /** Bills that come signed by the supplier. */
   signed: ReactNode;
 }) {
@@ -82,7 +84,7 @@ export function Pay({
   const net = chosen && networkByDomain(chosen.domain);
   const amount = Math.floor(Number(text) * 100) / 100;
   const days = daysLeft({ payOn }),
-    rate = Math.max(0, ...s.venues.filter((v) => v.allowed && v.rate?.open).map((v) => v.rate!.aprPct));
+    wait = days > 0 && amount > 0 ? earnsWaiting(s, amount, days) : null;
   const reference = ref ?? `INV-${String(paid + bills.length + 1).padStart(3, "0")}`;
 
   useEffect(() => {
@@ -126,6 +128,7 @@ export function Pay({
           {adding && (
             <Approve
               c={c}
+              onLock={s.gate ? undefined : onRules}
               saving={working === "approve"}
               busy={busy}
               onSave={async (p) => {
@@ -211,8 +214,13 @@ export function Pay({
                   </div>
                 </label>
               </div>
-              {days > 0 && amount > 0 && rate > 0 && (
-                <p className="ub-muted">{l.earns(usd((amount * rate * days) / 36_500, 2), days)}</p>
+              {wait && (
+                <p className="ub-muted">
+                  {wait.working
+                    ? l.earns(usd(wait.working), usd(wait.earns, wait.earns < 0.01 ? 4 : 2), days)
+                    : l.ready}{" "}
+                  {l.awake}
+                </p>
               )}
               <dl className="ub-sum">
                 <div>
@@ -311,11 +319,14 @@ function Approve({
   c,
   busy,
   saving,
+  onLock,
   onSave,
 }: {
   c: Copy;
   busy: boolean;
   saving: boolean;
+  /** Where the lock of signed bills is, while it is off. */
+  onLock?: () => void;
   onSave: (p: NewPayee) => void;
 }) {
   const l = c.pay;
@@ -395,6 +406,14 @@ function Approve({
         {opening ? l.opening : c.send.testTo}
       </button>
       <p className="ub-muted">{l.once}</p>
+      {onLock && net.kind === "evm" && (
+        <p className="ub-muted">
+          {l.canSign(net.name)}{" "}
+          <button type="button" className="ub-inline" onClick={onLock}>
+            {l.seeLock}
+          </button>
+        </p>
+      )}
       {bad && (
         <p className="ub-err" role="alert">
           {bad}

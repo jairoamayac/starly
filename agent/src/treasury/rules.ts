@@ -249,7 +249,7 @@ export function decidePay(s: TreasuryState, b: Bill, fee: number): PayPlan {
     return wait("over_payment", `${cents(b.amount)} is over the limit of ${cents(s.maxPayment)} for one payment`);
   if (b.amount > s.cap) return wait("over_cap", `${cents(b.amount)} is over the whole daily limit of ${cents(s.cap)}`);
   // What is wrong with a bill is said at once. What changes with the hours only counts on its day.
-  if (daysLeft(b)) return wait("scheduled", `It is for ${b.payOn}. Until that day its money keeps earning`);
+  if (daysLeft(b)) return wait("scheduled", `It is for ${b.payOn}, so it waits until that day`);
   if (fee > s.maxFee) return wait("fee", `Delivery costs ${cents(fee)} now and the limit is ${cents(s.maxFee)}`);
   if (fee >= b.amount) return wait("small", `Delivery costs ${cents(fee)}, more than the payment itself`);
   if (b.amount > s.left)
@@ -298,6 +298,21 @@ export function gather(
     short = Math.max(0, clean(short - amount));
   }
   return { from, short };
+}
+
+/**
+ * What a bill makes by waiting: only the part that would have to come out of work today, each piece at
+ * the rate of its place. Money that is only ready earns nothing, so it promises nothing.
+ */
+export function earnsWaiting(s: TreasuryState, amount: number, days: number): { working: number; earns: number } {
+  let working = 0,
+    earns = 0;
+  for (const f of gather(s, amount + s.minIdle - s.idle).from) {
+    const part = Math.min(f.amount, amount - working);
+    working = clean(working + part);
+    earns += (part * (s.venues.find((v) => v.id === f.venue)!.rate?.aprPct ?? 0) * days) / 36_500;
+  }
+  return { working, earns };
 }
 
 /**

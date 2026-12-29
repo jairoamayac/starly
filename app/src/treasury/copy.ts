@@ -73,11 +73,11 @@ const en = {
   },
   versus: {
     h: "It does the work. You keep control.",
-    lead: "For companies that hold digital dollars and pay suppliers abroad.",
+    lead: "For companies whose digital dollars wait between one bill and the next.",
     cols: ["A bank account and a person", "An agent with its own account", "Upbeat"],
     rows: [
-      ["Who sends the payments", ["A person, one by one", "The agent", "The agent, only to people you approved"]],
       ["Idle money earns", ["Rarely", "If someone programs it", "Yes, in the places you allow"]],
+      ["Who sends the payments", ["A person, one by one", "The agent", "The agent, only to people you approved"]],
       [
         "If someone steals the agent's key",
         [
@@ -124,7 +124,7 @@ const en = {
       "Idle cash, now upbeat.",
       "It earns on idle dollars and pays suppliers on Stellar and five other networks. A contract sets the limits: if its key is stolen, a stranger gets $0.",
     ],
-    ["Still money earns nothing.", "You will not need most of it for months. Today it just sleeps in the account."],
+    ["Still money earns nothing.", "Most of it waits weeks for its bill. Today it just sleeps in the account."],
     [
       "It works where you say.",
       "The agent compares the places you allow and takes the best rate. What you need soon stays ready in the jar.",
@@ -506,8 +506,13 @@ const en = {
     reference: "Bill number",
     payOn: "Pay it on (empty: today)",
     badDay: "Choose a day in the next twelve months",
-    earns: (a: string, d: number) =>
-      `Until then its money keeps working: about ${a} more in ${d === 1 ? "1 day" : `${d} days`}, at today's rate.`,
+    earns: (part: string, a: string, d: number) =>
+      `Until then, ${part} of it keeps working and earns about ${a} in ${d === 1 ? "1 day" : `${d} days`}, at today's rate.`,
+    ready: "The money that is ready covers it, so nothing has to come out of work.",
+    awake: "The agent pays it that day if this page is open or your server is running. If not, the next time it opens.",
+    canSign: (n: string) =>
+      `Whoever gets paid on ${n} can sign their bills with the wallet that receives. With that lock on, a stolen key cannot invent one.`,
+    seeLock: "See the lock",
     now: "Pay it now",
     left: "Left of today's limit",
     feeNow: "Delivery fee now / your limit",
@@ -638,11 +643,11 @@ const es: typeof en = {
   },
   versus: {
     h: "Hace el trabajo. Tú sigues al mando.",
-    lead: "Para empresas que tienen dólares digitales y les pagan a proveedores en otros países.",
+    lead: "Para empresas con dólares digitales que esperan entre una factura y la siguiente.",
     cols: ["Una cuenta de banco y una persona", "Un agente con su propia cuenta", "Upbeat"],
     rows: [
-      ["Quién envía los pagos", ["Una persona, uno por uno", "El agente", "El agente, solo a quienes aprobaste"]],
       ["El dinero quieto rinde", ["Casi nunca", "Si alguien lo programa", "Sí, en los lugares que permites"]],
+      ["Quién envía los pagos", ["Una persona, uno por uno", "El agente", "El agente, solo a quienes aprobaste"]],
       [
         "Si alguien roba la llave del agente",
         [
@@ -689,7 +694,7 @@ const es: typeof en = {
       "Tu dinero quieto, ahora con ritmo.",
       "Pone a rendir el dinero quieto y les paga a tus proveedores en Stellar y cinco redes más. Un contrato pone los límites: si le roban la llave, un desconocido recibe $0.",
     ],
-    ["El dinero quieto no gana nada.", "La mayor parte no la vas a necesitar en meses. Hoy solo duerme en la cuenta."],
+    ["El dinero quieto no gana nada.", "La mayor parte espera semanas a su factura. Hoy solo duerme en la cuenta."],
     [
       "Trabaja donde tú digas.",
       "El agente compara los lugares que permites y toma la mejor tasa. Lo que necesitas pronto queda listo en el frasco.",
@@ -1074,8 +1079,14 @@ const es: typeof en = {
     reference: "Número de la factura",
     payOn: "Pagarla el (vacío: hoy)",
     badDay: "Elige un día de los próximos doce meses",
-    earns: (a, d) =>
-      `Hasta entonces su dinero sigue trabajando: unos ${a} más en ${d === 1 ? "1 día" : `${d} días`}, con la tasa de hoy.`,
+    earns: (part, a, d) =>
+      `Hasta entonces, ${part} de ella siguen trabajando y ganan unos ${a} en ${d === 1 ? "1 día" : `${d} días`}, con la tasa de hoy.`,
+    ready: "El dinero que está listo alcanza para pagarla, así que no sale nada de lo que trabaja.",
+    awake:
+      "El agente la paga ese día si esta página está abierta o tu servidor está prendido. Si no, la próxima vez que se abra.",
+    canSign: (n) =>
+      `Quien cobra en ${n} puede firmar sus facturas con la billetera donde recibe. Con ese candado, una llave robada no puede inventar una.`,
+    seeLock: "Ver el candado",
     now: "Pagarla ya",
     left: "Queda del límite de hoy",
     feeNow: "Comisión ahora / tu límite",

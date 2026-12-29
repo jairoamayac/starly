@@ -92,13 +92,15 @@ export function signatureOf(account: string, signed: string, passphrase: string)
 }
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const SILENT = "The network did not answer. Try again in a moment.";
 /** Shared test nodes answer "queue full" now and then. For reads, and for what is safe to repeat. */
 export async function again<T>(job: () => Promise<T>): Promise<T> {
   for (let i = 0; ; i++) {
     try {
       return await job();
     } catch (e) {
-      const text = (e as Error)?.message || "The network did not answer";
+      const text = (e as Error)?.message || SILENT;
+      if (i === 3 && /^(timeout of|Network Error|fetch failed|Request failed)/.test(text)) throw new Error(SILENT);
       if (i === 3 || /not found/i.test(text)) throw e instanceof Error ? e : new Error(text);
       await sleep(700 * 2 ** i);
     }
