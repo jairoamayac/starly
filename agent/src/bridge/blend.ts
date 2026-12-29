@@ -34,7 +34,11 @@ async function poolClient(kp: Keypair) {
 }
 
 async function reserve() {
-  const c: any = await contract.Client.from({ contractId: BLEND_TESTNET.pool, rpcUrl: TESTNET.rpcUrl, networkPassphrase: TESTNET.passphrase });
+  const c: any = await contract.Client.from({
+    contractId: BLEND_TESTNET.pool,
+    rpcUrl: TESTNET.rpcUrl,
+    networkPassphrase: TESTNET.passphrase,
+  });
   const [r, cfg] = await Promise.all([c.get_reserve({ asset: BLEND_TESTNET.usdc }), c.get_config()]);
   return { r: r.result, cfg: cfg.result };
 }
@@ -55,7 +59,12 @@ export async function blendTestnetRate() {
   else if (u <= 0.95) borrowApr = irMod * (r0 + r1 + (r2 * (u - ut)) / (0.95 - ut));
   else borrowApr = irMod * (r0 + r1 + r2) + (r3 * (u - 0.95)) / 0.05;
   const supplyApr = borrowApr * u * (1 - Number(cfg.bstop_rate) / S);
-  return { index: Number(c.index), bRate: Number(d.b_rate) / 1e12, aprPct: Math.round(supplyApr * 10_000) / 100, utilizationPct: Math.round(u * 1000) / 10 };
+  return {
+    index: Number(c.index),
+    bRate: Number(d.b_rate) / 1e12,
+    aprPct: Math.round(supplyApr * 10_000) / 100,
+    utilizationPct: Math.round(u * 1000) / 10,
+  };
 }
 
 /** Wallet balance of Blend's testnet USDC (classic asset, read from Horizon). */
@@ -69,7 +78,11 @@ export async function blendUsdcBalance(address: string): Promise<number> {
 export async function blendPosition(address: string) {
   const [rate, c] = await Promise.all([
     blendTestnetRate(),
-    contract.Client.from({ contractId: BLEND_TESTNET.pool, rpcUrl: TESTNET.rpcUrl, networkPassphrase: TESTNET.passphrase }),
+    contract.Client.from({
+      contractId: BLEND_TESTNET.pool,
+      rpcUrl: TESTNET.rpcUrl,
+      networkPassphrase: TESTNET.passphrase,
+    }),
   ]);
   const pos: any = (await (c as any).get_positions({ address })).result;
   // Soroban maps come back as [key, value] pairs.

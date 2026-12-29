@@ -17,7 +17,7 @@
 
 <p align="center"><a href="https://truway-xyz.github.io/upbeat/"><img src="docs/img/home.webp" alt="The home page of Upbeat: Idle cash, now upbeat" width="820"></a></p>
 
-**For companies and remote teams that hold digital dollars and pay suppliers abroad.** Their money waits in an account that pays almost nothing, somebody sends each payment by hand, and nobody dares to give an agent the keys.
+**For companies that hold digital dollars and pay suppliers abroad.** Their money waits in an account that pays almost nothing, somebody sends each payment by hand, and nobody dares to give an agent the keys.
 
 Upbeat lets the agent do both jobs: it puts the idle dollars to work and pays the bills, on Stellar and on five other networks. A Soroban contract holds the money and enforces the owner's limits. If the agent is wrong, tricked or stolen, the limits still hold.
 
@@ -42,7 +42,7 @@ Upbeat lets the agent do both jobs: it puts the idle dollars to work and pays th
 | **Working product**, 30 | [Open a demo](https://truway-xyz.github.io/upbeat/) and follow the [steps](#how-to-run). Or do not trust this page: [a clean machine on GitHub ran everything](https://github.com/truway-xyz/upbeat/actions/runs/52446025257), eight full runs on testnet and the whole app in a real browser, and `npm run proofs` asks each network about every transaction we link | An audit, mainnet and more than one owner |
 | **Innovation**, 25 | Many projects limit **how much** an agent can spend. So do we, with [one limit for yield, payments and purchases](#what-already-exists-and-what-we-add), and then we [attacked it](#we-stole-the-agents-key). The attack showed the next question, **was that bill real?**, and [a lock the owner can turn on](#one-more-lock-only-bills-that-the-supplier-signed) answers it: [sign a bill and try to cheat](https://truway-xyz.github.io/upbeat/#bills). A signature that stops an agent is not new on Stellar either, and [we say who did it first](docs/prior-art.md#a-bill-that-only-the-supplier-can-sign). What we add is whose it is: **the supplier's**, on a company's bill, with the wallet where they get paid on another network | Signed bills are still apart from the main treasury, and no real supplier has signed one yet. The limits of an API key live in the API, a weaker place than the contract |
 | **Market fit**, 25 | [Two companies have signed with our team](#business-model-and-market) and are willing to use this agent in their own treasuries: one moves 5 million dollars a year and the other 400,000, by their own figures. [The problem](#the-problem) with its sources, [a price compared with the closest product](#business-model-and-market), and [the numbers](docs/market.md) with the evidence against us | Real use. It runs on testnet, so nobody has moved real money with it or paid for it yet |
-| **Code quality**, 20 | Every rule of the contract has a test that breaks it. A payment is [cut at every step](agent/src/treasury/trip.test.ts), the network [fails on purpose](agent/src/treasury/core.test.ts), and a test keeps the [design](docs/architecture.md) from drifting. `npm run walk` presses the buttons in a real Chrome, on a phone in Spanish and on a computer in English. An [SDK, an API and a console](#for-developers) to build on it | Unit tests of the screens. [We start the testnet runs by hand](.github/workflows/testnet.yml), because a slow network would turn every change red |
+| **Code quality**, 20 | Every rule of the contract has a test that breaks it. A payment is [cut at every step](agent/src/treasury/trip.test.ts), the network [fails on purpose](agent/src/treasury/core.test.ts), and a test keeps the [design](docs/architecture.md) from drifting. [Each screen is tested](app/test/screens.test.mjs) in every state, and `npm run walk` presses the buttons in a real Chrome, on a phone in Spanish and on a computer in English. An [SDK, an API and a console](#for-developers) to build on it | [We start the testnet runs by hand](.github/workflows/testnet.yml), because a slow network would turn every change red. The code of our [first module](docs/bridge.md) is still here, apart |
 
 ## How to run
 
@@ -81,7 +81,7 @@ npm run treasury:e2e    # earns on Blend, goes in and out of DeFindex, pauses, w
 npm run treasury -- create && npm run treasury -- agent     # your own, without the API, reviewed once a minute
 ```
 
-Tests: `cargo test` in `contracts/` (38 for the treasury, where every refusal has one that causes it, and 10 for the signed bills) and `npm test` in `agent/`, which also checks that the [architecture](docs/architecture.md) holds. If you are an agent, start with [AGENTS.md](AGENTS.md).
+Tests: `cargo test` in `contracts/` (38 for the treasury, where every refusal has one that causes it, and 10 for the signed bills) `npm test` in `agent/`, which also checks that the [architecture](docs/architecture.md) holds, and `npm test` in `app/`, for what each screen says. `npm run walk` in `app/` presses the buttons, and needs `npm install` in `agent/` too. If you are an agent, start with [AGENTS.md](AGENTS.md).
 
 ## The problem
 

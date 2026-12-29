@@ -72,7 +72,7 @@ const en = {
   },
   versus: {
     h: "It does the work. You keep control.",
-    lead: "For companies and remote teams that hold dollars and pay suppliers and contractors abroad.",
+    lead: "For companies that hold digital dollars and pay suppliers abroad.",
     cols: ["A bank account and a person", "An agent with its own account", "Upbeat"],
     rows: [
       ["Who sends the payments", ["A person, one by one", "The agent", "The agent, only to people you approved"]],
@@ -621,7 +621,7 @@ const es: typeof en = {
   },
   versus: {
     h: "Hace el trabajo. Tú sigues al mando.",
-    lead: "Para empresas y equipos remotos que tienen dólares y les pagan a proveedores y contratistas en otros países.",
+    lead: "Para empresas que tienen dólares digitales y les pagan a proveedores en otros países.",
     cols: ["Una cuenta de banco y una persona", "Un agente con su propia cuenta", "Upbeat"],
     rows: [
       ["Quién envía los pagos", ["Una persona, uno por uno", "El agente", "El agente, solo a quienes aprobaste"]],

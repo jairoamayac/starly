@@ -34,4 +34,6 @@ for (const [corridor, side, usdc] of scenarios) {
 }
 
 const after = await chain.poolState();
-console.log(`\npool after: ${after.totalAssets} USDC, share value ${after.shareValue.toFixed(6)}, fees earned ${after.feesEarned.toFixed(4)} USDC`);
+console.log(
+  `\npool after: ${after.totalAssets} USDC, share value ${after.shareValue.toFixed(6)}, fees earned ${after.feesEarned.toFixed(4)} USDC`,
+);

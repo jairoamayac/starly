@@ -17,8 +17,8 @@ npm run bill:e2e                                  # about 1.5 min, the same thie
 npm run api:e2e                                   # about 2 min, the HTTP API with a key that has limits
 npm run signin:e2e                                # about 1.5 min, an owner who signs in and comes back from another computer
 npm run proofs                                    # seconds: every transaction in the README, asked to its network
-cd ../app && npm install && npm run build         # typecheck and bundle
-npm run walk                                      # about 1.5 min, testnet: presses the buttons in a real Chrome, on a phone and a computer
+cd ../app && npm install && npm test && npm run build    # what each screen says, typecheck and bundle
+npm run walk                                      # about 3 min, testnet: presses the buttons in a real Chrome, on a phone and a computer
 npm run dev                                       # http://localhost:5173
 cd ../contracts && cargo test --locked && stellar contract build
 ```
@@ -53,7 +53,9 @@ Over HTTP: `npm run api` starts the API for that treasury and saves two keys in 
 | `contracts/bill-gate`, `agent/src/treasury/bill.ts` | The lock of signed bills, off until the owner turns it on ([decision](docs/adr/0010-bills-signed-by-the-supplier.md)). `state().gate` says if it is on. In `app/src/bills`: `Sign.tsx` is the supplier's page, `Signed.tsx` the company's side, and `Bills.tsx` the page to try to cheat it |
 | `contracts/test-exchange`, `contracts/test-dollars` | Only for testnet |
 | `agent/src/treasury/rules.ts` | What to do and why. Pure functions, imports nothing |
-| `agent/src/treasury/core.ts` | Reads, signatures and sending. `Signer` is whoever can sign: a key, or a person who signed in |
+| `agent/src/treasury/core.ts` | What a treasury can do: read it, review it, change its rules |
+| `agent/src/treasury/network.ts` | Signing, sending and waiting, without sending twice. `Signer` is whoever can sign: a key, or a person who signed in |
+| `agent/src/treasury/direct.ts`, `opening.ts` | Payments on Stellar itself, and opening a treasury with test money |
 | `app/src/treasury/wallets.ts` | Signing in with a wallet. It loads only when somebody asks |
 | `agent/src/treasury/mcp.ts` | What an AI can do with an API key, over MCP. Served at `/mcp` by `npm run api` |
 | `account/` | Signing in with an email, with Privy. Its own package: only needed with `VITE_PRIVY_APP_ID` (see `app/.env.example`) |

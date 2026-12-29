@@ -42,10 +42,7 @@ const cache = new Map<Corridor, { at: number; ref: Reference }>();
 export async function referenceRate(corridor: Corridor): Promise<Reference> {
   const hit = cache.get(corridor);
   if (hit && Date.now() - hit.at < 60_000) return hit.ref;
-  const asset = xdr.ScVal.scvVec([
-    xdr.ScVal.scvSymbol("Other"),
-    nativeToScVal(corridor, { type: "symbol" }),
-  ]);
+  const asset = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Other"), nativeToScVal(corridor, { type: "symbol" })]);
   const [data, decimals] = await Promise.all([read("lastprice", asset), read("decimals")]);
   if (!data) throw new Error(`Reflector has no price for ${corridor}`);
   const usdPerUnit = Number(data.price) / 10 ** Number(decimals);

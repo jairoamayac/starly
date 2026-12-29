@@ -109,7 +109,14 @@ export type AgentProfile = {
 export const AGENTS: Record<Corridor, AgentProfile> = {
   VES: { name: "Agent VE-01", city: "Caracas", spreadPct: 2.5, inventoryUsdc: 50, etaMin: 15, rails: "Pago Móvil" },
   COP: { name: "Agent CO-01", city: "Bogotá", spreadPct: 0.9, inventoryUsdc: 150, etaMin: 10, rails: "Bre-B / Nequi" },
-  CLP: { name: "Agent CL-01", city: "Santiago", spreadPct: 0.8, inventoryUsdc: 120, etaMin: 15, rails: "bank transfer" },
+  CLP: {
+    name: "Agent CL-01",
+    city: "Santiago",
+    spreadPct: 0.8,
+    inventoryUsdc: 120,
+    etaMin: 15,
+    rails: "bank transfer",
+  },
   BRL: { name: "Agent BR-01", city: "São Paulo", spreadPct: 0.6, inventoryUsdc: 200, etaMin: 5, rails: "Pix" },
 };
 

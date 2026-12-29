@@ -49,10 +49,7 @@ export async function quote(corridor: Corridor, side: Side, usdc: number): Promi
   const routes: Route[] = [];
   const profile = AGENTS[corridor];
   const agentKp = WALLETS.agents[corridor];
-  const [agent, pool] = await Promise.all([
-    agentKp ? chain.agentState(agentKp.publicKey()) : null,
-    chain.poolState(),
-  ]);
+  const [agent, pool] = await Promise.all([agentKp ? chain.agentState(agentKp.publicKey()) : null, chain.poolState()]);
 
   if (agent && agentKp) {
     const history = agent.completed + agent.defaulted;
@@ -121,7 +118,11 @@ export async function quote(corridor: Corridor, side: Side, usdc: number): Promi
       score: 0,
       rails: r.rails[corridor] ?? "",
       origin: r.origin,
-      why: !active ? { code: "ramp_inactive" } : !serves ? { code: "ramp_side", name: r.name, corridor } : { code: "ramp_note", note: r.note },
+      why: !active
+        ? { code: "ramp_inactive" }
+        : !serves
+          ? { code: "ramp_side", name: r.name, corridor }
+          : { code: "ramp_note", note: r.note },
       reason: !active
         ? "Ramp not active in the router registry."
         : !serves
@@ -267,7 +268,11 @@ async function execute(run: OrderRun) {
 
   if (r.kind === "ramp") {
     run.escrow = `ramp:${r.provider}:${run.id}`;
-    const o = await chain.openOrder(router, { ...base, source: { kind: "Ramp", ramp: r.provider }, escrow: run.escrow });
+    const o = await chain.openOrder(router, {
+      ...base,
+      source: { kind: "Ramp", ramp: r.provider },
+      escrow: run.escrow,
+    });
     run.onchainId = o.id;
     log(run, `order #${o.id} recorded on the router`, o.hash);
     log(run, `fiat leg via ${r.providerName} (off-chain)`);
@@ -282,7 +287,9 @@ async function execute(run: OrderRun) {
   const payer = run.side === "onramp" ? agent : user;
   const payee = run.side === "onramp" ? user : agent;
   const source: chain.SourceArg =
-    r.kind === "p2p_pool" ? { kind: "P2pPool", agent: agentKp.publicKey() } : { kind: "P2p", agent: agentKp.publicKey() };
+    r.kind === "p2p_pool"
+      ? { kind: "P2pPool", agent: agentKp.publicKey() }
+      : { kind: "P2p", agent: agentKp.publicKey() };
 
   if (run.escrowMode === "trustless-work") {
     const d = await tw.deployEscrow({
@@ -314,7 +321,11 @@ async function execute(run: OrderRun) {
   const evidence = `${EVIDENCE[run.corridor]}${Date.now().toString().slice(-6)}`;
   if (run.escrowMode === "trustless-work") {
     log(run, "Trustless Work: escrow funded", (await tw.fundEscrow(run.escrow, payer, run.usdc)).hash);
-    log(run, `Trustless Work: fiat sent, evidence "${evidence}"`, (await tw.markFiatSent(run.escrow, payee, evidence)).hash);
+    log(
+      run,
+      `Trustless Work: fiat sent, evidence "${evidence}"`,
+      (await tw.markFiatSent(run.escrow, payee, evidence)).hash,
+    );
     for (const s of await tw.approveAndRelease(run.escrow, payer)) log(run, `Trustless Work: ${s.step}`, s.hash);
   } else {
     log(run, `fiat sent, evidence "${evidence}" (simulated)`);

@@ -9,6 +9,7 @@ import { Contract, Keypair, StrKey, nativeToScVal, xdr } from "@stellar/stellar-
 import { fromHex, toHex, toUnits, type Sent as Done, type Signer, type Treasury } from "./core.ts";
 import { PAY_NETWORKS, walletBytes, type Crosschain, type Network } from "./crosschain.ts";
 import { billNumber, type Bill } from "./rules.ts";
+import { i128, str } from "./values.ts";
 
 export type BillToPay = {
   network: Network;
@@ -117,8 +118,6 @@ export async function lock(t: Treasury, owner: Signer, agent: Keypair, id: strin
 }
 
 export function createGate(t: Treasury, x: Crosschain) {
-  const i128 = (n: bigint) => nativeToScVal(n, { type: "i128" }),
-    str = (s: string) => nativeToScVal(s, { type: "string" });
   const billVal = (b: BillToPay) =>
     xdr.ScVal.scvMap(
       Object.entries({

@@ -66,7 +66,10 @@ async function classic(kp: Keypair, ops: xdr.Operation[]) {
 
 async function soroban(kp: Keypair, op: xdr.Operation) {
   const acc = await server.getAccount(kp.publicKey());
-  const tx = new TransactionBuilder(acc, { fee: "1000000", networkPassphrase: PASS }).addOperation(op).setTimeout(60).build();
+  const tx = new TransactionBuilder(acc, { fee: "1000000", networkPassphrase: PASS })
+    .addOperation(op)
+    .setTimeout(60)
+    .build();
   const prepared = await server.prepareTransaction(tx);
   prepared.sign(kp);
   const sent = await server.sendTransaction(prepared);
@@ -172,7 +175,9 @@ async function main() {
     await blendFaucet(W.treasury);
     await blendSupply(W.treasury, 800);
   } catch (e) {
-    console.log(`  skipped Blend allocation: ${(e as Error).message}. Retry later with: npm run blend -- faucet && npm run blend -- supply 800`);
+    console.log(
+      `  skipped Blend allocation: ${(e as Error).message}. Retry later with: npm run blend -- faucet && npm run blend -- supply 800`,
+    );
   }
 
   const env = [
@@ -188,8 +193,13 @@ async function main() {
   ].join("\n");
   writeFileSync(".env.demo", env + "\n", { mode: 0o600 });
   // Your own deployment, read by config.ts ahead of the committed showcase deployment.
-  writeFileSync("deployments.local.json", JSON.stringify({ network: "testnet", router: routerId, deployedAt: new Date().toISOString() }, null, 2) + "\n");
-  console.log(`\nDone. Wrote .env.demo (testnet keys) and deployments.local.json. Router: https://stellar.expert/explorer/testnet/contract/${routerId}`);
+  writeFileSync(
+    "deployments.local.json",
+    JSON.stringify({ network: "testnet", router: routerId, deployedAt: new Date().toISOString() }, null, 2) + "\n",
+  );
+  console.log(
+    `\nDone. Wrote .env.demo (testnet keys) and deployments.local.json. Router: https://stellar.expert/explorer/testnet/contract/${routerId}`,
+  );
   console.log("Next: npm run quote -- VES onramp 200   ·   npm run demo -- VES onramp 200   ·   npm start");
 }
 

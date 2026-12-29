@@ -1,0 +1,206 @@
+/**
+ * What each screen says for each state of a treasury, without a network or a browser. Vite loads
+ * the same files that the page runs, and React writes them as HTML. `npm run walk` presses the
+ * buttons for real.
+ */
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { createServer } from "vite";
+
+const saved = new Map();
+globalThis.localStorage = {
+  getItem: (k) => saved.get(k) ?? null,
+  setItem: (k, v) => saved.set(k, String(v)),
+  removeItem: (k) => saved.delete(k),
+};
+globalThis.window = {};
+globalThis.location = new URL("https://upbeat.test/");
+globalThis.document = { baseURI: "https://upbeat.test/", querySelector: () => null, documentElement: { dataset: {} } };
+
+let vite, react, html, cards, sign, signed, copy, bills, signer, bill, networks;
+before(async () => {
+  vite = await createServer({
+    root: fileURLToPath(new URL("..", import.meta.url)),
+    server: { middlewareMode: true, hmr: false, ws: false },
+    appType: "custom",
+    logLevel: "error",
+  });
+  const load = (p) => vite.ssrLoadModule(p);
+  react = await import("react");
+  html = (await import("react-dom/server")).renderToStaticMarkup;
+  cards = await load("/src/treasury/Cards.tsx");
+  sign = (await load("/src/bills/Sign.tsx")).default;
+  signed = (await load("/src/bills/Signed.tsx")).Signed;
+  copy = await load("/src/treasury/copy.ts");
+  bills = (await load("/src/bills/copy.ts")).BILLS;
+  signer = await load("/src/bills/signer.ts");
+  bill = await load("../agent/src/treasury/bill.ts");
+  networks = await load("../agent/src/treasury/crosschain.ts");
+});
+after(() => vite.close());
+
+/** What a person reads: the text of the screen, without the marks. */
+const read = (screen, props) =>
+  html(react.createElement(screen, props))
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&#x27;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ");
+const id = "CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K",
+  other = "CAD5VD5ICJTGDJRW632QPGS7B47LBE4L5VZQIFNQ6W43YPBLYJV7NVBP";
+const state = (more = {}) => ({
+  id,
+  owner: "O",
+  agent: "A",
+  cap: 500,
+  used: 0,
+  left: 500,
+  periodSeconds: 86400,
+  periodEndsAt: Date.now() + 3_600_000,
+  minIdle: 50,
+  maxPayment: 100,
+  maxFee: 0.5,
+  minPrice: 0,
+  price: null,
+  payees: [{ domain: 6, wallet: "00".repeat(32), name: "Studio", allowed: true }],
+  pays: true,
+  paused: false,
+  idle: 500,
+  principal: 500,
+  total: 500,
+  earned: 0,
+  venues: [],
+  ...more,
+});
+const usd = (n) => `$${n.toFixed(2)}`;
+const nothing = () => {};
+
+test("the card of a stolen key shows what could leave, and zero when the lock or the pause is on", () => {
+  const worst = (more) => read(cards.Worst, { c: copy.COPY.en, usd, s: state(more) });
+  assert.match(worst(), /up to \$450\.00/);
+  assert.match(worst({ gate: other }), /approved \$0\.00.*signature on every bill/);
+  assert.match(worst({ paused: true }), /approved \$0\.00.*agent is paused/);
+  assert.match(worst({ payees: [] }), /\$500\.00/);
+});
+test("the lock says if it is on, and only its owner gets a button", () => {
+  const lock = (on, onSet) => read(cards.Lock, { c: copy.COPY.en, on, busy: null, onSet });
+  assert.match(lock(false, nothing), /Off.*Turn it on/);
+  assert.match(lock(true, nothing), /On.*Turn it off/);
+  assert.doesNotMatch(lock(true), /Turn it/);
+  assert.match(read(cards.Lock, { c: copy.COPY.es, on: false, busy: null, onSet: nothing }), /Apagado.*Encenderlo/);
+});
+test("the guide asks for one thing at a time, and shows the proof of the payment", () => {
+  const guide = (demo, started = true) =>
+    read(cards.Guide, {
+      c: copy.COPY.en,
+      usd,
+      demo: { refusals: [], ...demo },
+      started,
+      busy: null,
+      attempts: "ATTEMPTS",
+      canStart: true,
+      canPay: true,
+      canReturn: true,
+      doing: "",
+      onStart: nothing,
+      onPay: nothing,
+      onBack: nothing,
+      next: "NEXT",
+      error: null,
+    });
+  const paid = {
+    transfers: [{ id: "ab", net: "base", amount: 20, stage: "arrived", landed: "0x1", seconds: 9, agent: {} }],
+  };
+  assert.match(guide({}, false), /Put it to work/);
+  assert.match(guide({}), /Give it the bill/);
+  assert.match(guide(paid), /reached Base in 9 seconds.*ATTEMPTS/);
+  assert.match(guide({ ...paid, refusals: [{}] }), /Bring it all back/);
+  assert.match(guide({ ...paid, refusals: [{}], returned: "x" }), /NEXT/);
+});
+
+const billFrom = (more = {}) => {
+  const who = signer.testSupplier(),
+    b = {
+      network: networks.networkOf("base"),
+      amount: 45,
+      number: "INV-7",
+      due: Math.floor(Date.now() / 1000) + 3600,
+      ...more,
+    };
+  return { who, b: { ...b, signature: signer.signWithKey(who.key, id, b) } };
+};
+const company = (incoming, more = {}, wasPaid = () => false) =>
+  read(signed, {
+    lang: "en",
+    s: state({ gate: other, ...more }),
+    incoming,
+    busy: false,
+    approving: false,
+    wasPaid,
+    onCompany: nothing,
+    onApprove: nothing,
+    onPay: nothing,
+    onDone: nothing,
+    onRules: nothing,
+  });
+test("a signed bill shows who signed it: somebody new, somebody approved or somebody switched off", () => {
+  const { who, b } = billFrom(),
+    link = bill.billLink({ treasury: id, from: "Studio Norte", bill: b }),
+    payee = { domain: 6, wallet: bill.signedBy(who.address, b).wallet, name: "Norte", allowed: true };
+  assert.equal(signer.whoSigned(id, b), who.address);
+  assert.match(company(link), /first bill signed by.*Approve them and give it to the agent/);
+  assert.match(company(link, { payees: [payee] }), /signature is from Norte.*Give it to the agent/);
+  assert.match(company(link, { payees: [{ ...payee, allowed: false }] }), /You switched Norte off/);
+  assert.match(company(link, { gate: undefined }), /only pay signed bills/);
+});
+test("a bill that was changed never shows the supplier's address", () => {
+  const { who, b } = billFrom();
+  for (const change of [
+    { amount: 95 },
+    { number: "INV-8" },
+    { due: b.due + 1 },
+    { network: networks.networkOf("arc") },
+  ])
+    assert.notEqual(signer.whoSigned(id, { ...b, ...change }), who.address);
+  assert.notEqual(signer.whoSigned(other, b), who.address);
+});
+test("a link that cannot be paid says why, and offers no way to pay it", () => {
+  const { b } = billFrom(),
+    link = (treasury, x = b) => bill.billLink({ treasury, from: "S", bill: x });
+  for (const [shown, why] of [
+    [company(link(other)), /signed for another treasury/],
+    [company(link(id, billFrom({ due: 5 }).b)), /last day to pay that bill went by/],
+    [company(link(id), {}, () => true), /already paid/],
+    [company("#signed?t=x"), /does not carry a complete signed bill/],
+  ]) {
+    assert.match(shown, why);
+    assert.doesNotMatch(shown, /give it to the agent/i);
+  }
+});
+test("the supplier's page is empty for a supplier, and an example for whoever is only trying it", () => {
+  const page = (link) => html(react.createElement(sign, { lang: "en", link })),
+    ask = bill.askLink({ treasury: id, company: "Café <b>Uno</b>" });
+  assert.match(page(ask), /Sign your bill for Café &lt;b&gt;Uno&lt;\/b&gt;/);
+  assert.doesNotMatch(page(ask), /value="40"/);
+  saved.set("upbeat_demo", JSON.stringify({ id, owner: "O", agent: "A", refusals: [] }));
+  assert.match(page(ask), /value="40"/);
+  saved.clear();
+  assert.match(page("#sign?t=x"), /not complete/);
+  assert.match(page(bill.billLink({ treasury: other, from: "S", bill: billFrom().b })), /for another browser/);
+});
+test("both languages say the same things, without the words of the trade", () => {
+  const shape = (x) =>
+    x && typeof x === "object" ? Object.fromEntries(Object.keys(x).map((k) => [k, shape(x[k])])) : typeof x;
+  const words = (x) =>
+    typeof x === "string" ? [x] : x && typeof x === "object" ? Object.values(x).flatMap(words) : [];
+  for (const { en, es } of [copy.COPY, bills]) {
+    assert.deepEqual(shape(es), shape(en));
+    for (const text of [...words(en), ...words(es)])
+      assert.doesNotMatch(
+        text,
+        /blockchain|on-chain|smart contract|contrato inteligente|\bhash\b|\bgas\b|\bplata\b/i,
+        text,
+      );
+  }
+});

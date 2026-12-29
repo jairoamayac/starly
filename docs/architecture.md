@@ -33,7 +33,7 @@ flowchart LR
   subgraph shared [Shared code, agent/src/treasury]
     rules["rules.ts and trip.ts: what to do, why, and how far it got. They import nothing"]
     gate["gateway.ts: every route. keys.ts and risk.ts: what each key may do, and what each limit exposes"]
-    ports["core.ts, crosschain.ts, pay.ts, x402.ts: talk to the networks"]
+    ports["core.ts, network.ts, crosschain.ts, pay.ts, x402.ts: talk to the networks"]
   end
   app -. "only when someone signs in" .-> door["wallets.ts and account/: a wallet or Privy keeps the owner's key and returns signatures"]
   app --> ports
@@ -87,5 +87,5 @@ The rules are checked twice on purpose. `rules.ts` checks so that the agent can 
 | One owner key | In a demo it stays in the browser and holds test money only. Who signs in keeps it in their wallet or with Privy | Passkeys and several approvers |
 | A treasury can approve 16 recipients in its life | The README and the contract say so | Letting the owner remove one, in the next contract |
 | The API keeps its keys in one file | It is written aside and renamed, and one process uses it | A database, when somebody needs two servers |
-| The screens have no unit tests | What they do (`useBoard.ts`) is apart from how they look (`Board.tsx`, `Cards.tsx`), the money logic is in tested modules, and `npm run walk` presses the buttons in a real Chrome | Unit tests of `useBoard.ts` |
+| What happens after a button is only tested on testnet | What the screens do (`useBoard.ts`) is apart from how they look (`Board.tsx`, `Cards.tsx`). The money logic and what each screen says have tests, and `npm run walk` presses the buttons in a real Chrome | Unit tests of `useBoard.ts`, without a network |
 | The first module (`agent/src/bridge/`, `app/src/bridge/`, `#bridge`) is older code | It is separate, and the treasury does not use it | Remove it once cash in and out is rebuilt |

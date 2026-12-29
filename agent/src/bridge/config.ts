@@ -24,7 +24,14 @@ export const TESTNET = {
 const readJson = (f: string) => (existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : {});
 const base = readJson("deployments.json");
 const local = readJson("deployments.local.json");
-export const DEPLOYMENTS = { ...base, ...local, usdc: { ...base.usdc, ...local.usdc }, reflector: { ...base.reflector, ...local.reflector }, blend: { ...base.blend, ...local.blend }, mainnet: { ...base.mainnet, ...local.mainnet } };
+export const DEPLOYMENTS = {
+  ...base,
+  ...local,
+  usdc: { ...base.usdc, ...local.usdc },
+  reflector: { ...base.reflector, ...local.reflector },
+  blend: { ...base.blend, ...local.blend },
+  mainnet: { ...base.mainnet, ...local.mainnet },
+};
 
 export const REFLECTOR = {
   rpcUrl: env("MAINNET_RPC_URL", "https://mainnet.sorobanrpc.com"),
