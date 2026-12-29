@@ -15,7 +15,7 @@ Checked on 28 and 29 December 2026. "Read" means we opened the source itself. Wh
 | Of that, what corresponds to Stellar today | 45,200,000,000 × 472,807,872 ÷ 69,176,677,267, the same two ways | 148,000 and 584,000 a year |
 | SOM | 150 small teams × 360 | 54,000 a year |
 
-All of them measure what Upbeat would earn at a price that is still a draft: 30 dollars a month for a company that pays up to 25,000 a month, and 200 above that. Nobody publishes how many companies there are behind those payments, so we divide the payments by two sizes of company and show both results.
+All of them measure what Upbeat would earn at a price that is still a draft: 30 dollars a month for a company that pays up to 25,000 a month, and 200 above that. Nobody publishes how many companies there are behind those payments, so we divide the payments by two sizes of company and show both results. They are two examples, not a lowest and a highest: a company that pays just above 25,000 a month also pays us 200, and would make the figure bigger, and one much larger than 5 million would make it smaller.
 
 ### What one team would gain
 
@@ -49,12 +49,13 @@ What others charge, read on 29 December 2026:
 |---|---|
 | [Request Finance](https://www.requestfinance.com/pricing), bills and payroll in digital dollars, the closest | 50 a month for up to 25,000 in payments, 300 for up to 250,000, 600 for up to a million. Two months free if billed yearly. The API starts in the plan of 600. Its page announces "yield rewards" as something to come |
 | OneSafe, accounts for companies in digital dollars | 29 and 99 a month, and sending USDC is free in both. In [its own comparison](https://www.onesafe.io/blog/request-finance-pricing), of 24 December |
+| [Meow](https://www.meow.com/perspectives/request-to-spend-model-ai-agent-finance), a business account that an AI can use | We did not find its price. An AI prepares each payment, and a person approves it. Its platform keeps the limits |
 | [Turnkey](https://www.turnkey.com/pricing), wallets for agents | 25 signatures a month free and then 10 cents each, or 99 a month and 5 cents each. Down to 0.15 cents for the largest |
 | [Mercury](https://mercury.com/pricing), a bank account for startups | 0, 29.90 and 299 a month |
 | [Safe](https://safe.global/pricing), shared accounts | 189 and 669 euros a month |
 | [Rho](https://www.rho.co/help-center/treasury), cash that earns | 0.15 % to 0.60 % a year of what is invested |
 
-So sending digital dollars is close to free, and nobody will pay us a percentage for it. The price has to rest on what those two do not offer, as far as we found: an agent inside limits that a contract enforces, idle money that earns, and an API from the first plan.
+So sending digital dollars is close to free, and we do not expect anybody to pay us a percentage for it. The price has to rest on what the first two do not offer, as far as we found: an agent inside limits that a contract enforces, idle money that earns, and an API from the first plan.
 
 **What a customer told us.** One company that we interviewed in December 2026 said that it would pay a monthly fee, and named one like our larger plan. It also accepted a small percentage of each movement. We asked about Truway, our other product, and not about Upbeat. It is one conversation.
 
@@ -64,7 +65,7 @@ So sending digital dollars is close to free, and nobody will pay us a percentage
 
 | Figure | Source | Read? | Limits |
 |---|---|---|---|
-| 226 billion a year between companies, up 733 % | [McKinsey and Artemis](https://www.mckinsey.com/industries/financial-services/our-insights/stablecoins-in-payments-what-the-raw-transaction-numbers-miss) | No: the page did not open for us. We read it in [PaymentsJournal](https://www.paymentsjournal.com/stablecoins-expand-in-payments-yet-most-activity-remains-internal/), which cites it | It is an estimate for 2025, and other studies measure it in other ways. Artemis estimated only [36 billion a year](https://www.theblock.co/post/356231/b2b-stablecoin-payments-surge-to-36-billion-annual-pace-survey-finds) in May 2025, with a narrower sample. With that one, the first four rows above would be six times smaller |
+| 226 billion a year between companies, up 733 % | [McKinsey and Artemis](https://www.mckinsey.com/industries/financial-services/our-insights/stablecoins-in-payments-what-the-raw-transaction-numbers-miss) | No: the page did not open for us. We read it in [PaymentsJournal](https://www.paymentsjournal.com/stablecoins-expand-in-payments-yet-most-activity-remains-internal/), which cites it | It is an estimate for 2025, and other studies measure it in other ways. Artemis estimated only [36 billion a year](https://www.theblock.co/post/356231/b2b-stablecoin-payments-surge-to-36-billion-annual-pace-survey-finds) in May 2025, with a narrower sample. With that one, every TAM, SAM and Stellar figure above would be six times smaller |
 | About 80 % moves in USDT | [Artemis, May 2025](https://about.artemis.ai/resources/what-are-stablecoins-used-for) | Yes | A sample of 20 payment firms, early 2025. The remaining 20 % is not all USDC, so our SAM may be high for that sample. Other reports give USDC a bigger share |
 | 473 million USDC on Stellar, 14,750 million on the six networks where Upbeat pays, and 69,177 million in total. On Stellar there were 332 million a month before | [DefiLlama](https://defillama.com/stablecoin/usd-coin), from its public API on 29 December 2026 | Yes | It says where dollars are, not where they are paid. Using it as a share of payments is our assumption. The six are Stellar, Base, Solana, Arc, Arbitrum and Avalanche |
 | 23.8 million in January 2026, in 4,034 payments | [Request Finance](https://www.request.finance/post/request-finance-in-numbers-january-2026) | No: the site refuses automated reading. From the text a search engine shows | Published by the company itself |

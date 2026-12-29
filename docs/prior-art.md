@@ -27,11 +27,11 @@ Contracts on Stellar already check signed bills. We read the code of these three
 
 - [Waxbill](https://github.com/oopsitsfay/waxbill), from this month: the merchant signs each invoice, and `pay_invoice` refuses one that was altered. It protects a customer, who approves the payment, and the money goes into the merchant's own contract.
 - [Relief Chain](https://github.com/ejay-detera/relief-chain), from July: a shop gets paid from an aid fund with an invoice that the shop signed, and only if the person who receives the aid approves it. The contract holds the money and pays an approved shop, so it is the nearest to ours.
-- [Shade](https://github.com/ShadeProtocol/shade-stellar-contract), a payment gateway: a merchant can create an invoice with a signature that the contract checks.
+- [Shade](https://github.com/ShadeProtocol/shade-stellar-contract), a payment gateway: whoever runs it creates an invoice with the merchant's signature, and the contract checks that signature at that moment, not when it is paid.
 
 And [Rollcall](https://github.com/tokyob12/Stellar-Rollcall), from this event, checks a signature of whoever gets paid on **where** they want the money, once. The amounts come from the company.
 
-In all of them a person approves the payment. In our experiment **an agent** orders it, and we suppose that its key was stolen. The supplier's signature is the brake: the gate reads from it who to pay, so there is no field where a thief can write another address. The supplier signs with the wallet they already have on another network, and gets paid there.
+In all of them the payer, or the company that pays, approves the payment. In our experiment **an agent** orders it, and we suppose that its key was stolen. The supplier's signature is the brake: the gate reads from it who to pay, so there is no field where a thief can write another address. The supplier signs with the wallet they already have on another network, and gets paid there.
 
 We did not find that combination in [Raven](https://raven.stellar.org), with several searches over projects, repositories and 1,493 hackathon entries, nor in the README of eleven projects about bills or treasuries on GitHub. Raven has no entries of this event yet. It is a search and not a proof: our first one missed Waxbill and Relief Chain.
 

@@ -113,7 +113,7 @@ What we add is three questions, where each one starts from what the last one lef
 2. **Is that number true?** It is on the first screen, and we [stole our own agent's key](#we-stole-the-agents-key) to check it. The screen said 250, and 250 left.
 3. **Was the bill real?** A limit cannot know, and neither can an AI that reads the bill, because a false one reads just as well. Only the supplier knows. So [our experiment](#an-experiment-only-bills-that-the-supplier-signed) does not judge the bill: it asks for the supplier's signature, inside the contract.
 
-Asking for a signed bill is not our idea, and other contracts on Stellar already do it when **a person** pays: [Waxbill](https://github.com/oopsitsfay/waxbill) refuses an altered invoice, and [Relief Chain](https://github.com/ejay-detera/relief-chain) pays a shop from an aid fund only with an invoice the shop signed. We use it for something else: there **an agent** pays, and its key may be stolen. The supplier signs with the wallet they already have on another network, and gets paid there. On 29 December 2026 we did not find that in [the public record of Stellar](docs/prior-art.md#a-bill-that-only-the-supplier-can-sign). It is a search, not a proof.
+Asking for a signed bill is not our idea, and other contracts on Stellar already do it when **the payer approves** each payment: [Waxbill](https://github.com/oopsitsfay/waxbill) refuses an altered invoice, and [Relief Chain](https://github.com/ejay-detera/relief-chain) pays a shop from an aid fund only with an invoice the shop signed. We use it for something else: there **an agent** pays, and its key may be stolen. The supplier signs with the wallet they already have on another network, and gets paid there. On 29 December 2026 we did not find that in [the public record of Stellar](docs/prior-art.md#a-bill-that-only-the-supplier-can-sign). It is a search, not a proof.
 
 ## Business model and market
 
@@ -128,7 +128,7 @@ Asking for a signed bill is not our idea, and other contracts on Stellar already
 | Idle dollars earn | Yes | Announced, not ready | We did not find it |
 | The limits hold if our software fails | Yes, in the contract | We did not find it | We did not find it |
 
-Both are live products, and send money to banks, which we do not. **If a company only wants to send dollars, OneSafe is cheaper.** What it would pay us for is an agent it does not have to trust. Sending them is close to free already, so we dropped our first idea, 0.30 % of each payment. [The models we compared](docs/market.md#the-price-and-why).
+Both are live products, and send money to banks, which we do not. A third, [Meow](https://www.meow.com/perspectives/request-to-spend-model-ai-agent-finance), already lets an AI prepare payments from a business account and a person approves each one. Its own platform keeps those rules; ours are in a contract that anyone can read. **If a company only wants to send dollars, OneSafe is cheaper.** What it would pay us for is an agent it does not have to trust. Sending them is close to free already, so we dropped our first idea, 0.30 % of each payment. [The models we compared](docs/market.md#the-price-and-why).
 
 **What one team would gain**, with real rates and an invented team: 60,000 dollars it does not need this week, and 10 suppliers abroad paid 2,000 dollars each, every month.
 
@@ -145,7 +145,7 @@ It assumes suppliers who accept digital dollars, and leaves out what it costs to
 | **SAM**, those that pay in USDC, on the six networks where Upbeat works | 4.6 to 18 million |
 | **SOM**, a first goal of 150 small teams, a tenth of the ones that use Request Finance | 54,000 |
 
-The low end supposes that every company moves 5 million a year and pays 200 a month. The high end, that all are small teams that pay 30. The SOM is the size of a first proof, not of a business: each larger company adds 2,400, as much as almost seven small ones, and those are the ones we are talking with. Stellar is growing too, from 332 million USDC a month ago to 473 million now. [Every source, its limits and the arithmetic](docs/market.md).
+The first two are examples, not limits: one if every company moves 5 million a year and pays 200 a month, the other if all are small teams that pay 30. The SOM is the size of a first proof, not of a business. Each larger company adds 2,400, as much as almost seven small teams, so the two that are willing would bring 4,800. Stellar is growing too, from 332 million USDC a month ago to 473 million now. [Every source, its limits and the arithmetic](docs/market.md).
 
 **Who we ask first.** The team builds [Truway](https://truway.xyz), where every payment has its receipt and a second person approves it. More than 40 organizations have talked with us about it, and two signed pilots in December 2026. One of those two, and another company that has not signed, say they are willing to use what we build. **They move about 5.4 million dollars a year between them**, by their own figures, most of it from the one that has not signed. That is their money, not our revenue. We are also in conversations with cattle ranchers and oil palm growers in Colombia and Venezuela, whose money, as we understand it, waits between a sale and the next purchase.
 
