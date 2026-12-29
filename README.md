@@ -113,7 +113,7 @@ Losing hurts about twice as much as winning pleases, so the first screen shows *
 | Shared account where several people sign | No, they sign each payment | By hand | There is no agent |
 | Agent with its own funded account | Yes | If programmed | Everything in that account can go |
 | Agent with an allowance | Yes | No, the money stays with you | Everything up to the allowance can go, to anyone |
-| **Upbeat** | Yes, to people you approved, while the page is open or [your server](#for-developers) runs | Yes | A stranger gets 0, and there is a ceiling for the rest |
+| **Upbeat** | Yes, to people you approved, while the page is open or [your server](#for-developers) runs. A free clock [can invest the idle part](docs/always-on.md) with neither | Yes | A stranger gets 0, and there is a ceiling for the rest |
 
 ## What already exists and what we add
 

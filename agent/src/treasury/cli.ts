@@ -6,6 +6,7 @@
  *   npm run treasury -- status [ID]    balance, places, rates and what the agent would do
  *   npm run treasury -- history [ID]   every move with its reason
  *   npm run treasury -- agent [ID]     run the agent; one review a minute until you stop it
+ *   npm run treasury -- agent once     do what there is to do now and end, for a clock that calls it (docs/always-on.md)
  *   npm run treasury -- refill [N]     top up the demo dispenser (1,000 each time) and the test exchange
  *   npm run treasury -- refill until 40000    the same, only as many times as it takes to hold that much
  *   npm run treasury -- approve NETWORK ADDRESS "NAME"    the owner lets the agent pay someone
@@ -263,7 +264,10 @@ if (cmd === "sign") {
 } else if (cmd === "e2e") {
   await e2e();
 } else {
-  const id = (["approve", "bill"].includes(cmd) ? undefined : arg) ?? process.env.TREASURY_ID ?? cfg.showcase?.id;
+  const id =
+    (["approve", "bill"].includes(cmd) || arg === "once" ? undefined : arg) ??
+    process.env.TREASURY_ID ??
+    cfg.showcase?.id;
   if (!id) throw new Error('no treasury yet: run "npm run treasury -- create"');
   if (cmd === "status") {
     const s = await t.state(id);
@@ -323,6 +327,7 @@ if (cmd === "sign") {
   } else if (cmd === "agent") {
     const agent = key("TREASURY_AGENT_SECRET");
     for (;;) {
+      let more = false;
       try {
         // Bills go first, and what they need is not put to work.
         for (const b of bills()) {
@@ -345,10 +350,13 @@ if (cmd === "sign") {
           plan.reason,
           hash ? t.link(hash) : "",
         );
+        more = plan.do !== "wait";
       } catch (e) {
         console.error(new Date().toISOString(), (e as Error).message);
+        if (arg === "once") process.exitCode = 1;
       }
-      await new Promise((r) => setTimeout(r, 60_000));
+      if (arg !== "once") await new Promise((r) => setTimeout(r, 60_000));
+      else if (!more) break;
     }
   } else throw new Error(`unknown command ${cmd}`);
 }
