@@ -97,7 +97,7 @@ const en = {
       ["$5 million", "is what the first one moves in a year"],
       ["$400,000", "is what the second one moves in a year"],
     ] as [string, string][],
-    note: "Both have signed with our team, and these are their own figures. We keep their names private. Upbeat still runs on test money, so neither has bought it and no real money has moved yet.",
+    note: "Both have signed with our team, and these are their own figures: what they move, not what they have waiting. We keep their names private. Upbeat still runs on test money, so neither has bought it and no real money has moved yet.",
   },
   signed: {
     short: "Signed bills",
@@ -224,8 +224,8 @@ const en = {
   planWork: "Can work",
   planCap: "Agent moves per day, at most",
   planEarn: "Would earn in a year",
-  planRunway: (d: number) =>
-    d === 1 ? "That pays for one more day of runway." : `That pays for ${d} more days of runway.`,
+  planLess: (a: string) => `That does not cover Upbeat, which would cost ${a} a year with real money.`,
+  planCost: (a: string) => `Upbeat would cost ${a} of that when it runs on real money.`,
   planBank: (a: string) => `At a bank it would earn about ${a}, at the 0.07% that US accounts pay on average.`,
   planNote:
     "An example at the rate you picked, not a promise. The real one was 1.2% on 24 December and 6.0% the day after. Lending can also lose money, and a bank account does not.",
@@ -483,7 +483,7 @@ const en = {
     off: "Without this, whoever steals the agent's key can pay the people you approved with made-up bills, up to your limit. With it, nothing goes out without the supplier's signature.",
     on: "The agent can only pay a bill that its supplier signed. Its key alone takes nothing out.",
     needs:
-      "Your supplier signs with a wallet of their own on Base, Arbitrum, Arc or Avalanche. For the rest, turn this off or pay them yourself. It is new and nobody has audited it.",
+      "Your supplier signs with a wallet of their own on Base, Arbitrum, Arc or Avalanche. For the rest, turn this off or pay by hand. It is new and nobody has audited it.",
     turnOn: "Turn it on",
     turnOff: "Turn it off",
     form: "Your treasury only pays signed bills. Ask your supplier for one with the link.",
@@ -661,7 +661,7 @@ const es: typeof en = {
       ["$5 millones", "mueve la primera cada año"],
       ["$400.000", "mueve la segunda cada año"],
     ],
-    note: "Las dos firmaron con nuestro equipo, y las cifras son de ellas. No publicamos sus nombres. Upbeat todavía funciona con dinero de prueba, así que ninguna lo ha comprado y aún no se ha movido dinero real.",
+    note: "Las dos firmaron con nuestro equipo, y las cifras son de ellas: es lo que mueven, no lo que tienen quieto. No publicamos sus nombres. Upbeat todavía funciona con dinero de prueba, así que ninguna lo ha comprado y aún no se ha movido dinero real.",
   },
   signed: {
     short: "Facturas firmadas",
@@ -790,7 +790,8 @@ const es: typeof en = {
   planWork: "Puede rendir",
   planCap: "Máximo que mueve el agente al día",
   planEarn: "Ganaría en un año",
-  planRunway: (d) => (d === 1 ? "Eso paga un día más de operación." : `Eso paga ${d} días más de operación.`),
+  planLess: (a) => `Eso no cubre a Upbeat, que costaría ${a} al año con dinero real.`,
+  planCost: (a) => `Upbeat costaría ${a} de eso cuando funcione con dinero real.`,
   planBank: (a) => `En un banco ganaría unos ${a}, con el 0,07% que pagan en promedio las cuentas en Estados Unidos.`,
   planNote:
     "Un ejemplo con la tasa que elegiste, no una promesa. La real fue de 1,2% el 24 de diciembre y de 6,0% al día siguiente. Prestar también puede perder dinero, y una cuenta de banco no.",
@@ -1049,7 +1050,7 @@ const es: typeof en = {
     off: "Sin esto, quien robe la llave del agente puede pagarles a las personas que aprobaste con facturas inventadas, hasta tu límite. Con esto, nada sale sin la firma del proveedor.",
     on: "El agente solo puede pagar una factura que su proveedor firmó. Su llave sola no saca nada.",
     needs:
-      "Tu proveedor firma con una billetera propia en Base, Arbitrum, Arc o Avalanche. Para los demás, apaga esto o págales tú. Es nuevo y nadie lo ha auditado.",
+      "Tu proveedor firma con una billetera propia en Base, Arbitrum, Arc o Avalanche. Para los demás, apaga esto o paga a mano. Es nuevo y nadie lo ha auditado.",
     turnOn: "Encenderlo",
     turnOff: "Apagarlo",
     form: "Tu tesorería solo paga facturas firmadas. Pídele una a tu proveedor con el enlace.",

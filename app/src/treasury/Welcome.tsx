@@ -235,7 +235,7 @@ function Planner({ lang, onUse }: { lang: Lang; onUse: (r: Rules) => void }) {
   const work = have - keep;
   const cap = Math.ceil(work / 5); // five days to move it all: one bad day never reaches everything
   const earn = (work * rate) / 100;
-  const days = monthly ? Math.floor(earn / (monthly / 30)) : 0;
+  const price = 12 * (monthly > 25_000 ? 200 : 30); // the same prices as in the card below
   // At least $1 a day in the demo, or the agent could not make a single move.
   const scaled = {
     minIdle: Math.round((keep / have) * DEMO_CASH),
@@ -303,7 +303,7 @@ function Planner({ lang, onUse }: { lang: Lang; onUse: (r: Rules) => void }) {
                 </div>
               </dl>
               <p className="ub-strong">
-                {days > 0 && c.planRunway(days)} {c.planBank(usd((work * BANK) / 100, 0))}
+                {(earn > price ? c.planCost : c.planLess)(usd(price, 0))} {c.planBank(usd((work * BANK) / 100, 0))}
               </p>
               <button className="ub-btn gold full" onClick={() => onUse(scaled)}>
                 {c.planUse}

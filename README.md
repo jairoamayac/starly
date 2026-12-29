@@ -127,25 +127,26 @@ What we add is four questions, where each one starts from what the last one left
 3. **Was the bill real?** A limit cannot know, and neither can an AI that only reads the bill, because a false one reads just as well. The supplier knows what they sent. So [an optional lock](#one-more-lock-only-bills-that-the-supplier-signed) does not judge the bill: it asks for the supplier's signature, inside the contract.
 4. **And if the stolen key is the owner's?** Then the limits are worth nothing, in our treasury and in any other where one key can change them. So [a second person](#then-we-stole-the-owners-key) has to approve each change. With both locks on, no single key takes the money out: not the agent's, not the owner's.
 
-Asking for a signature is not our idea. The four closest contracts on Stellar:
+Asking for a signature is not our idea. The five closest contracts on Stellar:
 
 | | What an agent pays | Who has to sign |
 |---|---|---|
 | [Beaver402](https://github.com/emirykl/Beaver402), on mainnet and ahead of us in that | Purchases from a paid service, on Stellar | The seller |
+| [QuoteLock](https://github.com/dcityuknow/quotelock), in this same event, which shows next to it a wallet with only a limit paying what it refuses | Purchases from a paid service, on Stellar | The seller, or the owner when the seller does not sign |
 | [Pakta](https://github.com/devmondoss/pakta), which also compares the bill with the order and the receipt | A company's bills, on Stellar | Its own checker, not the supplier |
 | [CounterSign](https://github.com/OlsOls4/countersign), in this same event, which also asks the buyer to approve each invoice first | A company's invoices, on Stellar | The supplier, with a new key made for this, resistant to quantum computers |
-| [Clear to Pay](https://github.com/joezzy-web3/ctp-stellar), in this event too, which also counts the goods on both sides | One order at a time, with the money locked for it, on Stellar | The supplier, with their account on Stellar |
+| [Clear to Pay](https://github.com/joezzy-web3/ctp-stellar), in this event too, which also counts the goods on both sides | One order at a time, with the money locked for it, on Stellar. The supplier can then send it on to six networks | The supplier, with their account on Stellar |
 | **Upbeat, with the lock on** | A company's bills, on four other networks | **The supplier**, with the wallet they already have and where they get paid |
 
 The signature does not prove that the work was done. What we did not find in [our search of 29 December 2026](docs/prior-art.md#a-bill-that-only-the-supplier-can-sign) is the rest of it: the supplier signs with the wallet they already use on another network, that signature alone says who gets paid, and the money that waits is earning. It is a search, not a proof.
 
 ## Business model and market
 
-**Two companies have signed with our team, and both are willing to use this agent to make the idle money of their own treasuries earn.** That is the first of its two jobs. One moves **5 million dollars a year** and the other **400,000**, by their own figures. Who they are and what they signed stays private. Being willing is not buying: neither has paid for Upbeat, and no real money has moved with it yet.
+**Two companies have signed with our team, and both are willing to use this agent to make the idle money of their own treasuries earn.** That is the first of its two jobs. One moves **5 million dollars a year** and the other **400,000**, by their own figures. That is what they move, not what they have waiting, which we have not measured. Who they are and what they signed stays private. Being willing is not buying: neither has paid for Upbeat, and no real money has moved with it yet.
 
 We also build [Truway](https://truway.xyz), where every payment has its receipt and a second person approves it, and more than 40 organizations have talked with us about it. Cattle ranchers and oil palm growers in Colombia and Venezuela are in conversations with us too.
 
-> **Our price when it reaches mainnet.** Nothing is charged today, and no customer has paid it yet. It is a fixed monthly price for each company: **30 dollars** while it pays up to 25,000 a month, and **200** above that. The agent, the console and the API are included. We take 0 % of the payments and 0 % of the yield, because a share would reward moving more money or taking more risk. The contract has no fee: we would send a bill like any other supplier, and the owner approves it.
+> **Our price when it reaches mainnet.** Nothing is charged today, and no customer has paid it yet. It is a fixed monthly price for each company: **30 dollars** while it pays up to 25,000 a month, and **200** above that. The agent, the console and the API are included. A company that only wants its money to earn pays the same, and [needs from 6,000 to 29,000 dollars waiting](docs/market.md#a-company-that-only-wants-its-idle-money-to-earn) for the yield to cover it. We take 0 % of the payments and 0 % of the yield, because a share would reward moving more money or taking more risk. The contract has no fee: we would send a bill like any other supplier, and the owner approves it.
 >
 > **Trying it is free**, with no card and no account. Somebody who builds their own app on Upbeat would pay **for each payment** and not by the month, because agents make many small ones. That price is not set yet ([what others charge](docs/market.md#and-for-developers)).
 
@@ -158,7 +159,7 @@ We also build [Truway](https://truway.xyz), where every payment has its receipt 
 | Idle dollars earn | Yes | Announced, not ready | We did not find it |
 | The limits hold if our software fails | Yes, in the contract | We did not find it | We did not find it |
 
-Both are live products, and send money to banks, which we do not. **If a company only wants to send dollars, OneSafe is cheaper.** What it would pay us for is an agent it does not have to trust. [Meow](https://www.meow.com/perspectives/request-to-spend-model-ai-agent-finance) also lets an AI pay inside limits, and as we read its page its own platform keeps those rules. Ours are in a contract that anyone can read. [The models we compared](docs/market.md#the-price-and-why).
+Both are live products, and send money to banks, which we do not. **If a company only wants to send dollars, OneSafe is cheaper, and if it is from the United States and has 250,000 to spare, [Mercury pays a steadier rate](docs/market.md#a-company-that-only-wants-its-idle-money-to-earn).** What it would pay us for is an agent it does not have to trust. [Meow](https://www.meow.com/perspectives/request-to-spend-model-ai-agent-finance) also lets an AI pay inside limits, and as we read its page its own platform keeps those rules. Ours are in a contract that anyone can read. [The models we compared](docs/market.md#the-price-and-why).
 
 **What one team would gain in a year**, with real rates and an invented team that has 60,000 dollars waiting and pays 10 suppliers abroad each month: 741 to 3,618 of yield instead of 42 at a bank, and 370 for its 120 payments instead of 4,800 in wires. It assumes suppliers who accept digital dollars, and lending can lose money, which a bank account does not. [The arithmetic and its sources](docs/market.md#what-one-team-would-gain).
 
@@ -168,7 +169,7 @@ Both are live products, and send money to banks, which we do not. **If a company
 | **SAM**, those that pay in USDC, on the six networks where Upbeat works | 4.6 million, or 18 |
 | **SOM**, a first goal of 150 small teams, a tenth of the ones that use Request Finance | 54,000 |
 
-Each pair is the same sum with two examples, every company moving 5 million a year or every one a small team, not a lowest and a highest. The SOM is the size of a first proof: each larger company adds 2,400. [Sources and arithmetic](docs/market.md).
+Each pair is the same sum with two examples, every company moving 5 million a year or every one a small team, not a lowest and a highest. The SOM is the size of a first proof: each company that pays more than 25,000 a month adds 2,400. [Sources and arithmetic](docs/market.md).
 
 **What the evidence says against us.** In the study above, [43 % want the last step of a payment to stay with a person](https://itbrief.co.uk/story/finance-leaders-back-ai-profits-but-trust-gap-remains), which is why the owner sets the size of every permission, down to zero. And the Cleveland Fed asked [148 firms in its district and one used digital dollars](https://www.clevelandfed.org/publications/economic-commentary/2026/ec-202622-will-us-firms-adopt-stablecoins). So we do not start with the average company, but with those that already hold them.
 

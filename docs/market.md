@@ -57,6 +57,27 @@ What others charge, read on 29 December 2026:
 
 So sending digital dollars is close to free, and we do not expect anybody to pay us a percentage for it. The price has to rest on what the first two do not offer, as far as we found: an agent inside limits that a contract enforces, idle money that earns, and an API from the first plan.
 
+### A company that only wants its idle money to earn
+
+That is what the two companies that signed with our team are willing to use. It pays the same price, by what it pays in a month: 30 dollars if that is up to 25,000. Before it gains anything, the yield has to cover that price:
+
+| Price | At 6.031 %, the rate of 25 December | At 1.235 %, the rate of the day before |
+|---|---|---|
+| 30 a month, 360 a year | 5,969 dollars waiting | 29,150 |
+| 200 a month, 2,400 a year | 39,794 | 194,332 |
+
+**With less than that waiting, Upbeat does not pay for itself with the yield alone.** We do not know yet how much money each of the two has waiting: 5 million and 400,000 is what they move in a year. We have to ask them before we charge anybody.
+
+What else such a company can use:
+
+| | What it pays | Who can use it | Who holds the money |
+|---|---|---|---|
+| [Mercury Treasury](https://mercury.com/treasury), read on 29 December 2026 | 3.60 % after its fee from 250,000 dollars, and more with larger balances | A company of the United States with more than 250,000 dollars in Mercury, located in one of 12 countries. Colombia and Venezuela are not among them | A broker. Not insured by the FDIC. SIPC covers up to 500,000 if the broker fails |
+| [Coinbase Business](https://www.coinbase.com/business/treasury) | 3.60 %, in a search result. Its page did not let us in, so check it | We could not confirm the countries | Coinbase, which sets the rate |
+| Upbeat, with Blend's USDC pool | 1.2 % one day and 6.0 % the next, less our price | Anybody who holds USDC on Stellar | A contract. Nobody insures it, and lending can lose money |
+
+So **a company of the United States with 250,000 dollars to spare is better off with the first one**: it pays a steadier rate and takes less risk. Upbeat is for those that Mercury does not take, and for money that also has to pay suppliers: the same dollars earn until the day of the bill, inside one limit.
+
 ### And for developers
 
 Somebody who builds an app where agents pay is not a company with 20 bills a month. Its agents may make thousands of small payments, so a price by the month does not fit: ten payments of one dollar would cost 30. Building and testing is free, with all the keys they need. With real money they would pay for each payment, and nothing else. **We have not set that price.** What others charged on their own pages on 29 December 2026:
