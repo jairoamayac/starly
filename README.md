@@ -38,7 +38,7 @@ The four questions of Full Orbit, what you can check for each one, and what is s
 ### Working product, 30 points: does it build, run and do what the README says?
 
 - **Use it.** [Open a demo treasury](https://truway-xyz.github.io/upbeat/) and follow the [seven steps](#how-to-run). The agent earns, pays on six networks and is refused, in English and Spanish.
-- **Do not trust this page.** [A clean machine on GitHub ran everything](https://github.com/truway-xyz/upbeat/actions/runs/52411296681) on 28 December: seven full runs on testnet, and the whole app in a real browser. Its log is public. And `npm run proofs` asks each network about every transaction linked here. For example: [the agent pays a supplier on Base](https://stellar.expert/explorer/testnet/tx/00ad40b6c2232325504b434e04506df1209e70cec3cf5ec76e6911a3b045cd04), [the contract refuses a thief who holds the agent's key](https://stellar.expert/explorer/testnet/tx/f8a600257e6635ce0e1ea1de4f0d32aae52948660fdaeb8545c15b0a767a7674), [the treasury buys from an x402 service](https://stellar.expert/explorer/testnet/tx/31230724fc04362c150cb1266d580c1d8c58990de7d143dfc9e0c6f0ba1294c6).
+- **Do not trust this page.** [A clean machine on GitHub ran everything](https://github.com/truway-xyz/upbeat/actions/runs/52418660954) on 29 December: seven full runs on testnet, and the whole app in a real browser. Its log is public. And `npm run proofs` asks each network about every transaction linked here. For example: [the agent pays a supplier on Base](https://stellar.expert/explorer/testnet/tx/00ad40b6c2232325504b434e04506df1209e70cec3cf5ec76e6911a3b045cd04), [the contract refuses a thief who holds the agent's key](https://stellar.expert/explorer/testnet/tx/f8a600257e6635ce0e1ea1de4f0d32aae52948660fdaeb8545c15b0a767a7674), [the treasury buys from an x402 service](https://stellar.expert/explorer/testnet/tx/31230724fc04362c150cb1266d580c1d8c58990de7d143dfc9e0c6f0ba1294c6).
 - **Still missing:** an audit, mainnet and more than one owner. All of it is in [limits today](#what-is-real-and-what-is-simulated).
 
 ### Innovation, 25 points: is it new for Stellar, or a real twist on a known idea?
@@ -50,15 +50,50 @@ The four questions of Full Orbit, what you can check for each one, and what is s
 ### Market fit, 25 points: who is it for, and would they actually use it?
 
 - **For** startups and remote teams that already hold digital dollars and pay suppliers and contractors abroad. [The problem](#the-problem) has the evidence, and [the market](#business-model-and-market) can be redone with a calculator, including what goes against us.
-- **Who we can ask.** Our team already sells control over payments: more than 40 conversations and two signed pilots of [Truway](https://truway.xyz), our other product. Two companies that move about 5.4 million dollars a year between them are willing to use what we build, and we are in conversations with cattle ranchers and oil palm growers in Colombia and Venezuela. [What each of these is, and is not](#business-model-and-market).
+- **Who we can ask.** Our team already sells control over payments: more than 40 conversations and two signed pilots of [Truway](https://truway.xyz), our other product. Two companies that move about 5.4 million dollars a year between them, by their own figures, are willing to use what we build. One has signed a pilot of Truway; the other moves most of that money and has not signed. We are also in conversations with cattle ranchers and oil palm growers in Colombia and Venezuela. [What each of these is, and is not](#business-model-and-market).
 - **Still missing:** users. Nobody uses Upbeat today and no customer has confirmed the price.
 
 ### Code quality, 20 points: would another developer trust it and build on it?
 
 - **Build on it.** A [console, an HTTP API and an SDK](#for-developers) let another product use a treasury with a key that has its own limits, and so can [an AI](#connect-an-ai).
 - **Trust it.** Every rule of the contract has a test that breaks it. A payment is cut at every step in [`trip.test.ts`](agent/src/treasury/trip.test.ts), the network fails on purpose in [`core.test.ts`](agent/src/treasury/core.test.ts), and [`architecture.test.ts`](agent/src/treasury/architecture.test.ts) keeps the [design](docs/architecture.md) from drifting. Seven full runs go through testnet.
-- **The screens too.** `npm run walk` opens the app in a real Chrome, on a phone in Spanish and on a computer in English at once, and presses the buttons as a person would: it opens a demo, puts money to work, pays a bill on Base, tries one over the limit and one to a stranger, and signs in with an email from a second computer, and with a wallet.
-- **Still missing:** the walk and the testnet runs do not start with every change, because a slow test network would turn it red. [We start them by hand](.github/workflows/testnet.yml), and [this is the last one](https://github.com/truway-xyz/upbeat/actions/runs/52411296681). The first module, for cash in and out, is older code and lives apart, in its own `bridge` folders.
+- **The screens too.** `npm run walk` opens the app in a real Chrome, on a phone in Spanish and on a computer in English at once, and presses the buttons as a person would: it opens a demo, puts money to work, pays a bill on Base, tries to pay a stranger, pays as the owner a bill that is over the limit, and signs in with an email from a second computer, and with a wallet.
+- **Still missing:** the screens have no unit tests, only that walk. It and the testnet runs do not start with every change, because a slow test network would turn it red. [We start them by hand](.github/workflows/testnet.yml), and [this is the last one](https://github.com/truway-xyz/upbeat/actions/runs/52418660954). The first module, for cash in and out, is older code and lives apart, in its own `bridge` folders.
+
+## How to run
+
+Open [the page](https://truway-xyz.github.io/upbeat/), or run it yourself. You need Node.js 22 or later. Nothing else: no wallet, no account, no API key.
+
+```bash
+git clone https://github.com/truway-xyz/upbeat.git
+cd upbeat/app && npm install && npm run dev     # http://localhost:5173
+```
+
+1. **Open a demo treasury.** In about half a minute your browser creates test accounts, deploys your own contract and deposits test dollars.
+2. **Put it to work.** The agent compares rates and moves money to the best place allowed.
+3. **Send → The agent pays.** Give it the bill. It brings back what is missing, pays on Base and you follow the trip.
+4. **Pay someone you never approved.** This signs an order with the agent's key, as a thief would. The network rejects it and gives you the link.
+5. **Give it a bill of 120 dollars.** It is over the limit for one payment, so the agent waits and says why. Pay that one yourself, and the rules stay the same.
+6. **Home** shows the most that could leave if the agent's key were stolen. Pause the agent and it drops to zero.
+7. **Activity** shows what moved, who signed it and why.
+
+"See one running" opens [this treasury](https://stellar.expert/explorer/testnet/contract/CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K) instead.
+
+From a terminal, in `agent/` after `npm install`. The first one takes seconds. The others use new testnet accounts and take one to three minutes each:
+
+```bash
+npm run proofs          # asks each network about every transaction in this README
+npm run theft:e2e       # a thief with the agent's key against the rules
+npm run pay:e2e         # pays on five networks, then tries to break each rule
+npm run x402:e2e        # buys from a paid service through the public x402.org facilitator, which is not always up
+npm run orbit:e2e       # pays on Arc, and brings dollars back from Arc
+npm run api:e2e         # the HTTP API and an AI's connection, each with a key that has limits
+npm run signin:e2e      # an owner who signs in, and comes back from another computer
+npm run treasury:e2e    # earns on Blend, goes in and out of DeFindex, pauses, withdraws
+npm run treasury -- create && npm run treasury -- agent     # your own, without the API, reviewed once a minute
+```
+
+Tests: `cargo test` in `contracts/` (38 for the treasury, and every refusal has one that causes it) and `npm test` in `agent/`, which also checks that the [architecture](docs/architecture.md) holds. If you are an agent, start with [AGENTS.md](AGENTS.md).
 
 ## The problem
 
@@ -110,6 +145,8 @@ Agents with limits are not a new idea on Stellar, and we did not invent it. The 
 - [CriPay](https://dorahacks.io/buidl/42669): an agent that pays utility bills through x402, earns on idle funds and has spending limits.
 - [Eunomia](https://lumenloop.com/projects/eunomia): budgets with approved payees, and capped keys that the contract itself checks. Our API keys are checked by the API, one step weaker.
 - [Tsuna](https://github.com/CHAAIISE/tsuna): vaults where agents propose and the contract checks every call, with a wait before the rules change that we do not have.
+- [Melo](https://github.com/amdonatusprince/melo-ai-treasury-on-stellar), in this same event, is the closest: a vault pays approved suppliers and invests what is spare. It is ahead of us in three things: a budget for each supplier, a contract that refuses a repeated bill on Stellar for good, and a proof of the risk of each investment. Its README lists test adapters as the places to invest, and no payments to other networks.
+- [GuardRailXLM](https://github.com/anggiatlandoo/guardrailxlm), also in this event: an agent that sends dollars from Stellar to Base under a cap and a list in a contract. There the contract authorizes and a separate program burns; here the contract burns. Its README does not mention yield.
 - [EXODUS](https://github.com/John-Capzz/exodus-treasury-arena) and [Rollcall](https://github.com/tokyob12/Stellar-Rollcall), in this same event: their treasury contracts also burn the dollars through Circle by themselves, as ours does. Rollcall also lets each person sign where they want their money, which we do not have.
 - Also in this event, [Fisc](https://dorahacks.io/buidl/56663), [Tyche](https://dorahacks.io/buidl/57186), [Ekman](https://dorahacks.io/buidl/56542), [OrbitVault](https://dorahacks.io/buidl/56839), [Rabaz](https://dorahacks.io/buidl/57252) and [Par](https://dorahacks.io/buidl/57258).
 
@@ -117,7 +154,7 @@ Agents with limits are not a new idea on Stellar, and we did not invent it. The 
 
 Most of them protect what an agent **spends**, and each of the newest ones covers a part of the rest. Upbeat is about a company's whole cash, which has to **earn**, **pay** and **reach suppliers elsewhere** under one set of limits. Each piece exists somewhere. What we add is having them together:
 
-1. **One limit for everything.** Yield, bills on six networks and x402 purchases share the same daily limit, the same minimum that stays ready and the same price check. There is no side door between modules.
+1. **One limit for everything.** Yield, bills on six networks and x402 purchases share the same daily limit, the same minimum that stays ready and the same price check. There is no side door between modules. [That has a cost](#one-limit-and-what-it-costs).
 2. **Money abroad obeys that same limit.** The contract burns the dollars through Circle itself, to a recipient read from the approved list, and first brings back from the yield only what the bill needs. The agent never holds them, not even for a second.
 3. **The worst case is a number on the first screen,** and we attacked our own treasury to see if it was true.
 
@@ -180,13 +217,21 @@ flowchart LR
 | Approved places | Money only goes to work where the owner allowed |
 | Approved recipients | Network and address are fixed when the owner approves them. They can be switched off, never edited |
 | Most per payment | One payment cannot pass it |
-| Daily limit | One allowance shared by payments and yield. Bringing money back does not restore it. It starts again all at once, one day after the treasury was created or after the first move of the last period |
+| Daily limit | One allowance [shared by payments and yield](#one-limit-and-what-it-costs). Bringing money back does not restore it. It starts again all at once, one day after the treasury was created or after the first move of the last period |
 | Ready money | A minimum always stays in the treasury |
 | Highest fee | What Circle may keep from a payment |
 | Dollar price | The agent stops if Reflector says a dollar is worth less than the owner's floor, or has no recent price |
 | One bill, one payment | On other networks, the same bill to the same recipient is refused the second time. On Stellar the contract does not see bill numbers: our agent avoids the repeat, and a thief is held only by the limits |
 
 The contract cannot be upgraded, and has no function that lets the agent withdraw.
+
+### One limit, and what it costs
+
+Putting money to work uses up the same daily limit as paying. In a new demo of 500 dollars the agent invests 400, and until the limit starts again only 100 are left for new bills.
+
+So set the limit for **what you pay in a day, not for what you have**. The team of [the example above](#business-model-and-market), with 60,000 dollars and bills of 2,000, could set 5,000. Its idle money would be at work in about 12 days, and a thief could send 5,000 in each period, only to its suppliers. If it does not want to wait, the owner can raise the limit for one day and lower it again. The agent sets aside what the waiting bills need before it invests.
+
+With one limit there is one number to understand and to watch. Two limits, one to pay and one to invest, would let the money work sooner without exposing more. That is the first thing we would change in the next contract.
 
 **Payments to other networks.** The contract itself burns the dollars through Circle's [CCTP](https://developers.stellar.org/docs/tokens/cross-chain-transfers), so the agent never touches them. The recipient is read from the approved list, not from the order. Circle delivers on the other side and takes its fee from the amount. The owner can also send to those networks directly, with their own signature.
 
@@ -291,7 +336,9 @@ claude mcp add --transport http upbeat http://127.0.0.1:8788/mcp --header "Autho
 
 Then ask: "Pay this bill from our treasury and send me the proof."
 
-The assistant only sees the tools its key allows, and it never holds the agent's key or the owner's. A bill can carry hidden orders for it, so what protects the money is not its judgement: an address the owner never approved gets nothing, its key stops at the amount you set, and a bill that was paid is not paid again, however its number is written. It could still be fooled into paying an approved recipient too soon or too much, up to those limits ([decision](docs/adr/0009-an-ai-with-a-limited-key.md)). `npm run api:e2e` does it on testnet with the official MCP client.
+The assistant only sees the tools its key allows, and it never holds the agent's key or the owner's. A bill can carry hidden orders for it, so what protects the money is not its judgement: an address the owner never approved gets nothing, its key stops at the amount you set, and a bill that was paid is not paid again, even if its number comes back with other capitals, other dashes or marks that nobody sees. (A different number is a different bill: "INV 1" is not "INV-1".) It could still be fooled into paying an approved recipient too soon or too much, up to those limits ([decision](docs/adr/0009-an-ai-with-a-limited-key.md)). `npm run api:e2e` does it on testnet with the official MCP client.
+
+**Not tested yet:** a real Claude in front of a bill with hidden orders. The test is written, `npm run ai:e2e`, and it needs somebody's own Claude session. What we did test is the fence that holds if the assistant is fooled.
 
 ## Signing in with a wallet or an email
 
@@ -300,41 +347,6 @@ A demo treasury belongs to one browser: close it and it is gone. For people who 
 On a new computer the owner names a new agent, and the old one stops working at once. `npm run signin:e2e` [checks it on testnet](docs/transactions.md) with an owner whose key our code never sees.
 
 Both are in the public page, from the home page or from the console. Whoever signs in from the console goes straight to it. If the app in Privy also has Google on, the window offers it too; with it off, the button is not there. `npm run walk` tries them on testnet with a simulated wallet extension and a [stand-in](app/walk/door.js) for Privy, because a real code goes to a real inbox. To switch the email on in your copy, build [`account/`](account) and give the app your ID, as [`.env.example`](app/.env.example) explains.
-
-## How to run
-
-Open [the page](https://truway-xyz.github.io/upbeat/), or run it yourself. You need Node.js 22 or later. Nothing else: no wallet, no account, no API key.
-
-```bash
-git clone https://github.com/truway-xyz/upbeat.git
-cd upbeat/app && npm install && npm run dev     # http://localhost:5173
-```
-
-1. **Open a demo treasury.** In about half a minute your browser creates test accounts, deploys your own contract and deposits test dollars.
-2. **Put it to work.** The agent compares rates and moves money to the best place allowed.
-3. **Send → The agent pays.** Give it the bill. It brings back what is missing, pays on Base and you follow the trip.
-4. **Pay someone you never approved.** This signs an order with the agent's key, as a thief would. The network rejects it and gives you the link.
-5. **Give it a bill of 120 dollars.** It is over the limit for one payment, so the agent waits and says why. Pay that one yourself, and the rules stay the same.
-6. **Home** shows the most that could leave if the agent's key were stolen. Pause the agent and it drops to zero.
-7. **Activity** shows what moved, who signed it and why.
-
-"See one running" opens [this treasury](https://stellar.expert/explorer/testnet/contract/CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K) instead.
-
-From a terminal, in `agent/` after `npm install`. The first one takes seconds. The others use new testnet accounts and take one to three minutes each:
-
-```bash
-npm run proofs          # asks each network about every transaction in this README
-npm run theft:e2e       # a thief with the agent's key against the rules
-npm run pay:e2e         # pays on five networks, then tries to break each rule
-npm run x402:e2e        # buys from a paid service through the public x402.org facilitator, which is not always up
-npm run orbit:e2e       # pays on Arc, and brings dollars back from Arc
-npm run api:e2e         # the HTTP API and an AI's connection, each with a key that has limits
-npm run signin:e2e      # an owner who signs in, and comes back from another computer
-npm run treasury:e2e    # earns on Blend, goes in and out of DeFindex, pauses, withdraws
-npm run treasury -- create && npm run treasury -- agent     # your own, without the API, reviewed once a minute
-```
-
-Tests: `cargo test` in `contracts/` (38 for the treasury, and every refusal has one that causes it) and `npm test` in `agent/`, which also checks that the [architecture](docs/architecture.md) holds. If you are an agent, start with [AGENTS.md](AGENTS.md).
 
 ## What is real and what is simulated
 
