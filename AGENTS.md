@@ -38,7 +38,7 @@ npm run treasury -- create                                  # the agent's key go
 npm run treasury -- join ID                                 # or work for a treasury that exists: its owner approves this agent
 npm run treasury -- approve base 0xADDRESS "Design studio"  # signed by the owner
 npm run treasury -- bill "Design studio" 20 INV-001         # leave a bill for the agent
-npm run treasury -- bill "Design studio" 20 INV-002 2027-01-15   # one that waits for its day, and earns until then
+npm run treasury -- bill "Design studio" 20 INV-002 2027-01-15   # one that waits for its day
 npm run treasury -- agent                                   # reviews once a minute, pays or explains
 npm run treasury -- agent once                              # does what there is to do and ends, for a clock (docs/always-on.md)
 npm run treasury -- history                                 # every move with its reason
