@@ -49,7 +49,7 @@ What others charge, read on 29 December 2026:
 |---|---|
 | [Request Finance](https://www.requestfinance.com/pricing), bills and payroll in digital dollars, the closest | 50 a month for up to 25,000 in payments, 300 for up to 250,000, 600 for up to a million. Two months free if billed yearly. The API starts in the plan of 600. Its page announces "yield rewards" as something to come |
 | OneSafe, accounts for companies in digital dollars | 29 and 99 a month, and sending USDC is free in both. In [its own comparison](https://www.onesafe.io/blog/request-finance-pricing), of 24 December |
-| [Meow](https://www.meow.com/perspectives/request-to-spend-model-ai-agent-finance), a business account that an AI can use | We did not find its price. An AI prepares each payment, and a person approves it. Its platform keeps the limits |
+| [Meow](https://www.meow.com/perspectives/request-to-spend-model-ai-agent-finance), a business account that an AI can use | We did not find its price. An AI prepares each payment, and a person approves it. A company can also let it pay alone, inside limits. As we read it, its platform keeps them |
 | [Turnkey](https://www.turnkey.com/pricing), wallets for agents | 25 signatures a month free and then 10 cents each, or 99 a month and 5 cents each. Down to 0.15 cents for the largest |
 | [Mercury](https://mercury.com/pricing), a bank account for startups | 0, 29.90 and 299 a month |
 | [Safe](https://safe.global/pricing), shared accounts | 189 and 669 euros a month |
@@ -69,7 +69,7 @@ Somebody who builds an app where agents pay is not a company with 20 bills a mon
 
 There is a hole to close first. A company with ten large bills could take the price for developers and pay cents instead of 30 dollars. The contract already has a limit for each payment, so that price can be only for treasuries where the limit is small.
 
-**What a customer told us.** One company that we interviewed in December 2026 said that it would pay a monthly fee, and named one like our larger plan. It also accepted a small percentage of each movement. We asked about Truway, our other product, and not about Upbeat. It is one conversation.
+**What a customer told us.** One of the two companies that signed with our team said in an interview in December 2026, before signing, that it would pay a monthly fee, and named one like our larger plan. It also accepted a small percentage of each movement. We asked about Truway, our other product, and not about the price of Upbeat. It is one conversation, with a company that we already count above.
 
 **What we do not know.** If anybody pays it. The first company that pays 30 dollars will say more than this table.
 
