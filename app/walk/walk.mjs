@@ -184,10 +184,20 @@ async function walk(device, { lang, width, height, theme }, part) {
     );
     throw new Error("stopped");
   };
-  const type = (selector, value) =>
-    see(
-      `(() => { const i = document.querySelector(${JSON.stringify(selector)}); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(i, ${JSON.stringify(value)}); i.dispatchEvent(new Event("input", { bubbles: true })); })()`,
-    );
+  /** Like `press`, it waits for the field: on a slow computer it can come after the button that opens it. */
+  const type = async (selector, value) => {
+    for (let i = 0; i < 150; i++) {
+      if (
+        await see(
+          `(() => { const i = document.querySelector(${JSON.stringify(selector)}); if (!i) return false; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(i, ${JSON.stringify(value)}); i.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`,
+        )
+      )
+        return;
+      await sleep(200);
+    }
+    say(false, `there is no field ${selector}`);
+    throw new Error("stopped");
+  };
   const shot = async (what, on = cmd) => {
     if (process.env.SHOTS) {
       await sleep(700);

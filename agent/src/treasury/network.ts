@@ -152,13 +152,21 @@ export function createNetwork(cfg: NetworkConfig) {
     return scValToNative(sim.result!.retval);
   }
 
-  async function wait(h: string, until = 0, stop?: AbortSignal): Promise<rpc.Api.GetTransactionResponse> {
+  async function wait(
+    h: string,
+    until = 0,
+    stop?: AbortSignal,
+    resend?: () => Promise<unknown>,
+  ): Promise<rpc.Api.GetTransactionResponse> {
     // A transaction is good for a minute, so after this there is nothing left to wait for here.
-    for (const end = (until || Date.now() + 60_000) + 15_000; Date.now() < end;) {
+    const end = (until || Date.now() + 60_000) + 15_000;
+    for (let i = 1; Date.now() < end; i++) {
       const r = await again(() => server.getTransaction(h));
       if (r.status !== rpc.Api.GetTransactionStatus.NOT_FOUND) return r;
       if (stop?.aborted)
         throw new Error("You stopped waiting. Until it expires, that order still works if they sign it.");
+      // A busy network can take a transaction and then drop it. It is the same signed one, so it counts once.
+      if (i % 10 === 0) await resend?.().catch(() => {});
       await sleep(until ? 2000 : 1000);
     }
     throw new Error(
@@ -207,9 +215,11 @@ export function createNetwork(cfg: NetworkConfig) {
       hash = passOn ? toHex(tx.hash()) : await submit(tx);
     const stop = passOn?.({ order: tx.toXDR(), hash, until: until! });
     // If the answer is late the operation may still go through, so the error carries its code.
-    const r = await wait(hash, until, stop || undefined).catch((e) => {
-      throw Object.assign(e, !passOn && { hash });
-    });
+    const r = await wait(hash, until, stop || undefined, passOn ? undefined : () => server.sendTransaction(tx)).catch(
+      (e) => {
+        throw Object.assign(e, !passOn && { hash });
+      },
+    );
     const { source, sequence } = "innerTransaction" in tx ? tx.innerTransaction : tx;
     used.set(source, BigInt(sequence));
     if ("ledger" in r) ledger = Math.max(ledger, r.ledger);

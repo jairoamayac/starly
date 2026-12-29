@@ -49,6 +49,14 @@ test("if the network never comes back, the error says which transaction to look 
   quick(t);
   await assert.rejects(network(cut).send(), (e: any) => /^[0-9a-f]{64}$/.test(e.hash));
 });
+test("if the network takes it and then drops it, the same one goes again", async (t) => {
+  quick(t);
+  const n = network("PENDING");
+  // It only appears once it has arrived three times.
+  n.t.server.getTransaction = (async () => ({ status: n.arrived.length < 3 ? "NOT_FOUND" : "SUCCESS" })) as any;
+  await n.send();
+  assert.deepEqual([n.arrived.length, new Set(n.arrived).size], [3, 1]);
+});
 test("an account that was just opened may take a moment to appear", async (t) => {
   quick(t);
   const n = network("PENDING"),
