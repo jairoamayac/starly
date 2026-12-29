@@ -31,19 +31,26 @@ export function createOpening(cfg: TreasuryConfig, net: Net) {
       /* empty: swap instead */
     }
     const path = xdr.ScVal.scvVec([addr(cfg.xlm), addr(cfg.asset.contract)]);
-    const out = (await read(cfg.swapRouter, "router_get_amounts_out", i128(toUnits(xlm)), path)) as bigint[];
-    const min = (out[1] * 80n) / 100n; // it is test money: a worse price is better than no demo
-    const r = await call(
-      kp,
-      cfg.swapRouter,
-      "swap_exact_tokens_for_tokens",
-      i128(toUnits(xlm)),
-      i128(min),
-      path,
-      addr(kp.publicKey()),
-      u64(Math.floor(Date.now() / 1000) + 600),
-    );
-    return { ...r, amount: fromUnits(r.result[1]) };
+    // Others may be swapping at the same time, and then the price moves: ask again and take the new one.
+    for (let left = 2; ; left--) {
+      const out = (await read(cfg.swapRouter, "router_get_amounts_out", i128(toUnits(xlm)), path)) as bigint[];
+      const min = (out[1] * 80n) / 100n; // it is test money: a worse price is better than no demo
+      try {
+        const r = await call(
+          kp,
+          cfg.swapRouter,
+          "swap_exact_tokens_for_tokens",
+          i128(toUnits(xlm)),
+          i128(min),
+          path,
+          addr(kp.publicKey()),
+          u64(Math.floor(Date.now() / 1000) + 600),
+        );
+        return { ...r, amount: fromUnits(r.result[1]) };
+      } catch (e) {
+        if (!left) throw e;
+      }
+    }
   }
 
   /** Whether an account can hold the treasury's dollar. On Stellar each one has to accept it first. */
