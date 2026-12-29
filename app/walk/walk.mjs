@@ -754,7 +754,7 @@ async function walk(device, { lang, width, height, theme }, part) {
         "document.querySelector('.ub-wallets button') && !document.querySelector('.ub-signin input')",
       );
       await shot("wallets");
-      wallet.slow = 1;
+      wallet.slow = 5;
       await press(".ub-wallets button", "Varial");
       await until(
         "a wallet that is slow to answer still opens a treasury of its own",

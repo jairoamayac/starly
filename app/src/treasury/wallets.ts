@@ -48,14 +48,15 @@ export const walletOf = (id: string): Wallet => shown(of(id), true);
 
 /**
  * A wallet has two seconds to say that it is here, and a slow computer can miss them. That is not a
- * "no" from the owner: nothing was shown to them yet, so the same question is asked again.
+ * "no" from the owner: nothing was shown to them yet, so the same question is asked again, for up to 20 seconds.
  */
 async function patiently<T>(ask: () => Promise<T>): Promise<T> {
-  for (let left = 3; ; left--)
+  for (let left = 7; ; left--)
     try {
       return await ask();
     } catch (e) {
       if (!left || !/is not connected/i.test((e as Error)?.message ?? "")) throw e;
+      await new Promise((r) => setTimeout(r, 500)); // room for the page to hear the answer
     }
 }
 export const connect = async (id: string): Promise<string> => (await patiently(() => of(id).getAddress())).address;
