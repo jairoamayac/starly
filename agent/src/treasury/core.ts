@@ -12,7 +12,9 @@ import { createOpening } from "./opening.ts";
 import { createPeople } from "./people.ts";
 import {
   REPLACED,
+  billNumber,
   decide,
+  type Bill,
   type Payee,
   type Plan,
   type Rate,
@@ -27,7 +29,16 @@ export * from "./rules.ts";
 export * from "./network.ts";
 export type { TreasuryConfig } from "./config.ts";
 export { signedBy } from "./direct.ts";
-export { approveLink, orderIn, readOrder, withSecond, type Half, type People, type Reading } from "./people.ts";
+export {
+  approveLink,
+  orderIn,
+  readOrder,
+  whoStays,
+  withSecond,
+  type Half,
+  type People,
+  type Reading,
+} from "./people.ts";
 export { UNIT, fromHex, fromUnits, toHex, toUnits } from "./values.ts";
 
 export type Move = {
@@ -279,6 +290,23 @@ export function createTreasury(cfg: TreasuryConfig) {
       .sort((a, b) => b.at.localeCompare(a.at));
   }
 
+  /** The payment of that bill, in the treasury's own record: for when the answer to it was lost. `known` are of others. */
+  async function paymentOf(id: string, b: Bill, fromLedger?: number, known: string[] = []): Promise<Move | null> {
+    const all = await history(id, fromLedger);
+    return (
+      all.find(
+        (m) =>
+          m.kind === "paid" &&
+          !known.includes(m.tx) &&
+          m.domain === b.domain &&
+          m.wallet === b.wallet &&
+          m.amount === b.amount &&
+          // On Stellar the dollar records the transfer, without the bill's number.
+          (m.reference === undefined || billNumber(m.reference) === billNumber(b.reference)),
+      ) ?? null
+    );
+  }
+
   // ----------------------------------------------------------------- writes
 
   const agentMove = (agent: Keypair, id: string, p: Exclude<Plan, { do: "wait" }>) =>
@@ -326,6 +354,7 @@ export function createTreasury(cfg: TreasuryConfig) {
     readsPrice,
     state,
     history,
+    paymentOf,
     rate,
     step,
     agentMove,

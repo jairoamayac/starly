@@ -247,6 +247,9 @@ async function walk(device, { lang, width, height, theme }, part) {
       source:
         `if (location.protocol !== "about:") { localStorage.lang ??= "${lang}"; localStorage.theme ??= "${theme}"; }` +
         'addEventListener("message", (e) => { if (e.data?.source === "FREIGHTER_EXTERNAL_MSG_REQUEST") toExtension(JSON.stringify(e.data)); })' +
+        (part === "guide"
+          ? ';{ const real = fetch; window.fetch = async (...a) => { const r = await real(...a); if (window.cut && String(a[1]?.body ?? "").includes("sendTransaction")) { window.cut++; throw new TypeError("Failed to fetch"); } return r; }; }'
+          : "") +
         (/bills|signed/.test(part) && device === "computer"
           ? ";window.ethereum = { n: 0, answers: {}, request(q) { return new Promise((r) => { this.answers[++this.n] = r; toExtension(JSON.stringify({ ...q, ethereum: this.n })); }); } };"
           : ""),
@@ -377,8 +380,14 @@ async function walk(device, { lang, width, height, theme }, part) {
       await shot("guide");
       await next();
       await until("one, the agent puts money to work", `${saved}.started && ${free}`, 90);
+      // The payment goes out, and the answer never comes back.
+      await see("window.cut = 1");
       await next();
-      await until("two, it pays a bill on Base", `${saved}.transfers?.[0]?.id && ${free}`, 90);
+      await until("a payment without an answer says so", `document.querySelector('.ub-err') && ${free}`, 60);
+      say((await see("window.cut")) > 1 && !(await see(`${saved}.transfers?.length`)), "and nothing is counted yet");
+      await see("window.cut = 0");
+      await next();
+      await until("two, it pays a bill on Base, and only once", `${saved}.transfers?.[0]?.id && ${free}`, 90);
       await press(".ub-guide .ub-tries button", T("Go over the limit", "Pasarse del límite"));
       await until("three, a forbidden order is refused", `${saved}.refusals.length && ${free}`, 60);
       await next();
@@ -740,6 +749,19 @@ async function walk(device, { lang, width, height, theme }, part) {
         !(await see("Object.values(localStorage).join().includes('" + wallet.key.secret() + "')")),
         "the wallet's key never reached the page",
       );
+      // And as the one who was invited to approve with somebody else.
+      await see("location.hash = '#join'");
+      await until("an invitation asks them to come in", "document.querySelector('.ub-second .ub-btn.gold')");
+      await shot("invited");
+      await press(".ub-second .ub-btn.gold");
+      await press(".ub-wallets button", "Varial");
+      await until(
+        "and gives them the account to send back",
+        `document.querySelector('.ub-second code')?.innerText === "${wallet.key.publicKey()}"`,
+        40,
+      );
+      await shot("joined");
+      await fits("in the invitation");
     }
     say(!errors.length, "no errors in the page", errors.join(" | "));
   } catch (e) {

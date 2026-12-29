@@ -216,7 +216,7 @@ export function createNetwork(cfg: NetworkConfig) {
     return { hash, r };
   }
 
-  /** An account that was just opened can take a moment to reach every node. */
+  /** An account that was just opened can take a moment to reach every node, even one that already signed. */
   async function accountOf(who: string) {
     for (let i = 0; ; i++) {
       try {
@@ -224,7 +224,8 @@ export function createNetwork(cfg: NetworkConfig) {
           last = used.get(who) ?? 0n;
         return BigInt(found.sequenceNumber()) < last ? new Account(who, String(last)) : found;
       } catch (e) {
-        if (i === 3 || !/not found/i.test((e as Error).message)) throw e;
+        if (!/not found/i.test((e as Error).message)) throw e;
+        if (i === 10) throw new Error("The network does not see that account yet. Try again in a moment.");
         await sleep(1500);
       }
     }

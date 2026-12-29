@@ -359,6 +359,7 @@ html:has(.ub) {
   font-weight: 600;
 }
 .ub-err {
+  overflow-wrap: anywhere;
   color: var(--no);
   font-size: 14px;
   font-weight: 500;

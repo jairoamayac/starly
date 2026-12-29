@@ -106,6 +106,10 @@ export function reasonIn(lang: "en" | "es", r: string): string {
       "La red no lo aceptó. La firma no es de la cuenta correcta, o una no alcanza.",
     ],
     [
+      /^Do not sign this\. It says one person, and it leaves somebody else in\.$/,
+      "No firmes esto. Dice una sola persona, y deja a alguien más adentro.",
+    ],
+    [
       /^You stopped waiting\. Until it expires, that order still works if they sign it\.$/,
       "Dejaste de esperar. Hasta que venza, esa orden todavía sirve si la firman.",
     ],
@@ -114,6 +118,10 @@ export function reasonIn(lang: "en" | "es", r: string): string {
       "La segunda persona no lo aprobó a tiempo, así que nada cambió.",
     ],
     [/^The same person cannot approve their own order$/, "La misma persona no puede aprobar su propia orden"],
+    [
+      /^The network does not see that account yet\. Try again in a moment\.$/,
+      "La red todavía no ve esa cuenta. Intenta de nuevo en un momento.",
+    ],
     [/^The network is busy\. Try again in a moment\.$/, "La red está ocupada. Intenta de nuevo en un momento."],
     [
       /^It was sent, but the network has not answered\. .+$/,

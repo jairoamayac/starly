@@ -316,30 +316,53 @@ export function useBoard({ lang, tab, id, fromLedger, refusals, transfers = [], 
     return mine
       ? payMine(mine)
       : run("pay", async () => {
+          // Still here from before: if the network says it is paid, an earlier try of ours went through.
+          const tried = newest().bills?.some((x) => sameBill(x, b));
           const keep = (why?: string) =>
             patch((d) => ({ bills: [...(d.bills ?? []).filter((x) => !sameBill(x, b)), { ...b, why }] }));
           keep();
           setNow("");
           const home = networkByDomain(b.domain)!.id === "stellar";
           try {
-            const r = await payer.settle(agent(), id, b, (p) => p.do === "recall" && setNow(planText(lang, p, usd)));
-            if (!r.done) return keep(r.plan.reason);
+            const r = await payer
+              .settle(agent(), id, b, (p) => p.do === "recall" && setNow(planText(lang, p, usd)))
+              // It was paid between our look and our order.
+              .catch((e) => {
+                if (e instanceof Refused && e.code === "AlreadyPaid") return null;
+                throw e;
+              });
+            if (r && !r.done) return keep(r.plan.reason);
+            const paid = r?.plan.do === "pay" ? r.plan : null,
+              before =
+                !paid && tried
+                  ? await net.paymentOf(
+                      id,
+                      b,
+                      fromLedger,
+                      transfers.flatMap((x) => x.tx ?? []),
+                    )
+                  : null;
             drop(b);
-            if (r.plan.do !== "pay") throw new Error(c.refused.AlreadyPaid);
+            if (!paid && !tried) throw new Error(c.refused.AlreadyPaid);
             setLast({ code: "ok", pay: true });
-            const sentAt = r.sentAt ?? Date.now();
+            if (!paid && !before) return; // the network has not written it down yet: the activity will show it
+            const hash = before?.tx ?? r!.hash!,
+              sentAt = before ? Date.parse(before.at) : (r!.sentAt ?? Date.now());
             track({
-              id: r.hash!,
+              id: hash,
               at: new Date(sentAt).toISOString(),
               net: networkByDomain(b.domain)!.id,
               to: addressOf(b),
               amount: b.amount,
-              fee: r.plan.fee,
+              fee: paid?.fee ?? before!.maxFee ?? 0,
               stage: home ? "arrived" : "sent",
-              seconds: home ? Math.round((Date.now() - sentAt) / 1000) : undefined,
-              outTx: r.hash!,
-              tx: r.hash,
-              agent: { name: r.plan.name, reference: b.reference },
+              seconds: home && paid ? Math.round((Date.now() - sentAt) / 1000) : undefined,
+              outTx: hash,
+              tx: hash,
+              agent: {
+                name: paid?.name ?? s!.payees.find((p) => payeeKey(p) === payeeKey(b))!.name,
+                reference: b.reference,
+              },
             });
           } finally {
             setNow("");

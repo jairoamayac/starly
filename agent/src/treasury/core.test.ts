@@ -55,11 +55,14 @@ test("an account that was just opened may take a moment to appear", async (t) =>
     real = n.t.server.getAccount;
   let asked = 0;
   n.t.server.getAccount = async (a: string) => {
-    if (++asked < 3) throw new Error("Account not found: G");
+    if (++asked < 9) throw new Error("Account not found: G");
     return real(a);
   };
   await n.send();
-  assert.equal(asked, 3);
+  assert.equal(asked, 9);
+  // One that never appears is said in plain words, without its address.
+  n.t.server.getAccount = () => Promise.reject(new Error("Account not found: G"));
+  await assert.rejects(n.send(), /^Error: The network does not see that account yet\. Try again in a moment\.$/);
 });
 
 test("a node that is behind does not make us sign with a number we already used", async (t) => {
