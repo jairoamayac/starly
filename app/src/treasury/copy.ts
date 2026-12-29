@@ -58,7 +58,7 @@ const en = {
   signed: {
     short: "Signed bills",
     h: "Was that bill real?",
-    lead: "An AI cannot tell a false bill from a real one. Only the supplier can. So we are testing one more lock: the agent pays only what the supplier signed.",
+    lead: "An AI that only reads a bill cannot tell if it is false. The supplier knows what they sent. So we are testing one more lock: the agent pays only what the supplier signed.",
     go: "Try to cheat it",
     note: "It is an experiment, apart from your treasury.",
     bills: "Bills",
@@ -544,7 +544,7 @@ const es: typeof en = {
   signed: {
     short: "Facturas firmadas",
     h: "¿Esa factura era real?",
-    lead: "Una IA no distingue una factura falsa de una real. Solo el proveedor puede. Por eso probamos un candado más: el agente paga solo lo que el proveedor firmó.",
+    lead: "Una IA que solo lee la factura no sabe si es falsa. El proveedor sí sabe qué envió. Por eso probamos un candado más: el agente paga solo lo que el proveedor firmó.",
     go: "Intenta hacer trampa",
     note: "Es un experimento, aparte de tu tesorería.",
     bills: "Facturas",

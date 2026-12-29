@@ -69,7 +69,7 @@ Somebody who builds an app where agents pay is not a company with 20 bills a mon
 
 There is a hole to close first. A company with ten large bills could take the price for developers and pay cents instead of 30 dollars. The contract already has a limit for each payment, so that price can be only for treasuries where the limit is small.
 
-**What a customer told us.** One of the two companies that signed with our team said in an interview in December 2026, before signing, that it would pay a monthly fee, and named one like our larger plan. It also accepted a small percentage of each movement. We asked about Truway, our other product, and not about the price of Upbeat. It is one conversation, with a company that we already count above.
+**What a customer told us.** One of the two companies that signed with our team said in an interview in December 2026, before signing, that it would pay a monthly fee, and named one like our larger plan. It also accepted a small percentage of each movement. We asked about Truway, our other product, and not about Upbeat. It is one conversation, with a company that we already count above.
 
 **What we do not know.** If anybody pays it. The first company that pays 30 dollars will say more than this table.
 

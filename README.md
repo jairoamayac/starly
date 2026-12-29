@@ -23,11 +23,11 @@ Upbeat lets the agent do both jobs: it puts the idle dollars to work and pays th
 
 **We gave the agent's key to a thief.** The first screen said that 250 dollars could leave, and only to an approved supplier. Exactly 250 left, and [the thief got 0](#we-stole-the-agents-key).
 
-**An AI cannot tell a false bill from a real one. Only the supplier can.** Those 250 went out with made-up bills, and no spending limit can stop that. So we built the missing rule: [a contract that pays only what the supplier signed](#an-experiment-only-bills-that-the-supplier-signed). Against it, the same thief moved nothing that was not owed. **[Try to cheat it yourself](https://truway-xyz.github.io/upbeat/#bills)**: you play the supplier, the agent and the thief. It is an experiment, with a treasury of its own.
+**Try it:** [the app](https://truway-xyz.github.io/upbeat/) opens your own demo treasury with test dollars in about half a minute. No wallet, no account.
 
 **Two companies have signed with our team, and both want to use Upbeat.** One moves 5 million dollars a year and the other 400,000, by their own figures. [Who they are to us](#business-model-and-market).
 
-**Try it:** [the app](https://truway-xyz.github.io/upbeat/) opens your own demo treasury with test dollars in about half a minute. No wallet, no account.
+**One more lock, still an experiment.** Those 250 went out with made-up bills, so we are testing [a contract that pays only what the supplier signed](#an-experiment-only-bills-that-the-supplier-signed). [Try to cheat it](https://truway-xyz.github.io/upbeat/#bills).
 
 > Stellar testnet. Not audited. Do not use it with real funds. Built for Stellar Hacks: Full Orbit; not submitted to any other hackathon. Upbeat is independent and is not endorsed by Stellar.
 
@@ -115,7 +115,7 @@ What we add is three questions, where each one starts from what the last one lef
 
 1. **How much can leave?** Yield, bills on six networks and x402 purchases share one daily limit, one minimum that stays ready and one price check. For payments abroad the contract burns the dollars through Circle itself, so the agent never holds them. There is no side door, and [that has a cost](#one-limit-and-what-it-costs).
 2. **Is that number true?** It is on the first screen, and we [stole our own agent's key](#we-stole-the-agents-key) to check it. The screen said 250, and 250 left.
-3. **Was the bill real?** A limit cannot know, and neither can an AI that reads the bill, because a false one reads just as well. Only the supplier knows. So [our experiment](#an-experiment-only-bills-that-the-supplier-signed) does not judge the bill: it asks for the supplier's signature, inside the contract.
+3. **Was the bill real?** A limit cannot know, and neither can an AI that only reads the bill, because a false one reads just as well. The supplier knows what they sent. So [our experiment](#an-experiment-only-bills-that-the-supplier-signed) does not judge the bill: it asks for the supplier's signature, inside the contract.
 
 Asking for a signature is not our idea. The two closest contracts on Stellar:
 

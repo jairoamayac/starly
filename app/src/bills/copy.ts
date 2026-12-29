@@ -4,7 +4,7 @@ import type { Step, Trick } from "./lab";
 const en = {
   tag: "Experiment",
   h: "Only pay what the supplier signed.",
-  lead: "An AI cannot tell a false bill from a real one, because the false one reads just as well. Only the supplier knows. So here the agent pays a bill only if the supplier signed it. Try it, and then try to cheat it.",
+  lead: "An AI that only reads a bill cannot tell if it is false, because a false one reads just as well. The supplier knows what they sent. So here the agent pays a bill only if the supplier signed it. Try it, and then try to cheat it.",
   open: "Open the test",
   note: "Less than a minute. Test money, no account.",
   apart: "It opens a treasury of its own. The one in the app does not change.",
@@ -90,7 +90,7 @@ const en = {
 const es: typeof en = {
   tag: "Experimento",
   h: "Pagar solo lo que firmó el proveedor.",
-  lead: "Una IA no distingue una factura falsa de una real, porque la falsa se lee igual de bien. Solo el proveedor lo sabe. Por eso aquí el agente paga una factura solo si el proveedor la firmó. Pruébalo, y después intenta hacer trampa.",
+  lead: "Una IA que solo lee la factura no sabe si es falsa, porque una falsa se lee igual de bien. El proveedor sí sabe qué envió. Por eso aquí el agente paga una factura solo si el proveedor la firmó. Pruébalo, y después intenta hacer trampa.",
   open: "Abrir la prueba",
   note: "Menos de un minuto. Dinero de prueba, sin cuenta.",
   apart: "Abre una tesorería propia. La de la app no cambia.",
