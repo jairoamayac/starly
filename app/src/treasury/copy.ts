@@ -39,10 +39,10 @@ const en = {
     ] as [string, string, string, NetworkId | ""][],
   },
   jump: { work: "How it works", price: "Pricing" },
-  runs: "An agent runs your startup's treasury.",
+  runs: "An agent runs your company's treasury.",
   shift: {
     h: "This is your agent at work.",
-    lead: "It decides on its own. The contract checks each order before a dollar moves.",
+    lead: "It puts idle money to work and pays the bills you give it. The contract checks each order before a dollar moves.",
     job: "Its job, every day",
     thief: "What a thief would try with its key",
     orders: {
@@ -71,11 +71,11 @@ const en = {
     real: "These numbers are made up. In your demo treasury, each order is really sent, with test money.",
   },
   versus: {
-    h: "It works on its own. You keep control.",
-    lead: "For startups and remote teams that hold dollars and pay suppliers and contractors abroad.",
+    h: "It does the work. You keep control.",
+    lead: "For companies and remote teams that hold dollars and pay suppliers and contractors abroad.",
     cols: ["A bank account and a person", "An agent with its own account", "Upbeat"],
     rows: [
-      ["Bills get paid on their own", ["No", "Yes", "Yes, only to people you approved"]],
+      ["Who sends the payments", ["A person, one by one", "The agent", "The agent, only to people you approved"]],
       ["Idle money earns", ["Rarely", "If someone programs it", "Yes, in the places you allow"]],
       [
         "If someone steals the agent's key",
@@ -87,6 +87,14 @@ const en = {
       ],
     ],
   } as { h: string; lead: string; cols: string[]; rows: [string, string[]][] },
+  companies: {
+    h: "Two companies are willing to use this agent in their treasuries.",
+    moves: [
+      ["$5 million", "is what the first one moves in a year"],
+      ["$400,000", "is what the second one moves in a year"],
+    ] as [string, string][],
+    note: "Both have signed with our team, and these are their own figures. We keep their names private. Upbeat still runs on test money, so no real money has moved yet.",
+  },
   signed: {
     short: "Signed bills",
     h: "Next: only bills that the supplier signed",
@@ -130,13 +138,13 @@ const en = {
       "Pay on five of them, straight from your Stellar treasury. Send it yourself, or let the agent pay the people you approved.",
     ],
   ] as [string, string][],
-  follow: "Follow Beat",
+  follow: "See how it works",
   chapterN: (n: number) => `Go to part ${n}`,
   why: [
     [
       "stop",
       "It cannot take your money",
-      "We gave its key to a thief on the test network. 250 of 500 dollars left, all to an approved supplier. The thief got $0.",
+      "We gave its key to a thief on the test network. With a daily limit of 250 dollars, exactly 250 left, all to an approved supplier. The thief got $0.",
       "See what the thief tried",
     ],
     [
@@ -156,7 +164,7 @@ const en = {
   lastLead: "Set the rules, break them, and send some dollars to another network.",
   open: "Open a demo treasury",
   watch: "See one running",
-  openNote: "Half a minute. No account, nothing to install.",
+  openNote: "Half a minute, with test money and no account.",
   or: "To open it again from any computer,",
   signin: {
     go: hasEmail ? "sign in with your email or wallet" : "sign in with your wallet",
@@ -559,10 +567,10 @@ const es: typeof en = {
     ],
   },
   jump: { work: "Cómo funciona", price: "Precio" },
-  runs: "Un agente administra la tesorería de tu startup.",
+  runs: "Un agente administra la tesorería de tu empresa.",
   shift: {
     h: "Así trabaja tu agente.",
-    lead: "Decide por su cuenta. El contrato revisa cada orden antes de que se mueva un dólar.",
+    lead: "Pone a rendir el dinero quieto y paga las facturas que le das. El contrato revisa cada orden antes de que se mueva un dólar.",
     job: "Su trabajo de todos los días",
     thief: "Lo que intentaría un ladrón con su llave",
     orders: {
@@ -591,11 +599,11 @@ const es: typeof en = {
     real: "Estos números son inventados. En tu tesorería de prueba cada orden se envía de verdad, con dinero de prueba.",
   },
   versus: {
-    h: "Trabaja por su cuenta. Tú sigues al mando.",
-    lead: "Para startups y equipos remotos que tienen dólares y les pagan a proveedores y contratistas en otros países.",
+    h: "Hace el trabajo. Tú sigues al mando.",
+    lead: "Para empresas y equipos remotos que tienen dólares y les pagan a proveedores y contratistas en otros países.",
     cols: ["Una cuenta de banco y una persona", "Un agente con su propia cuenta", "Upbeat"],
     rows: [
-      ["Las facturas se pagan solas", ["No", "Sí", "Sí, solo a quienes aprobaste"]],
+      ["Quién envía los pagos", ["Una persona, uno por uno", "El agente", "El agente, solo a quienes aprobaste"]],
       ["El dinero quieto rinde", ["Casi nunca", "Si alguien lo programa", "Sí, en los lugares que permites"]],
       [
         "Si alguien roba la llave del agente",
@@ -606,6 +614,14 @@ const es: typeof en = {
         ],
       ],
     ],
+  },
+  companies: {
+    h: "Dos empresas están dispuestas a usar este agente en su tesorería.",
+    moves: [
+      ["$5 millones", "mueve la primera cada año"],
+      ["$400.000", "mueve la segunda cada año"],
+    ],
+    note: "Las dos firmaron con nuestro equipo, y las cifras son de ellas. No publicamos sus nombres. Upbeat todavía funciona con dinero de prueba, así que aún no se ha movido dinero real.",
   },
   signed: {
     short: "Facturas firmadas",
@@ -650,13 +666,13 @@ const es: typeof en = {
       "Paga en cinco de ellas, directo desde tu tesorería en Stellar. Envíalo tú, o deja que el agente les pague a quienes aprobaste.",
     ],
   ],
-  follow: "Sigue a Beat",
+  follow: "Cómo funciona",
   chapterN: (n) => `Ir a la parte ${n}`,
   why: [
     [
       "stop",
       "No puede llevarse tu dinero",
-      "Le dimos su llave a un ladrón en la red de pruebas. Salieron 250 de 500 dólares, todos hacia un proveedor aprobado. El ladrón recibió $0.",
+      "Le dimos su llave a un ladrón en la red de pruebas. Con un límite diario de 250 dólares, salieron justo 250, todos hacia un proveedor aprobado. El ladrón recibió $0.",
       "Ver qué intentó el ladrón",
     ],
     [
@@ -676,7 +692,7 @@ const es: typeof en = {
   lastLead: "Pon las reglas, intenta romperlas y envía unos dólares a otra red.",
   open: "Abrir una tesorería de prueba",
   watch: "Ver una en marcha",
-  openNote: "Medio minuto. Sin cuenta ni instalación.",
+  openNote: "Medio minuto, con dinero de prueba y sin cuenta.",
   or: "Para volver a abrirla desde cualquier computador,",
   signin: {
     go: hasEmail ? "entra con tu correo o tu billetera" : "entra con tu billetera",

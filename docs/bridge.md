@@ -221,7 +221,7 @@ Sign in with a Stellar wallet, then create named API keys from the Developers vi
 
 ## Prior work and traction
 
-- **[Truway](https://truway.xyz)**, our other product, keeps payments under control for companies and institutions. It has two signed pilots and has not moved real money yet. Cash in and out is a piece it needs.
+- **[Truway](https://truway.xyz)**, our other product, keeps payments under control for companies and institutions. It has not moved real money yet. Cash in and out is a piece it needs.
 - **Latam Caatinga Bounties (Dec 2026):** 3rd place in the ZK bounty (93/100) with Octoul FairPrice, and **Treasury Keeper** for the backend and AI agents bounty ([truway-xyz/treasury-keeper](https://github.com/truway-xyz/treasury-keeper)): an indexer, an exactly-once relayer, governed contract upgrades and agents with on-chain limits, with contract IDs resolved from versioned artifacts instead of code. This module follows the same rule and reuses its share accounting and agent patterns.
 
 ## Reused and new

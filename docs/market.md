@@ -69,8 +69,6 @@ Somebody who builds an app where agents pay is not a company with 20 bills a mon
 
 There is a hole to close first. A company with ten large bills could take the price for developers and pay cents instead of 30 dollars. The contract already has a limit for each payment, so that price can be only for treasuries where the limit is small.
 
-**What a customer told us.** One of the two companies that signed with our team said in an interview in December 2026, before signing, that it would pay a monthly fee, and named one like our larger plan. It also accepted a small percentage of each movement. We asked about Truway, our other product, and not about Upbeat. It is one conversation, with a company that we already count above.
-
 **What we do not know.** If anybody pays it. The first company that pays 30 dollars will say more than this table.
 
 ## Where each figure comes from
@@ -120,4 +118,4 @@ Neither study is about companies, agents or payments. We use them to choose what
 
 More conversations with teams that hold digital dollars and pay abroad, and the first one that uses it with real money. No survey replaces them.
 
-What we do have comes from Truway, our other product: conversations with more than 40 organizations, and pilots signed in December 2026 with no money moved yet. Two companies have signed with our team and want to use Upbeat: one moves 5 million dollars a year and the other 400,000. The figures are what they told us. What the second one signed is a pilot of Truway, and we keep their names private. We are also in conversations with cattle ranchers and oil palm growers in Colombia and Venezuela, and none of them has signed. All this shows that we can reach organizations that care about controlling payments, and that two of them want this. Only real use will prove the demand.
+What we do have comes from Truway, our other product: conversations with more than 40 organizations. Two companies have signed with our team and are willing to use this agent in their own treasuries: one moves 5 million dollars a year and the other 400,000. The figures are what they told us. Who they are and what they signed stays private, and no real money has moved yet. We are also in conversations with cattle ranchers and oil palm growers in Colombia and Venezuela, and none of them has signed. All this shows that we can reach organizations that care about controlling payments, and that two of them want this. Only real use will prove the demand.

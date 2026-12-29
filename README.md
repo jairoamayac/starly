@@ -17,15 +17,15 @@
 
 <p align="center"><a href="https://truway-xyz.github.io/upbeat/"><img src="docs/img/home.webp" alt="The home page of Upbeat: Idle cash, now upbeat" width="820"></a></p>
 
-**For startups and remote teams that hold digital dollars and pay suppliers abroad.** Their money waits in an account that pays almost nothing, somebody sends each payment by hand, and nobody dares to give an agent the keys.
+**For companies and remote teams that hold digital dollars and pay suppliers abroad.** Their money waits in an account that pays almost nothing, somebody sends each payment by hand, and nobody dares to give an agent the keys.
 
 Upbeat lets the agent do both jobs: it puts the idle dollars to work and pays the bills, on Stellar and on five other networks. A Soroban contract holds the money and enforces the owner's limits. If the agent is wrong, tricked or stolen, the limits still hold.
 
-**We gave the agent's key to a thief.** The first screen said that 250 dollars could leave, and only to an approved supplier. Exactly 250 left, and [the thief got 0](#we-stole-the-agents-key).
+**We gave the agent's key to a thief.** That treasury had a daily limit of 250 dollars, and our calculation, the one the first screen shows, said that 250 could leave, only to an approved supplier. Exactly 250 left, and [the thief got 0](#we-stole-the-agents-key).
 
 **Try it:** [the app](https://truway-xyz.github.io/upbeat/) opens your own demo treasury with test dollars in about half a minute. No wallet, no account.
 
-**Two companies have signed with our team, and both want to use Upbeat.** One moves 5 million dollars a year and the other 400,000, by their own figures. [Who they are to us](#business-model-and-market).
+**Two companies have signed with our team, and both are willing to use this agent in their own treasuries.** One moves 5 million dollars a year and the other 400,000, by their own figures. [Who they are to us](#business-model-and-market).
 
 **One more lock, still an experiment.** Those 250 went out with made-up bills, so we are testing [a contract that pays only what the supplier signed](#an-experiment-only-bills-that-the-supplier-signed). [Try to cheat it](https://truway-xyz.github.io/upbeat/#bills).
 
@@ -41,7 +41,7 @@ Upbeat lets the agent do both jobs: it puts the idle dollars to work and pays th
 |---|---|---|
 | **Working product**, 30 | [Open a demo](https://truway-xyz.github.io/upbeat/) and follow the [seven steps](#how-to-run). Or do not trust this page: [a clean machine on GitHub ran everything](https://github.com/truway-xyz/upbeat/actions/runs/52446025257), eight full runs on testnet and the whole app in a real browser, and `npm run proofs` asks each network about every transaction we link | An audit, mainnet and more than one owner |
 | **Innovation**, 25 | Many projects limit **how much** an agent can spend. So do we, with [one limit for yield, payments and purchases](#what-already-exists-and-what-we-add), and then we [attacked it](#we-stole-the-agents-key). The attack showed the next question, **was that bill real?**, and [an experiment](#an-experiment-only-bills-that-the-supplier-signed) answers it: [sign a bill and try to cheat](https://truway-xyz.github.io/upbeat/#bills). A signature that stops an agent is not new on Stellar either, and [we say who did it first](docs/prior-art.md#a-bill-that-only-the-supplier-can-sign). What we add is whose it is: **the supplier's**, on a company's bill, with the wallet where they get paid on another network | Signed bills are still apart from the main treasury, and no real supplier has signed one yet. The limits of an API key live in the API, a weaker place than the contract |
-| **Market fit**, 25 | [Two companies have signed with our team](#business-model-and-market) and want to use it: one moves 5 million dollars a year and the other 400,000, by their own figures. [The problem](#the-problem) with its sources, [a price compared with the closest product](#business-model-and-market), and [the numbers](docs/market.md) with the evidence against us | Real use. It runs on testnet, so nobody has moved real money with it or paid for it yet |
+| **Market fit**, 25 | [Two companies have signed with our team](#business-model-and-market) and are willing to use this agent in their own treasuries: one moves 5 million dollars a year and the other 400,000, by their own figures. [The problem](#the-problem) with its sources, [a price compared with the closest product](#business-model-and-market), and [the numbers](docs/market.md) with the evidence against us | Real use. It runs on testnet, so nobody has moved real money with it or paid for it yet |
 | **Code quality**, 20 | Every rule of the contract has a test that breaks it. A payment is [cut at every step](agent/src/treasury/trip.test.ts), the network [fails on purpose](agent/src/treasury/core.test.ts), and a test keeps the [design](docs/architecture.md) from drifting. `npm run walk` presses the buttons in a real Chrome, on a phone in Spanish and on a computer in English. An [SDK, an API and a console](#for-developers) to build on it | Unit tests of the screens. [We start the testnet runs by hand](.github/workflows/testnet.yml), because a slow network would turn every change red |
 
 ## How to run
@@ -114,7 +114,7 @@ Several projects are closing that gap. The closest in this event, by their own d
 What we add is three questions, where each one starts from what the last one left open:
 
 1. **How much can leave?** Yield, bills on six networks and x402 purchases share one daily limit, one minimum that stays ready and one price check. For payments abroad the contract burns the dollars through Circle itself, so the agent never holds them. There is no side door, and [that has a cost](#one-limit-and-what-it-costs).
-2. **Is that number true?** It is on the first screen, and we [stole our own agent's key](#we-stole-the-agents-key) to check it. The screen said 250, and 250 left.
+2. **Is that number true?** It is on the first screen, and we [stole our own agent's key](#we-stole-the-agents-key) to check it. It said 250, and 250 left.
 3. **Was the bill real?** A limit cannot know, and neither can an AI that only reads the bill, because a false one reads just as well. The supplier knows what they sent. So [our experiment](#an-experiment-only-bills-that-the-supplier-signed) does not judge the bill: it asks for the supplier's signature, inside the contract.
 
 Asking for a signature is not our idea. The two closest contracts on Stellar:
@@ -129,9 +129,9 @@ So nobody at the company, no AI and no software of ours has to guess if the supp
 
 ## Business model and market
 
-**Two companies have signed with our team, and both want to use Upbeat.** One moves **5 million dollars a year** and the other **400,000**, by their own figures. What the second one signed, in December 2026, is a pilot of [Truway](https://truway.xyz), our other product, where every payment has its receipt and a second person approves it. We keep their names private.
+**Two companies have signed with our team, and both are willing to use this agent in their own treasuries.** One moves **5 million dollars a year** and the other **400,000**, by their own figures. Who they are and what they signed stays private, and no real money has moved with Upbeat yet.
 
-More than 40 organizations have talked with us about Truway. We are also in conversations with cattle ranchers and oil palm growers in Colombia and Venezuela, whose money, as we understand it, waits between a sale and the next purchase. One of the two that signed told us in an interview, before signing, that it has money left over in some months, keeps it idle, and wants it to earn. It would pay a monthly fee for Truway, and named one like our larger plan.
+We also build [Truway](https://truway.xyz), where every payment has its receipt and a second person approves it. More than 40 organizations have talked with us about it. We are also in conversations with cattle ranchers and oil palm growers in Colombia and Venezuela, whose money, as we understand it, waits between a sale and the next purchase.
 
 > **Our price when it reaches mainnet.** Nothing is charged today, and no customer has paid it yet. It is a fixed monthly price for each company: **30 dollars** while it pays up to 25,000 a month, and **200** above that. The agent, the console and the API are included. We take 0 % of the payments and 0 % of the yield, because a share would reward moving more money or taking more risk. The contract has no fee: we would send a bill like any other supplier, and the owner approves it.
 >
@@ -159,13 +159,13 @@ It assumes suppliers who accept digital dollars, and leaves out what it costs to
 
 | What we would earn in a year at that price | |
 |---|---|
-| **TAM**, all the companies behind the 226 billion that they pay each other in digital dollars | 108 to 427 million |
+| **TAM**, all the companies behind the 226 billion that they pay each other in digital dollars. An older, narrower estimate, 36 billion, makes every row that comes from it about six times smaller | 108 to 427 million |
 | **SAM**, those that pay in USDC, on the six networks where Upbeat works | 4.6 to 18 million |
 | **SOM**, a first goal of 150 small teams, a tenth of the ones that use Request Finance | 54,000 |
 
 The first two are examples, not limits: one if every company moves 5 million a year and pays 200 a month, the other if all are small teams that pay 30. The SOM is the size of a first proof, not of a business. Each larger company adds 2,400, as much as almost seven small teams, so the two that signed with us would bring 4,800, if both paid all their bills through Upbeat. Stellar is growing too, from 332 million USDC a month ago to 473 million now. [Every source, its limits and the arithmetic](docs/market.md).
 
-**What the evidence says against us.** A yes is not a payment: Upbeat is on testnet, and no real money has moved in it or in the pilots. In the study above, [43 % want the last step of a payment to stay with a person](https://itbrief.co.uk/story/finance-leaders-back-ai-profits-but-trust-gap-remains), which is why the owner sets the size of every permission, down to zero. And the Cleveland Fed asked [148 firms in its district and one used digital dollars](https://www.clevelandfed.org/publications/economic-commentary/2026/ec-202622-will-us-firms-adopt-stablecoins). So we do not start with the average company, but with those that already hold them.
+**What the evidence says against us.** A yes is not a payment: Upbeat is on testnet, and no real money has moved in it. In the study above, [43 % want the last step of a payment to stay with a person](https://itbrief.co.uk/story/finance-leaders-back-ai-profits-but-trust-gap-remains), which is why the owner sets the size of every permission, down to zero. And the Cleveland Fed asked [148 firms in its district and one used digital dollars](https://www.clevelandfed.org/publications/economic-commentary/2026/ec-202622-will-us-firms-adopt-stablecoins). So we do not start with the average company, but with those that already hold them.
 
 ## How it works
 
@@ -309,7 +309,7 @@ A demo treasury belongs to one browser: close it and it is gone. For people who 
 
 [The smaller ones](docs/limits.md), with how to get the same bytes from the code.
 
-**What is new.** Everything here was written during the hackathon, from 14 December 2026: a first module for cash in and out (20 December, older code that lives apart in its own `bridge` folders, [docs](docs/bridge.md)) and the treasury, agent, payments and app (28 December). The treasury is what we present.
+**What is new.** Everything here was written during the hackathon, which opened on 14 December 2026, and the first commit is from the 20th: a first module for cash in and out (20 December, older code that lives apart in its own `bridge` folders, [docs](docs/bridge.md)) and the treasury, agent, payments and app (28 December). The treasury is what we present.
 
 **Next, in this order.** Several owners who approve, an audit, mainnet with small amounts, and a contract with two separate limits, signed bills for every supplier, and a pause by itself if the owner has not looked at the last payments.
 
