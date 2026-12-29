@@ -94,9 +94,9 @@ export function Welcome({
           </article>
         ))}
       </section>
-      <Control lang={lang} mine={mine} onEnter={onConsole} />
-      <Price lang={lang} />
       <Signed lang={lang} />
+      <Price lang={lang} />
+      <Control lang={lang} mine={mine} onEnter={onConsole} />
       <section className="ub-last">
         <div>
           <h2>{c.last}</h2>
@@ -169,15 +169,6 @@ function Price({ lang }: { lang: Lang }) {
           </div>
         ))}
       </dl>
-      <div className="ub-price-devs">
-        <div>
-          <h3>{c.devs.h}</h3>
-          <p>{c.devs.text}</p>
-        </div>
-        <a className="ub-btn" href="#console/keys">
-          {c.devs.go}
-        </a>
-      </div>
     </section>
   );
 }

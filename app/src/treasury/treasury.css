@@ -1290,6 +1290,11 @@ html:has(.ub) {
   display: grid;
   gap: 18px;
 }
+.ub-control em.ub-for {
+  justify-self: start;
+  font-size: 14px;
+  font-weight: 600;
+}
 .ub-control h2 {
   max-width: 14ch;
   font-size: clamp(32px, 4.4vw, 54px);
@@ -1373,28 +1378,6 @@ html:has(.ub) {
 .ub-price dl div:last-child {
   background: #0f0f0f;
   color: #fff;
-}
-.ub-price-devs.ub-price-devs {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px 40px;
-  padding-top: 26px;
-  border-top: 1px solid var(--rule);
-}
-.ub-price-devs > div {
-  flex: 1 1 420px;
-  display: grid;
-  gap: 6px;
-}
-.ub-price-devs :is(h3, p) {
-  margin: 0;
-}
-.ub-price-devs p {
-  max-width: 70ch;
-  color: var(--soft);
 }
 .ub-price dt b {
   display: block;

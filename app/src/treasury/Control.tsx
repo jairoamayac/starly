@@ -11,6 +11,7 @@ export function Control({ lang, mine, onEnter }: { lang: Lang; mine: boolean; on
   return (
     <section className="ub-card lilac ub-control" id="control">
       <div>
+        <em className="ub-for">{c.tag}</em>
         <h2>{c.h}</h2>
         <p>{c.lead}</p>
         <ul>

@@ -13,6 +13,7 @@ const en = {
   built: "Built on",
   goMine: "Go to my treasury",
   control: {
+    tag: "For developers",
     h: "A key and a budget for every app and AI",
     lead: "Control your APIs from one place. You decide what each one can do, on which networks and how much it can spend, and you switch it off whenever you like.",
     points: [
@@ -116,11 +117,6 @@ const en = {
     ] as [string, string][],
     points: ["0% of your payments", "0% of what your money earns"],
     note: "Nothing is charged today. This version uses test money, and this will be the price with real money.",
-    devs: {
-      h: "Building your own app?",
-      text: "Each treasury is also a project in the console: one key per app, with its own limits, networks and expiry date. Sign in with your email or wallet.",
-      go: "Get a test key",
-    },
   },
   net: "Test money",
   chapters: [
@@ -577,6 +573,7 @@ const es: typeof en = {
   built: "Hecho sobre",
   goMine: "Ir a mi tesorería",
   control: {
+    tag: "Para desarrolladores",
     h: "Una llave y un presupuesto para cada app e IA",
     lead: "Controla tus APIs desde un solo lugar. Tú decides qué puede hacer cada una, en qué redes y cuánto puede gastar, y la apagas cuando quieras.",
     points: [
@@ -680,11 +677,6 @@ const es: typeof en = {
     ],
     points: ["0 % de tus pagos", "0 % de lo que gane tu dinero"],
     note: "Hoy no se cobra nada. Esta versión usa dinero de prueba, y este será el precio con dinero real.",
-    devs: {
-      h: "¿Haces tu propia app?",
-      text: "Cada tesorería es también un proyecto en la consola: una llave por app, con sus límites, sus redes y su fecha de vencimiento. Entra con tu correo o tu billetera.",
-      go: "Sacar una llave de prueba",
-    },
   },
   net: "Dinero de prueba",
   chapters: [
