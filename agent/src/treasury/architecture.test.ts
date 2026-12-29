@@ -49,7 +49,7 @@ test("the app only uses the agent's modules, never its scripts or a server (ADR 
           );
 });
 test("what the browser runs never needs Node, and checking keys and risk needs no network (ADR 7)", () => {
-  const core = ["core", "config", "network", "values", "direct", "opening", "people"];
+  const core = ["core", "config", "network", "values", "addresses", "direct", "opening", "people"];
   for (const f of [...core, "crosschain", "pay", "bill", "demo", "sdk", "gateway", "keys", "risk"])
     for (const i of imports(`./${f}.ts`)) assert.doesNotMatch(i.from, /^node:/, `${f} imports ${i.from}`);
   for (const f of ["keys", "risk"])

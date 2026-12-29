@@ -321,6 +321,7 @@ export function createTreasury(cfg: TreasuryConfig) {
     policyVal,
     venueVal,
     holdsDollars,
+    behindGate,
     priceOf,
     readsPrice,
     state,

@@ -12,6 +12,7 @@ import {
   type TreasuryState,
 } from "../../../agent/src/treasury/core";
 import { addressOf, networkByDomain } from "../../../agent/src/treasury/crosschain";
+import { namesake } from "../bills/namesake";
 import { short } from "../bills/Paper";
 import { signIn } from "../treasury/account";
 import { money, type Lang } from "../treasury/copy";
@@ -21,20 +22,29 @@ import { PEOPLE, type Words } from "./copy";
 import { second } from "./second";
 import "../bills/bills.css";
 
+/** A place that we checked. Any other could be a contract that keeps what it gets. */
+const known = (r: { address: string; kind: string }) =>
+  (r.kind === "Defindex" && r.address in cfg.vaults) ||
+  cfg.venues.some((v) => v.address === r.address && v.kind === r.kind);
 export type Row = { k: string; was?: string; now: string };
-/** The order in rows, with what there was before when it changes something. */
+/**
+ * The order in rows, with what there was before when it changes something. Addresses are whole:
+ * somebody can make one that starts and ends like the one you know.
+ */
 export function rowsOf(
   r: Reading,
   s: TreasuryState | null,
   c: Words["page"],
   usd: (n: number, d?: number) => string,
+  /** The key that a lock of ours listens to, when the new agent is one. */
+  behind?: string | null,
 ): Row[] {
   const f = c.f,
     who = (domain: number, wallet: string) => {
       const n = networkByDomain(domain);
       return [
         { k: f.network, now: n?.name ?? String(domain) },
-        { k: f.to, now: n ? short(addressOf({ domain, wallet })) : short(wallet) },
+        { k: f.to, now: n ? addressOf({ domain, wallet }) : wallet },
       ];
     },
     on = (x: boolean) => (x ? c.states.on : c.states.off);
@@ -42,7 +52,7 @@ export function rowsOf(
     case "withdraw":
       return [
         { k: f.amount, now: usd(r.amount) },
-        { k: f.to, now: r.to === r.owner ? c.owner : `${c.outside}, ${short(r.to)}` },
+        { k: f.to, now: r.to === r.owner ? c.owner : `${c.outside}, ${r.to}` },
       ];
     case "set_policy": {
       const all: [string, number | undefined, number, number][] = [
@@ -72,7 +82,7 @@ export function rowsOf(
     case "set_venue": {
       const v = s?.venues.find((x) => x.id === r.venue);
       return [
-        { k: f.place, now: v?.address === r.address ? v.name : short(r.address) },
+        { k: f.place, now: v?.address === r.address && v.kind === r.kind ? v.name : `${r.kind}, ${r.address}` },
         { k: f.state, was: v && on(v.allowed), now: on(r.allowed) },
       ];
     }
@@ -85,14 +95,22 @@ export function rowsOf(
         },
       ];
     case "set_agent":
-      return [{ k: f.agent, now: `${r.agent.startsWith("C") ? c.gate : c.key}, ${short(r.agent)}` }];
+      return behind
+        ? [
+            { k: f.agent, now: c.gate },
+            { k: f.key, now: behind === s?.agent ? c.same : behind },
+          ]
+        : [{ k: f.agent, now: `${r.agent === s?.agent ? c.same : c.key}, ${r.agent}` }];
     case "owner_recall":
       return [
         { k: f.amount, now: usd(r.amount) },
         { k: f.from, now: s?.venues.find((v) => v.id === r.venue)?.name ?? r.venue },
+        { k: f.reason, now: r.reason },
       ];
     case "deposit":
       return [{ k: f.amount, now: usd(r.amount) }];
+    case "add_person":
+      return [{ k: f.joins, now: r.who }];
     case "one_person":
       return [{ k: f.people, now: c.alone }];
   }
@@ -111,6 +129,7 @@ export default function Approve({ lang, link }: { lang: Lang; link: string }) {
     }, [order]);
   const [s, setS] = useState<TreasuryState | null>(null),
     [people, setPeople] = useState<People | null>(null),
+    [behind, setBehind] = useState<string | null>(null),
     [state, setState] = useState<"reading" | "ready" | "signing" | "done" | "already" | "late" | "odd">("reading"),
     [error, setError] = useState(""),
     [now, setNow] = useState(Date.now());
@@ -120,18 +139,22 @@ export default function Approve({ lang, link }: { lang: Lang; link: string }) {
     if (!r) return;
     let on = true;
     const look = async () => {
-      const [all, there, sent] = await Promise.all([
+      // A contract in the agent's place has to be the lock, made for this treasury. The network says so.
+      const contract = r.does === "set_agent" && r.agent.startsWith("C") ? r.agent : null;
+      const [all, lock, there, sent] = await Promise.all([
         net.peopleOf(r.owner),
+        contract && net.behindGate(contract, r.treasury!),
         r.treasury ? net.state(r.treasury) : null,
         net.server.getTransaction(r.hash).catch(() => null),
       ]);
       if (!on) return;
       setPeople(all);
+      setBehind(lock);
       setS(there);
       setState(
         sent?.status === "SUCCESS"
           ? "already"
-          : there && there.owner !== r.owner
+          : (there && there.owner !== r.owner) || (contract && !lock)
             ? "odd"
             : Date.now() > r.until
               ? "late"
@@ -161,6 +184,13 @@ export default function Approve({ lang, link }: { lang: Lang; link: string }) {
     late = state === "ready" && minutes <= 0,
     ready = (state === "ready" && !late) || state === "signing",
     done = state === "done" || state === "already";
+  const stranger = r.does === "set_venue" && r.allowed && !known(r),
+    twin = r.does === "approve_payee" ? namesake(r.name, r, s?.payees ?? []) : undefined,
+    warn = twin
+      ? c.warn.double(twin.name, addressOf(twin))
+      : stranger
+        ? c.warn.place
+        : (c.warn as Record<string, unknown>)[r.does];
   const approve = async (pick: () => Promise<Signer>) => {
     setError("");
     setState("signing");
@@ -192,7 +222,7 @@ export default function Approve({ lang, link }: { lang: Lang; link: string }) {
           <h1>{head}</h1>
           {(ready || state === "reading") && <p>{state === "reading" ? c.reading : c.lead}</p>}
           {state === "done" && <p>{c.doneLead}</p>}
-          {ready && c.warn[r.does] && <p className="ub-warn">{c.warn[r.does]}</p>}
+          {ready && typeof warn === "string" && <p className="ub-warn ub-whole">{warn}</p>}
           {error && (
             <p className="ub-err" role="alert">
               {error}
@@ -233,7 +263,7 @@ export default function Approve({ lang, link }: { lang: Lang; link: string }) {
             </header>
             <h2>{c.title[r.does]}</h2>
             <dl>
-              {rowsOf(r, s, c, usd).map((x) => (
+              {rowsOf(r, s, c, usd, behind).map((x) => (
                 <div key={x.k}>
                   <dt>{x.k}</dt>
                   <dd>

@@ -1,13 +1,14 @@
 /** The company's side: ask a supplier for a signed bill, and hand the one that comes back to the agent. */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { askLink, readBill, signedBy } from "../../../agent/src/treasury/bill";
-import { payeeKey } from "../../../agent/src/treasury/crosschain";
+import { addressOf, payeeKey } from "../../../agent/src/treasury/crosschain";
 import type { TreasuryState } from "../../../agent/src/treasury/core";
 import type { Bill } from "../../../agent/src/treasury/rules";
 import { Share } from "../treasury/Cards";
 import { COPY, money, type Lang } from "../treasury/copy";
 import type { NewPayee } from "../treasury/Pay";
 import { BILLS } from "./copy";
+import { namesake } from "./namesake";
 import { Paper, short } from "./Paper";
 import { pageLink } from "./Sign";
 import { whoSigned } from "./signer";
@@ -61,6 +62,9 @@ export function Signed({
     paid = !!bill && wasPaid(bill),
     late = !!bill && bill.due! * 1000 <= Date.now();
   const label = (called ?? got?.from ?? "").trim();
+  // The bill's own words count too: changing the name here does not make the warning go away.
+  const double =
+    !!bill && !payee ? (namesake(got!.from, bill, s.payees) ?? namesake(label, bill, s.payees)) : undefined;
   const close = () => {
     setPasted("");
     setCalled(null);
@@ -96,7 +100,13 @@ export function Signed({
             <p className="ub-err">{l.off(payee.name)}</p>
           ) : (
             <>
-              <p>{l.fresh(short(signer!))}</p>
+              {double ? (
+                <p className="ub-warn ub-whole" role="alert">
+                  {l.double(double.name, addressOf(double), signer!)}
+                </p>
+              ) : (
+                <p className="ub-whole">{l.fresh(signer!)}</p>
+              )}
               <label className="ub-field">
                 <span>{COPY[lang].pay.name}</span>
                 <div>
@@ -105,8 +115,12 @@ export function Signed({
               </label>
             </>
           )}
-          <button className="ub-btn gold full" disabled={busy || (payee ? !payee.allowed : !label)} onClick={pay}>
-            {approving ? COPY[lang].saving : payee ? l.pay : l.approvePay}
+          <button
+            className={`ub-btn full ${double ? "" : "gold"}`}
+            disabled={busy || (payee ? !payee.allowed : !label)}
+            onClick={pay}
+          >
+            {approving ? COPY[lang].saving : payee ? l.pay : double ? l.sure : l.approvePay}
           </button>
           <button className="ub-inline" disabled={busy} onClick={close}>
             {l.drop}

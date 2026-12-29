@@ -33,7 +33,7 @@ flowchart LR
   subgraph shared [Shared code, agent/src/treasury]
     rules["rules.ts and trip.ts: what to do, why, and how far it got. They import nothing"]
     gate["gateway.ts: every route. keys.ts and risk.ts: what each key may do, and what each limit exposes"]
-    ports["core.ts, network.ts, people.ts, crosschain.ts, pay.ts, x402.ts: talk to the networks"]
+    ports["core.ts, network.ts, people.ts, addresses.ts, crosschain.ts, pay.ts, x402.ts: talk to the networks"]
   end
   app -. "only when someone signs in" .-> door["wallets.ts and account/: a wallet or Privy keeps the owner's key and returns signatures"]
   app --> ports
@@ -58,7 +58,7 @@ The rules are checked twice on purpose. `rules.ts` checks so that the agent can 
 | An assistant reads a bill with hidden orders | Pay nobody the owner did not approve, and nothing over its key | `api.test.ts` and `npm run api:e2e` |
 | A person takes minutes to approve in their wallet, and the answer gets lost | Wait until that signature cannot be used before paying again | `core.test.ts` and `trip.test.ts` |
 | The network cuts while a transaction is being sent | Send that same one again, never another, and say which one to look for if there is no answer | `core.test.ts` |
-| Someone steals the owner's key | Change nothing and take out nothing, if there are two people | `npm run people:e2e`: five tries, 500 dollars still there |
+| Someone steals the owner's key | Change nothing and take out nothing, if there are two people | `npm run people:e2e`: six tries, 500 dollars still there |
 | An order hides something from the second person | Not let them sign it | `people.test.ts` |
 | Someone signs in from a new computer | Find their treasuries and leave the old agent without power | `npm run signin:e2e` |
 | The answer to a payment by API gets lost, and the retry fails too | Keep it inside the key's daily limit until nothing can still pay it | `api.test.ts` |

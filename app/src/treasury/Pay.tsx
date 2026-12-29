@@ -38,6 +38,7 @@ export function Pay({
   onSet,
   onPay,
   onMine,
+  canMine,
   onDrop,
   onTry,
   signed,
@@ -60,8 +61,9 @@ export function Pay({
   onApprove: (p: NewPayee) => Promise<boolean>;
   onSet: (p: Payee, on: boolean) => void;
   onPay: (b: Bill) => void;
-  /** Without it, the owner does not pay by hand: there are two people. */
-  onMine?: (b: Waiting) => void;
+  onMine: (b: Waiting) => void;
+  /** Whether the owner can pay this one by hand. With two people, only what takes one order. */
+  canMine: (b: Waiting) => boolean;
   onDrop: (b: Waiting) => void;
   onTry: () => void;
   /** Bills that come signed by the supplier. */
@@ -239,11 +241,11 @@ export function Pay({
                   {b.why && (
                     <>
                       <br />
-                      {reasonIn(lang, b.why)}. {onMine && l.mineNote}
+                      {reasonIn(lang, b.why)}. {canMine(b) && l.mineNote}
                     </>
                   )}
                 </p>
-                {b.why && onMine && (
+                {b.why && canMine(b) && (
                   <button className="ub-btn small ink" disabled={busy} onClick={() => onMine(b)}>
                     {l.mine}
                   </button>

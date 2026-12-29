@@ -54,6 +54,8 @@ export type Demo = {
   fromLedger: number;
   started: boolean;
   returned?: boolean;
+  /** The proof that a made-up bill was refused with the lock of signed bills on. */
+  faked?: string;
   refusals: Refusal[];
   transfers?: Transfer[];
   bills?: Waiting[];

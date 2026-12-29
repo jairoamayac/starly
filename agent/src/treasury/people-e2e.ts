@@ -5,8 +5,8 @@
  */
 import { Asset, Keypair, Operation } from "@stellar/stellar-sdk";
 import raw from "../../treasury.json" with { type: "json" };
-import { approveLink, createTreasury, orderIn, readOrder, withSecond, type Half } from "./core.ts";
-import { createCrosschain, networkOf, throwaway } from "./crosschain.ts";
+import { approveLink, createTreasury, orderIn, readOrder, toHex, withSecond, type Half } from "./core.ts";
+import { createCrosschain, networkOf, throwaway, walletBytes } from "./crosschain.ts";
 import { openDemo } from "./demo.ts";
 import { createPayer } from "./pay.ts";
 
@@ -31,31 +31,70 @@ const made = await openDemo(t, payer),
   owner = ana.publicKey();
 must((await t.peopleOf(owner)).needs === 1, "A treasury with one owner, as always", made.id);
 
-const on = await t.askForTwo(ana, [luis.publicKey(), eva.publicKey()]);
-const people = await t.peopleOf(owner);
-must(people.needs === 2 && people.all.length === 3, "Three people now, and two of them have to agree", t.link(on.hash));
+const on = await t.askForTwo(ana, [luis.publicKey()]);
+let people = await t.peopleOf(owner);
+must(people.needs === 2 && people.all.length === 2, "Two people now, and both have to agree", t.link(on.hash));
 
 // ------------------------------------------------------------- the owner's key is stolen
 const thief = Keypair.random(),
   before = await t.state(made.id),
   base = networkOf("base");
-await t.fund(thief.publicKey());
-await t.send(thief, Operation.changeTrust({ asset: new Asset(cfg.asset.code, cfg.asset.issuer) })); // ready to receive the money
+const shop = Keypair.random();
+await Promise.all(
+  [thief, shop].map(async (x) => {
+    await t.fund(x.publicKey());
+    await t.send(x, Operation.changeTrust({ asset: new Asset(cfg.asset.code, cfg.asset.issuer) })); // ready to receive the money
+  }),
+);
 const tries: [string, () => Promise<unknown>][] = [
   ["take the money out", () => t.withdraw(ana, made.id, thief.publicKey(), 100)],
   ["raise the limits", () => t.setPolicy(ana, made.id, { ...cfg.policy, cap: 100_000, maxPayment: 100_000 })],
   ["approve themselves", () => payer.approve(ana, made.id, base, throwaway(base), "Thief")],
   ["put their own agent", () => t.setAgent(ana, made.id, thief.publicKey())],
   ["be the only owner", () => t.send(ana, Operation.setOptions({ medThreshold: 1, highThreshold: 1 }))],
+  // The highest number an account can have. With it used up, no order of that owner would ever be good again.
+  ["leave it without orders for ever", () => t.send(ana, Operation.bumpSequence({ bumpTo: "9223372036854775807" }))],
 ];
 for (const [what, job] of tries) {
   const why = await no(job());
-  must(/another person has to approve/.test(why ?? ""), `With the owner's key alone, nobody can ${what}`, why ?? "");
+  must(/one is not enough/.test(why ?? ""), `With the owner's key alone, nobody can ${what}`, why ?? "");
 }
 const after = await t.state(made.id);
 must(
   after.total === before.total && after.cap === before.cap && after.agent === before.agent && after.payees.length === 1,
   `Nothing changed, and the $${after.total} are still there`,
+);
+
+// ------------------------------------------------------------- a supplier's address with another account behind it
+const stopped = new AbortController(),
+  solana = networkOf("solana"),
+  supplier = throwaway(solana),
+  [where, wallet, , name] = payer.payeeArgs(solana, supplier, "Studio"),
+  thiefs = payer.payeeArgs(solana, throwaway(solana), "Studio")[2];
+let refused: string | null = null;
+await no(
+  t.call(
+    withSecond(ana, (h) => {
+      try {
+        readOrder(h.order, cfg);
+      } catch (e) {
+        refused = (e as Error).message;
+      }
+      stopped.abort();
+      return stopped.signal;
+    }),
+    made.id,
+    "approve_payee",
+    where,
+    wallet,
+    thiefs,
+    name,
+  ),
+);
+must(
+  /would not reach/.test(refused ?? ""),
+  "The supplier's address with the thief's account behind it is found",
+  refused!,
 );
 
 // ------------------------------------------------------------- two people agree
@@ -77,7 +116,7 @@ const changed = await t.setPolicy(
     );
     must(
       /same|not take|right account|another person/i.test((await no(t.approve(thief, h.order))) ?? ""),
-      "Nor can somebody who is not one of the three",
+      "Nor can somebody who is not one of the two",
     );
     await t.approve(luis, h.order);
   }),
@@ -88,6 +127,17 @@ must((await t.state(made.id)).cap === cheaper.cap, "With two signatures it chang
 must(changed.hash === seen!.hash, "Whoever asked follows the same order to the end, with no server between them");
 must(await no(t.approve(eva, seen!.order)), "The same order cannot be used again");
 
+const joined = await t.addPerson(
+  passing(ana, (h) => {
+    const r = readOrder(h.order, cfg);
+    must(r.does === "add_person" && r.who === eva.publicKey(), "The second person reads who wants to join");
+    return t.approve(luis, h.order);
+  }),
+  eva.publicKey(),
+);
+people = await t.peopleOf(owner);
+must(people.needs === 2 && people.all.length === 3, "Three people, and any two are enough", t.link(joined.hash));
+
 const saved = await t.setPaused(
   passing(eva, (h) => t.approve(luis, h.order), owner),
   made.id,
@@ -95,11 +145,38 @@ const saved = await t.setPaused(
 );
 must(saved.hash, "If the owner loses the key, the other two can still give orders", t.link(saved.hash));
 
+// ------------------------------------------------------------- a bill that the agent may not pay
+const stellar = networkOf("stellar"),
+  bill = {
+    domain: stellar.domain,
+    wallet: toHex(walletBytes(stellar, shop.publicKey())),
+    amount: 25,
+    reference: "R-1",
+  };
+const together = await payer.payAsOwner(
+  passing(ana, (h) => {
+    const r = readOrder(h.order, cfg);
+    must(
+      r.does === "withdraw" && r.to === shop.publicKey() && r.amount === 25,
+      "The second person reads who gets the 25",
+    );
+    return t.approve(eva, h.order);
+  }),
+  made.id,
+  bill,
+  () => {},
+);
+must(
+  (await t.dollarsOf(shop.publicKey())) === 25,
+  "Two people pay by hand what the agent may not",
+  t.link(together.hash),
+);
+
 // ------------------------------------------------------------- the agent needs nobody
 const work = await t.step(Keypair.fromSecret(made.agent), made.id);
 must(work.hash, `The agent works alone, inside the limits: ${work.plan.reason}`, t.link(work.hash!));
 
-// ------------------------------------------------------------- one person can stop, and two can undo it
+// ------------------------------------------------------------- one person can stop waiting, and two can undo it
 const stop = new AbortController();
 let left: Half | undefined;
 const asked = no(
@@ -111,10 +188,8 @@ const asked = no(
   ),
 );
 while (!left) await new Promise((r) => setTimeout(r, 200));
-const cancelled = await t.cancel(ana);
 stop.abort();
-must(/cancelled/.test((await asked) ?? ""), "One person can cancel what they asked for", t.link(cancelled.hash));
-must(await no(t.approve(luis, left.order)), "And then a second signature is worth nothing");
+must(/stopped waiting/.test((await asked) ?? ""), "Whoever asked can stop waiting, and ask for something else");
 const undone = await t.askForOne(
   passing(ana, (h) => {
     must(readOrder(h.order, cfg).does === "one_person", "The second person reads that the owner will be alone again");
@@ -124,4 +199,5 @@ const undone = await t.askForOne(
 );
 const alone = await t.peopleOf(owner);
 must(alone.needs === 1 && alone.all.length === 1, "Two people can go back to one", t.link(undone.hash));
+must(await no(t.approve(luis, left.order)), "The order left behind took the same number, so it is worth nothing now");
 console.log(`All good in ${Math.round((Date.now() - began) / 1000)} s`);

@@ -37,15 +37,15 @@ export function createPayer(t: Treasury, x: Crosschain) {
     str(reason.slice(0, 200)),
   ];
 
-  const payeeArgs = async (net: Network, address: string, name: string) => [
+  const payeeArgs = (net: Network, address: string, name: string) => [
     u32(net.domain),
     bytes(walletBytes(net, address)),
-    bytes(await accountBytes(net, address)),
+    bytes(accountBytes(net, address)),
     str(name),
   ];
   /** Owner only, once per payee: the contract never lets it be edited. */
   const approve = async (owner: Signer, id: string, net: Network, address: string, name: string): Promise<Sent> =>
-    t.call(owner, id, "approve_payee", ...(await payeeArgs(net, address, name)));
+    t.call(owner, id, "approve_payee", ...payeeArgs(net, address, name));
   const setPayee = (owner: Signer, id: string, p: { domain: number; wallet: string }, allowed: boolean) =>
     t.call(owner, id, "set_payee", ...to(p), xdr.ScVal.scvBool(allowed));
   const isPaid = (id: string, b: Bill): Promise<boolean> =>

@@ -64,18 +64,19 @@ In the same run the service also misbehaved on purpose: it charged and answered 
 | The new agent puts money to work | [546ae570…](https://stellar.expert/explorer/testnet/tx/546ae570483a2ae5def09152383545bb35a1185ef0ce58ca9608995e1984f071) |
 | The owner pauses it, signing from outside | [15821baf…](https://stellar.expert/explorer/testnet/tx/15821baf763dd2535590def5694352bff6146dd2f6538c3dc143967b394a5e26) |
 
-**Two people behind the owner** (`npm run people:e2e`, treasury [`CB42YIFRIGSI5FUBB2AKGHMZK7LF74QSOUQCC5H4LKXDEW7TEJCEOZEK`](https://stellar.expert/explorer/testnet/contract/CB42YIFRIGSI5FUBB2AKGHMZK7LF74QSOUQCC5H4LKXDEW7TEJCEOZEK))
+**Two people behind the owner** (`npm run people:e2e`, treasury [`CB4GK34MAFWLT663KVQWJZ2LT54W3HMHYPPM3HBNI3KD3DB27QUFW6D7`](https://stellar.expert/explorer/testnet/contract/CB4GK34MAFWLT663KVQWJZ2LT54W3HMHYPPM3HBNI3KD3DB27QUFW6D7))
 
 | Step | Transaction |
 |---|---|
-| From one person to three, and two of them have to agree | [5b4f4c4f…](https://stellar.expert/explorer/testnet/tx/5b4f4c4f17921a423d366e143ea979b3f476beb6db3e631f9523875780ee4e0a) |
-| One asks and another approves: the daily limit goes from 500 to 250 | [4e9f8950…](https://stellar.expert/explorer/testnet/tx/4e9f8950c6592691b988c50496a5d43cab48d32889465052fc8e277f71c1ec36) |
-| Without the owner's key, the other two still give an order | [71465c92…](https://stellar.expert/explorer/testnet/tx/71465c929663260977d33966007799dc49cea747ea2a5ab74cd14870474128cb) |
-| The agent puts money to work and asks nobody | [dd6336b8…](https://stellar.expert/explorer/testnet/tx/dd6336b8532ed8dab039ed1eb7d877a4c7fbebda8b403c7c2a37576c6e83efe2) |
-| Whoever asked cancels an order that waits, with one signature | [3b944d0b…](https://stellar.expert/explorer/testnet/tx/3b944d0b3f94f521a3e315b115313b445e8d3be8531bea2a842ea17bf9970ff4) |
-| Two of them go back to one person | [5e592a0b…](https://stellar.expert/explorer/testnet/tx/5e592a0bc06bd88609004aebf6d7e26d619821988b82f81729bf5718dbf67ee3) |
+| From one person to two, and both have to agree | [f7cafe88…](https://stellar.expert/explorer/testnet/tx/f7cafe88c5a14973119c071105efd79378aaf027c2a01f5665adf8b3cca45ef1) |
+| One asks and the other approves: the daily limit goes from 500 to 250 | [980ef9a5…](https://stellar.expert/explorer/testnet/tx/980ef9a5e8f667edc7f7c73abe08937ffe06538b1636267e400d50163cb2103f) |
+| The two of them add a third person, and any two are enough | [b61fc4a7…](https://stellar.expert/explorer/testnet/tx/b61fc4a784d9c35435ce3e7b94fdc59910d75263dc9d31c3c3fef5ae61d32e60) |
+| Without the owner's key, the other two still give an order | [ce330ab9…](https://stellar.expert/explorer/testnet/tx/ce330ab9c984c1560156b7086245ede46c4b340d9936056d3e6cda591f2cf1d5) |
+| Two people pay by hand a bill that the agent may not pay | [e673bf0f…](https://stellar.expert/explorer/testnet/tx/e673bf0f015bda42240b50fe2a6a072a2c9b1b8cac590c02b691451bdfb88eae) |
+| The agent puts money to work and asks nobody | [898a8081…](https://stellar.expert/explorer/testnet/tx/898a8081818b4168485634abefb92837c84102839acce78572904d18ec0b90fb) |
+| Two of them go back to one person | [e73119a8…](https://stellar.expert/explorer/testnet/tx/e73119a80f7591d9cf716a770e31a0c2d1fd830a352e4c4ae11393767e7bcec1) |
 
-With the owner's key alone, a thief tried in the same run to take the money out, raise the limits, approve themselves, put their own agent and be the only owner. Stellar turned the five away before running them, with `opBadAuth`, so there is no transaction to open: the run prints each answer.
+With the owner's key alone, a thief tried in the same run to take the money out, raise the limits, approve themselves, put their own agent, be the only owner, and use up the account's order numbers so that nobody could ever give an order again. Stellar turned the six away before running them, with `txBadAuth`, so there is no transaction to open: the run prints each answer. An order to approve a supplier with somebody else's account behind the address never gets a second signature: the page of the second person refuses to sign it.
 
 **Only bills that the supplier signed** (`npm run bill:e2e`, with the same code that the app runs; treasury [`CCQXIGZGCYVIXFQG22PPNUT7R7PA7AWQCCXQHFEKD35I5JPDVO5N52QI`](https://stellar.expert/explorer/testnet/contract/CCQXIGZGCYVIXFQG22PPNUT7R7PA7AWQCCXQHFEKD35I5JPDVO5N52QI), gate [`CBUIUQ3FZSUPXKAT52VCEEWVTLDQYUSDU5LEOKAD2LLFY7LD3GQRVOVA`](https://stellar.expert/explorer/testnet/contract/CBUIUQ3FZSUPXKAT52VCEEWVTLDQYUSDU5LEOKAD2LLFY7LD3GQRVOVA))
 

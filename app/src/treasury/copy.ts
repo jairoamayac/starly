@@ -118,7 +118,7 @@ const en = {
     note: "Nothing is charged today. This version uses test money, and this will be the price with real money.",
     devs: {
       h: "Building your own app?",
-      text: "Building and testing is free, with as many keys as you need. With real money you will pay for each payment, not by the month, because agents make many small ones. We are still setting that price.",
+      text: "Each treasury is also a project in the console: one key per app, with its own limits, networks and expiry date. Sign in with your email or wallet.",
       go: "Get a test key",
     },
   },
@@ -265,6 +265,14 @@ const en = {
   gPayB: "$20 to a design studio you already approved, on another network.",
   gPayGo: "Give it the bill",
   gSkip: "Skip this step",
+  gLock: "Only pay bills the supplier signed",
+  gLockB:
+    "Optional. A thief with the agent's key can still make up a bill from somebody you approved. With this lock, the agent also needs the supplier's signature.",
+  gFakeB: "It is on. Now be the thief: you have the agent's key, and you make up a bill.",
+  gFakeGo: "Send a made-up bill",
+  gFaked: "Refused. The signature says who made the bill, and it was a stranger.",
+  guideDoneAll:
+    "It earned and paid inside your rules, and was refused outside them, even with a made-up bill. Then it gave everything back. The agent is paused now.",
   gPaid: (a: string, n: string, there: boolean, s?: number) =>
     there ? `${a} reached ${n}${s ? ` in ${s} seconds` : ""}.` : `${a} left for ${n}.`,
   g1: "Put it to work",
@@ -465,6 +473,7 @@ const en = {
     refusedWhy: "The contract stopped it. No money moved.",
   },
   next: "Only pay bills the supplier signed",
+  nextSend: "Ask a supplier for a signed bill",
   lock: {
     h: "Only pay bills the supplier signed",
     tag: "Off",
@@ -472,7 +481,7 @@ const en = {
     off: "Without this, whoever steals the agent's key can pay the people you approved with made-up bills, up to your limit. With it, nothing goes out without the supplier's signature.",
     on: "The agent can only pay a bill that its supplier signed. Its key alone takes nothing out.",
     needs:
-      "Your supplier signs with a wallet of their own on Base, Arbitrum, Arc or Avalanche. The rest you pay yourself. It is new and nobody has audited it.",
+      "Your supplier signs with a wallet of their own on Base, Arbitrum, Arc or Avalanche. For the rest, turn this off or pay them yourself. It is new and nobody has audited it.",
     turnOn: "Turn it on",
     turnOff: "Turn it off",
     form: "Your treasury only pays signed bills. Ask your supplier for one with the link.",
@@ -671,7 +680,7 @@ const es: typeof en = {
     note: "Hoy no se cobra nada. Esta versión usa dinero de prueba, y este será el precio con dinero real.",
     devs: {
       h: "¿Haces tu propia app?",
-      text: "Construir y probar es gratis, con todas las llaves que necesites. Con dinero real pagarás por cada pago y no por mes, porque los agentes hacen muchos y pequeños. Todavía estamos definiendo ese precio.",
+      text: "Cada tesorería es también un proyecto en la consola: una llave por app, con sus límites, sus redes y su fecha de vencimiento. Entra con tu correo o tu billetera.",
       go: "Sacar una llave de prueba",
     },
   },
@@ -819,6 +828,14 @@ const es: typeof en = {
   gPayB: "$20 a un estudio de diseño que ya aprobaste, en otra red.",
   gPayGo: "Darle la factura",
   gSkip: "Saltar este paso",
+  gLock: "Pagar solo facturas firmadas",
+  gLockB:
+    "Opcional. Con la llave del agente, un ladrón todavía puede inventar una factura de alguien que aprobaste. Con este candado, el agente también necesita la firma del proveedor.",
+  gFakeB: "Ya está puesto. Ahora haz de ladrón: tienes la llave del agente e inventas una factura.",
+  gFakeGo: "Enviar una factura inventada",
+  gFaked: "Rechazada. La firma dice quién hizo la factura, y era un desconocido.",
+  guideDoneAll:
+    "Rindió y pagó dentro de tus reglas, y fuera de ellas se le rechazó, incluso con una factura inventada. Después devolvió todo. El agente ahora está en pausa.",
   gPaid: (a, n, there, s) =>
     there ? `${a} llegaron a ${n}${s ? ` en ${s} segundos` : ""}.` : `${a} salieron hacia ${n}.`,
   g1: "Ponlo a rendir",
@@ -1020,6 +1037,7 @@ const es: typeof en = {
     refusedWhy: "El contrato lo detuvo. No se movió dinero.",
   },
   next: "Pagar solo facturas firmadas",
+  nextSend: "Pedirle una factura firmada a un proveedor",
   lock: {
     h: "Pagar solo facturas firmadas por el proveedor",
     tag: "Apagado",
@@ -1027,7 +1045,7 @@ const es: typeof en = {
     off: "Sin esto, quien robe la llave del agente puede pagarles a las personas que aprobaste con facturas inventadas, hasta tu límite. Con esto, nada sale sin la firma del proveedor.",
     on: "El agente solo puede pagar una factura que su proveedor firmó. Su llave sola no saca nada.",
     needs:
-      "Tu proveedor firma con una billetera propia en Base, Arbitrum, Arc o Avalanche. A los demás les pagas tú. Es nuevo y nadie lo ha auditado.",
+      "Tu proveedor firma con una billetera propia en Base, Arbitrum, Arc o Avalanche. Para los demás, apaga esto o págales tú. Es nuevo y nadie lo ha auditado.",
     turnOn: "Encenderlo",
     turnOff: "Apagarlo",
     form: "Tu tesorería solo paga facturas firmadas. Pídele una a tu proveedor con el enlace.",

@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Account, Address, Contract, Keypair, Operation, StrKey, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import raw from "../../treasury.json" with { type: "json" };
+import { accountBytes, networkOf, throwaway, walletBytes } from "./addresses.ts";
 import { approveLink, createTreasury, orderIn, readOrder, toUnits, type TreasuryConfig } from "./core.ts";
-import { addr, i128, policyVal } from "./values.ts";
+import { addr, i128, policyVal, str, sym, venueVal } from "./values.ts";
 
 const { showcase, ...rest } = raw as any;
 const cfg = rest as TreasuryConfig;
@@ -70,6 +71,113 @@ test("two orders in one, another person's account, or something we do not know, 
     "",
   ];
   for (const o of bad) assert.throws(() => read(o), /Do not sign this/);
+});
+test("somebody to pay is shown only if the dollars land with them, also on Solana", () => {
+  const approve = (domain: number, wallet: Uint8Array, account: Uint8Array) =>
+    order([
+      new Contract(id).call(
+        "approve_payee",
+        xdr.ScVal.scvU32(domain),
+        xdr.ScVal.scvBytes(wallet as any),
+        xdr.ScVal.scvBytes(account as any),
+        str("Studio"),
+      ),
+    ]);
+  for (const net of ["stellar", "base", "solana"].map((x) => networkOf(x))) {
+    const [supplier, other] = [throwaway(net), throwaway(net)],
+      wallet = walletBytes(net, supplier);
+    const r = read(approve(net.domain, wallet, accountBytes(net, supplier)));
+    assert.deepEqual([r.does, (r as any).name], ["approve_payee", "Studio"]);
+    // The supplier's address in sight, and the thief's account behind it.
+    assert.throws(() => read(approve(net.domain, wallet, accountBytes(net, other))), /would not reach/, net.name);
+  }
+  const base = networkOf("base"),
+    odd = walletBytes(base, throwaway(base)).fill(1, 0, 12);
+  assert.throws(() => read(approve(base.domain, odd, odd)), /would not reach/, "an address that is not one");
+  assert.throws(() => read(approve(99, odd, odd)), /would not reach/, "a network we do not know");
+});
+test("changing any part of an order changes what the second person reads, or it is refused", () => {
+  const base = networkOf("base"),
+    solana = networkOf("solana"),
+    call = new Contract(id),
+    yes = xdr.ScVal.scvBool(true),
+    no = xdr.ScVal.scvBool(false),
+    bytes = (x: Uint8Array) => xdr.ScVal.scvBytes(x as any),
+    policy = { cap: 250, periodSeconds: 86400, minIdle: 50, maxPayment: 100, maxFee: 0.5, minPrice: 0.99 },
+    place = { ...cfg.venues[0], allowed: true };
+  const one = walletBytes(base, throwaway(base)),
+    payee = throwaway(solana);
+  // For each kind of order: its parts, and another value for each one of them.
+  const orders: Record<string, [xdr.ScVal, xdr.ScVal][]> = {
+    withdraw: [
+      [addr(owner), addr(thief)],
+      [i128(1n), i128(2n)],
+    ],
+    approve_payee: [
+      [xdr.ScVal.scvU32(solana.domain), xdr.ScVal.scvU32(base.domain)],
+      [bytes(walletBytes(solana, payee)), bytes(one)],
+      [bytes(accountBytes(solana, payee)), bytes(one)],
+      [str("Studio"), str("Studi0")],
+    ],
+    set_payee: [
+      [xdr.ScVal.scvU32(base.domain), xdr.ScVal.scvU32(solana.domain)],
+      [bytes(one), bytes(walletBytes(base, throwaway(base)))],
+      [yes, no],
+    ],
+    set_paused: [[yes, no]],
+    set_agent: [[addr(owner), addr(thief)]],
+    owner_recall: [
+      [sym("blend_v21"), sym("other")],
+      [i128(1n), i128(2n)],
+      [str("A bill needs it"), str("Because")],
+    ],
+    deposit: [
+      [addr(owner), addr(thief)],
+      [i128(1n), i128(2n)],
+    ],
+    set_policy: Object.entries(policy).map(([k, v]) => [policyVal(policy), policyVal({ ...policy, [k]: v / 2 })]),
+    set_venue: [
+      [sym("blend_v21"), sym("other")],
+      ...[{ kind: "Defindex" as const }, { address: id }, { allowed: false }].map((x): [xdr.ScVal, xdr.ScVal] => [
+        venueVal(place),
+        venueVal({ ...place, ...x }),
+      ]),
+    ],
+  };
+  const says = (method: string, values: xdr.ScVal[]) => {
+    try {
+      const { hash, until, ...rest } = read(order([call.call(method, ...values)]));
+      return JSON.stringify(rest);
+    } catch (e) {
+      return (e as Error).message;
+    }
+  };
+  for (const [method, parts] of Object.entries(orders)) {
+    // Limits and places travel inside one value, which is the last one.
+    const size = { set_policy: 1, set_venue: 2 }[method] ?? parts.length,
+      values = parts.slice(0, size).map(([v]) => v),
+      was = says(method, values);
+    assert.match(was, /"does"/, method);
+    parts.forEach(([, other], i) => {
+      const at = Math.min(i, size - 1),
+        changed = values.map((v, j) => (at === j ? other : v));
+      assert.notEqual(says(method, changed), was, `${method}, part ${i + 1}`);
+    });
+  }
+});
+test("a new person is named, and nothing else can come with them", () => {
+  const join = (key: string, weight: number, more = {}) =>
+    Operation.setOptions({ signer: { ed25519PublicKey: key, weight }, ...more });
+  const r = read(order([join(thief, 1)]));
+  assert.deepEqual([r.does, (r as any).who], ["add_person", thief]);
+  for (const ops of [
+    [join(thief, 2)],
+    [join(thief, 0)],
+    [join(thief, 1, { medThreshold: 1 })],
+    [join(thief, 1), join(owner, 1)],
+    [join(thief, 1), Operation.accountMerge({ destination: thief })],
+  ])
+    assert.throws(() => read(order(ops)), /Do not sign this/);
 });
 test("permission for more than the order itself is refused", () => {
   const pause = args(id, "set_paused", [xdr.ScVal.scvBool(true)]),

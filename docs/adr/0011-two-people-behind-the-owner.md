@@ -19,17 +19,19 @@ Option 3, in `agent/src/treasury/people.ts`. The contract asks for the owner's a
 
 The first person signs and gets a link with the whole order after the `#`, which browsers do not send to the server that hosts the page. The hash of a transaction does not depend on its signatures, so the first page waits for that hash and sees it finish, with nothing of ours in between.
 
-The second person's page shows only what it reads **in the order**: one call to a treasury, one of the nine it can explain, by its owner's account, with permission for that call and nothing below it. Anything else has no button. A warning would not be enough, because people skip warnings.
+The second person's page shows only what it reads **in the order**: one call to a treasury, one of those it can explain, by its owner's account, with permission for that call and nothing below it. Anything else has no button. A warning would not be enough, because people skip warnings.
 
-An order is good for 30 minutes. Whoever asked can cancel it with one signature, which uses up its sequence number.
+Two things in an order are true only somewhere else, so the page checks them. On Solana the dollars go to an account that belongs to the wallet: the page works out that account and refuses the order if it carries another one. And a contract in the agent's place is called the lock of signed bills only if the network says that it runs that code, for that treasury. A review found both, so now a test changes every part of every kind of order, and the page has to show the change or refuse it. Addresses are shown whole, because somebody can make one that starts and ends like the one you know.
+
+An order is good for 30 minutes and expires by itself. Nobody can cancel it with one signature, because one signature can do nothing at all. That is on purpose: every order uses the next number of the account, and with permission to use up numbers a stolen key could spend them all and leave the treasury without orders for ever. The first version had that hole. A reviewer tried it on testnet and it worked, so now the smallest thing that the account can do also takes two, and the run tries that attack. Whoever asked can stop waiting and ask for something else: both orders carry the same number, so only the first one with two signatures happens.
 
 ## Consequences
 
 - **Good**: No single key takes the money out. With the lock of signed bills ([ADR 10](0010-bills-signed-by-the-supplier.md)), that is true for the agent's key too. It is the network's own feature, older than contracts on Stellar, and any other wallet understands it.
 - **Bad**: Pausing also takes two, because the contract only knows one kind of order from the owner. The limits hold in the meantime. A pause that one person can order alone is for the next contract.
-- With two people, losing one key leaves the treasury without orders. With three, any two are enough, as `npm run people:e2e` shows. The app adds only one for now; `askForTwo` takes several.
-- One stolen key can still cancel an order that waits, and spend the little XLM of the owner's account on fees.
-- The owner stops paying one by one from the app. Going to another network by hand takes several orders, and each one would need the other person: the agent pays the bills.
+- With two people, losing one key leaves the treasury without orders. With three, any two are enough: the two add the third in the app, and `npm run people:e2e` does it on testnet. Opening the treasury in the app still needs the owner's key. If it is lost, the other two give orders with [the engine](../../agent/src/treasury/people.ts), as that run does, and not from a page yet.
+- An order that somebody regrets still works for its 30 minutes if the other person signs it. The app says so.
+- The owner stops paying one by one from the app. Going to another network by hand takes several orders, and each one would need the other person: the agent pays the bills. On Stellar it takes one, so two people can pay by hand a bill that the agent may not pay.
 
 ## How we know it still holds
 

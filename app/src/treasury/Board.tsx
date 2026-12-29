@@ -110,7 +110,7 @@ export function Board(props: Props) {
         </div>
       )}
 
-      {half && people && <Waiting lang={lang} half={half} people={people} onCancel={b.cancel} />}
+      {half && people && <Waiting lang={lang} half={half} people={people} onStop={b.stopWaiting} />}
 
       {tab === "home" && (
         <>
@@ -157,11 +157,14 @@ export function Board(props: Props) {
                   onPay={() =>
                     b.pay({ domain: payee!.domain, wallet: payee!.wallet, amount: 20, reference: "INV-001" })
                   }
+                  locked={!!s.gate}
+                  onLock={() => b.lockBills(true)}
+                  onFake={() => b.attempt("payee")}
                   onBack={b.back}
-                  error={err("agent", "pay", "back", "cap", "place", "take", "payee")}
+                  error={err("agent", "pay", "back", "cap", "place", "take", "payee", "lock")}
                   next={
-                    <button className="ub-btn ink" onClick={() => onTab!("rules")}>
-                      {c.next}
+                    <button className="ub-btn ink" onClick={() => onTab!(demo.faked ? "send" : "rules")}>
+                      {demo.faked ? c.nextSend : c.next}
                     </button>
                   }
                 />
@@ -237,6 +240,7 @@ export function Board(props: Props) {
                     people={people}
                     busy={busy}
                     onAsk={demo && b.askForTwo}
+                    onAdd={demo && b.addPerson}
                     onUndo={demo && b.askForOne}
                   />
                 )}
@@ -398,7 +402,8 @@ export function Board(props: Props) {
               onApprove={b.approve}
               onSet={b.setPayee}
               onPay={b.pay}
-              onMine={two ? undefined : b.payMine}
+              onMine={b.payMine}
+              canMine={(x) => !two || x.domain === networkOf("stellar").domain}
               onDrop={b.drop}
               onTry={() => b.attempt("payee")}
               signed={

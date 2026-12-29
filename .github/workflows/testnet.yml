@@ -27,9 +27,13 @@ jobs:
       - run: npm run ${{ matrix.run }}
 
   walk:
-    name: The whole app, in Chrome
+    name: The app in Chrome, ${{ matrix.part }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [guide, treasury, signed, people, bills, email, wallet]
     defaults:
       run:
         working-directory: app
@@ -44,13 +48,13 @@ jobs:
             agent/package-lock.json
       - run: npm ci
       - run: npm ci --prefix ../agent # the outside wallet that signs bills in the walk is made with its viem
-      - run: npm run walk
+      - run: npm run walk -- ${{ matrix.part }}
         env:
           SHOTS: ${{ runner.temp }}/shots
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screens
+          name: screens-${{ matrix.part }}
           path: ${{ runner.temp }}/shots
 
   give-back:

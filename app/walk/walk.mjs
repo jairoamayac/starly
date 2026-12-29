@@ -365,6 +365,35 @@ async function walk(device, { lang, width, height, theme }, part) {
         60,
       );
       await fits("in the console");
+    } else if (part === "guide") {
+      // What somebody new does: the five steps on the first screen, to the end.
+      const saved = "JSON.parse(localStorage.getItem('upbeat_demo'))",
+        free = "!document.querySelector('.ub-spin')",
+        next = () => press(".ub-guide .gold");
+      await press(".on-story main .ub-btn");
+      await until("a demo opens", TREASURY, 120);
+      await shot("guide");
+      await next();
+      await until("one, the agent puts money to work", `${saved}.started && ${free}`, 90);
+      await next();
+      await until("two, it pays a bill on Base", `${saved}.transfers?.[0]?.id && ${free}`, 90);
+      await press(".ub-guide .ub-tries button", T("Go over the limit", "Pasarse del límite"));
+      await until("three, a forbidden order is refused", `${saved}.refusals.length && ${free}`, 60);
+      await next();
+      await until(
+        "four, the lock of signed bills is on",
+        `document.querySelector('.ub-guide li.on p')?.innerText.match(/${T("Now be the thief", "Ahora haz de ladrón")}/) && ${free}`,
+        60,
+      );
+      await shot("guide-lock");
+      await fits("in the guide");
+      await next();
+      await until("and a made-up bill is refused", `${saved}.faked && ${free}`, 60);
+      await next();
+      await until("five, everything comes back", `document.querySelector('.ub-finish') && ${free}`, 90);
+      await shot("guide-end");
+      await press(".ub-finish .ink");
+      await until("and it ends where a supplier can be asked for a bill", "document.querySelector('.ub-asked')", 10);
     } else if (part === "email") {
       // Someone who wants to come back.
       const email = `walk-${device}-${Date.now()}@example.com`;
@@ -475,7 +504,7 @@ async function walk(device, { lang, width, height, theme }, part) {
       const second = await another(await see("document.querySelector('.ub-wait a').href"));
       await until(
         "they read the change in the order itself",
-        "document.querySelector('.ub-order dd s') && document.querySelector('.ub-order dl').innerText.includes('$300')",
+        "document.querySelector('.ub-sign .gold') && document.querySelector('.ub-order dd s') && document.querySelector('.ub-order dl').innerText.includes('$300')",
         40,
         second.see,
       );
@@ -490,7 +519,21 @@ async function walk(device, { lang, width, height, theme }, part) {
       await see(`${two(".querySelector('.ub-btn')")}.click()`);
       await until("going back to one person also waits", "document.querySelector('.ub-wait a')", 40);
       await press(".ub-wait button:last-child");
-      await until("and whoever asked can cancel it", `${idle} && ${two()}.classList.contains("lilac")`, 60);
+      await until("and whoever asked can stop waiting", `${idle} && ${two()}.classList.contains("lilac")`, 60);
+      await see(`${two(".querySelector('summary')")}.click()`);
+      await see(`${two(".querySelector('details .gold')")}.click()`);
+      await until("a third person can join", "document.querySelector('.ub-wait a')", 40);
+      const again = await another(await see("document.querySelector('.ub-wait a').href"));
+      await until(
+        "the second person sees who it is",
+        "document.querySelector('.ub-order dl')?.innerText.match(/G\\w{55}/) && document.querySelector('.ub-sign .gold')",
+        40,
+        again.see,
+      );
+      await again.see("document.querySelector('.ub-sign .gold').click()");
+      await until("they say yes", "document.querySelector('.ub-order.signed')", 60, again.see);
+      await until("and one lost key leaves nobody out", `!${two(".querySelector('details')")} && ${idle}`, 40);
+      await shot("three");
       await press(".ub-tabs button", T("Overview", "Resumen"));
       await press(".ub-guide .gold");
       await until(
@@ -707,7 +750,7 @@ const phone = { lang: "es", width: 390, height: 844, theme: "dark" },
   computer = { lang: "en", width: 1280, height: 860, theme: "light" };
 // One part alone: npm run walk -- bills
 const only = process.argv.slice(2);
-const parts = ["treasury", "email", "wallet", "signed", "people", "bills"].filter(
+const parts = ["guide", "treasury", "email", "wallet", "signed", "people", "bills"].filter(
   (x) => !only.length || only.includes(x),
 );
 const walks = parts.flatMap((part) => [() => walk("phone", phone, part), () => walk("computer", computer, part)]);

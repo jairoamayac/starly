@@ -106,7 +106,7 @@ export async function again<T>(job: () => Promise<T>): Promise<T> {
 }
 /** What to do about a transaction that the network turns away before it runs. */
 const WHY_NOT: Record<string, string> = {
-  txBadAuth: "The signature is not from the right account.",
+  txBadAuth: "The signature is not from the right account, or one is not enough.",
   txTooLate: "It took too long to be signed. Do it again.",
   txInsufficientBalance: "The account has no money for the network's fee.",
   opBadAuth: "One signature is not enough: another person has to approve it.",
@@ -157,7 +157,8 @@ export function createNetwork(cfg: NetworkConfig) {
     for (const end = (until || Date.now() + 60_000) + 15_000; Date.now() < end;) {
       const r = await again(() => server.getTransaction(h));
       if (r.status !== rpc.Api.GetTransactionStatus.NOT_FOUND) return r;
-      if (stop?.aborted) throw new Error("You cancelled that order.");
+      if (stop?.aborted)
+        throw new Error("You stopped waiting. Until it expires, that order still works if they sign it.");
       await sleep(until ? 2000 : 1000);
     }
     throw new Error(

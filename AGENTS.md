@@ -57,6 +57,7 @@ Over HTTP: `npm run api` starts the API for that treasury and saves two keys in 
 | `agent/src/treasury/rules.ts` | What to do and why. Pure functions, imports nothing |
 | `agent/src/treasury/core.ts` | What a treasury can do: read it, review it, change its rules |
 | `agent/src/treasury/network.ts` | Signing, sending and waiting, without sending twice. `Signer` is whoever can sign: a key, or a person who signed in |
+| `agent/src/treasury/addresses.ts` | The networks, and what an address looks like on each one. No network calls, so the page that reads an order can use it |
 | `agent/src/treasury/direct.ts`, `opening.ts` | Payments on Stellar itself, and opening a treasury with test money |
 | `app/src/treasury/wallets.ts` | Signing in with a wallet. It loads only when somebody asks |
 | `agent/src/treasury/mcp.ts` | What an AI can do with an API key, over MCP. Served at `/mcp` by `npm run api` |

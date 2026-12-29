@@ -26,6 +26,9 @@ export function Guide({
   usd,
   onStart,
   onPay,
+  locked,
+  onLock,
+  onFake,
   onBack,
   next,
   error,
@@ -38,6 +41,10 @@ export function Guide({
   waits?: string;
   canPay: boolean;
   onPay: () => void;
+  /** Whether the agent already needs the supplier's signature. */
+  locked: boolean;
+  onLock: () => void;
+  onFake: () => void;
   demo: Demo;
   started: boolean;
   busy: Busy;
@@ -49,12 +56,13 @@ export function Guide({
   next: ReactNode;
   error: ReactNode;
 }) {
-  const [skip, setSkip] = useState(false);
+  const [skip, setSkip] = useState<number[]>([]);
   const first = demo.transfers?.find((x) => x.agent),
     ok = [
       started,
-      !!first || skip || demo.refusals.length > 0 || !!demo.returned,
+      !!first || skip.includes(1) || demo.refusals.length > 0 || !!demo.returned,
       demo.refusals.length > 0,
+      !!demo.faked || skip.includes(3) || !!demo.returned,
       !!demo.returned,
     ];
   const now = ok.indexOf(false);
@@ -63,19 +71,28 @@ export function Guide({
       <section className="ub-card lilac ub-finish">
         <img src={file("art/beat.webp")} alt="" width="720" height="720" />
         <h2>{c.guideDone}</h2>
-        <p>{c.guideDoneLead}</p>
+        <p>{demo.faked ? c.guideDoneAll : c.guideDoneLead}</p>
         {error}
         {next}
       </section>
     );
-  const can = [canStart, canPay, true, canReturn],
-    act = [onStart, onPay, undefined, onBack];
+  const can = [canStart, canPay, true, true, canReturn],
+    act = [onStart, onPay, undefined, locked ? onFake : onLock, onBack];
   const steps = [
     ["work", c.g1, c.g1b],
     ["send", c.gPay, c.gPayB],
     ["stop", c.g2, c.g2b],
+    ["record", c.gLock, locked ? c.gFakeB : c.gLockB],
     ["back", c.g3, c.g3b],
   ];
+  const going: Partial<Record<NonNullable<Busy>, string>> = {
+      agent: c.startBusy,
+      pay: doing || c.pay.going,
+      lock: c.saving,
+      payee: c.sending,
+      back: c.bringBusy,
+    },
+    doingNow = busy && going[busy];
   return (
     <section className="ub-card ub-guide">
       <h2>{c.guide}</h2>
@@ -105,6 +122,14 @@ export function Guide({
                   </a>
                 </p>
               )}
+              {i === 3 && demo.faked && (
+                <p>
+                  {c.gFaked}{" "}
+                  <a href={net.link(demo.faked)} target="_blank" rel="noreferrer">
+                    {c.proof}
+                  </a>
+                </p>
+              )}
             </div>
             {ok[i] && <span aria-hidden>✓</span>}
           </li>
@@ -114,24 +139,22 @@ export function Guide({
         attempts
       ) : (
         <button className="ub-btn gold full" disabled={!!busy || !can[now]} onClick={act[now]}>
-          {busy === "agent" || busy === "back" || busy === "pay" ? (
+          {doingNow ? (
             <>
               <i className="ub-spin" />
-              {busy === "agent" ? c.startBusy : busy === "pay" ? doing || c.pay.going : c.bringBusy}
+              {doingNow}
             </>
           ) : (
-            [c.start, c.gPayGo, "", c.bring][now]
+            [c.start, c.gPayGo, "", locked ? c.gFakeGo : c.lock.turnOn, c.bring][now]
           )}
         </button>
       )}
       {error}
-      {now === 1 && (
-        <>
-          {waits && <p className="ub-err">{waits}</p>}
-          <button className="ub-inline" disabled={!!busy} onClick={() => setSkip(true)}>
-            {c.gSkip}
-          </button>
-        </>
+      {now === 1 && waits && <p className="ub-err">{waits}</p>}
+      {(now === 1 || now === 3) && (
+        <button className="ub-inline" disabled={!!busy} onClick={() => setSkip([...skip, now])}>
+          {c.gSkip}
+        </button>
       )}
     </section>
   );

@@ -275,6 +275,7 @@ export function useBoard({ lang, tab, id, fromLedger, refusals, transfers = [], 
       if (!a.refused) throw new Error(c.notDone);
       setLast({ code: a.code, pay: rule === "payee" });
       patch((d) => ({
+        ...(rule === "payee" && gate && a.hash && { faked: a.hash }),
         refusals: [{ rule: a.code, at: new Date().toISOString(), tx: a.hash }, ...d.refusals].slice(0, 20),
       }));
     });
@@ -499,6 +500,7 @@ export function useBoard({ lang, tab, id, fromLedger, refusals, transfers = [], 
       ),
     lockBills: (on: boolean) => run("lock", () => setLock(demo!, owner(), on)),
     askForTwo: (who: string) => run("people", () => net.askForTwo(ownerOf(demo!), [who])),
+    addPerson: (who: string) => run("people", () => net.addPerson(owner(), who)),
     askForOne: () =>
       run("people", () =>
         net.askForOne(
@@ -506,8 +508,8 @@ export function useBoard({ lang, tab, id, fromLedger, refusals, transfers = [], 
           people!.all.filter((x) => x !== ownerKey),
         ),
       ),
-    /** For this one signature is enough: the order that waits stops being good. */
-    cancel: () => net.cancel(ownerOf(demo!)).then(() => waitingFor.current?.abort()),
+    /** The order is not undone: one key alone can do nothing, not even that. It expires by itself. */
+    stopWaiting: () => waitingFor.current?.abort(),
     setCompany: (company: string) => patch(() => ({ company })),
     pause: () => run("pause", () => net.setPaused(owner(), id, !s!.paused)),
     setPlace: (v: Holding, on: boolean) => run("place_set", () => net.setVenue(owner(), id, v, on)),

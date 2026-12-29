@@ -7,6 +7,7 @@
  * says in the order itself, never in the link's own words, and adds a second signature.
  */
 import { Account, Address, Operation, StrKey, TransactionBuilder, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { accountBytes, addressOf, networkByDomain, validAddress, walletBytes } from "./addresses.ts";
 import type { TreasuryConfig } from "./config.ts";
 import { again, signWith, type Net, type Sent, type Signer } from "./network.ts";
 import { addr, fromUnits, toHex } from "./values.ts";
@@ -29,11 +30,12 @@ export type Reading = { treasury?: string; owner: string; hash: string; until: n
     }
   | { does: "approve_payee"; domain: number; wallet: string; name: string }
   | { does: "set_payee"; domain: number; wallet: string; allowed: boolean }
-  | { does: "set_venue"; venue: string; address: string; allowed: boolean }
+  | { does: "set_venue"; venue: string; kind: string; address: string; allowed: boolean }
   | { does: "set_paused"; paused: boolean }
   | { does: "set_agent"; agent: string }
-  | { does: "owner_recall"; venue: string; amount: number }
+  | { does: "owner_recall"; venue: string; amount: number; reason: string }
   | { does: "deposit"; amount: number }
+  | { does: "add_person"; who: string }
   | { does: "one_person" }
 );
 
@@ -48,12 +50,34 @@ const READ: Record<string, (a: any[]) => object> = {
     maxFee: dollars(p.max_fee),
     minPrice: dollars(p.min_price),
   }),
-  approve_payee: ([domain, wallet, , name]) => ({ domain, wallet: toHex(wallet), name: String(name) }),
+  approve_payee: ([domain, wallet, account, name]) => {
+    // The contract also keeps where the dollars land. On Solana that is another account, and it
+    // cannot tell whose it is: an order could show the supplier and send the money to somebody else.
+    const net = networkByDomain(domain),
+      who = net && addressOf({ domain, wallet: toHex(wallet) });
+    if (
+      !net ||
+      !validAddress(net, who!) ||
+      toHex(walletBytes(net, who!)) !== toHex(wallet) ||
+      toHex(accountBytes(net, who!)) !== toHex(account)
+    )
+      throw new Error("Do not sign this. The money would not reach the address it shows.");
+    return { domain, wallet: toHex(wallet), name: String(name) };
+  },
   set_payee: ([domain, wallet, allowed]) => ({ domain, wallet: toHex(wallet), allowed }),
-  set_venue: ([venue, v]) => ({ venue: String(venue), address: String(v.address), allowed: v.allowed }),
+  set_venue: ([venue, v]) => ({
+    venue: String(venue),
+    kind: String(v.kind[0]),
+    address: String(v.address),
+    allowed: v.allowed,
+  }),
   set_paused: ([paused]) => ({ paused }),
   set_agent: ([agent]) => ({ agent: String(agent) }),
-  owner_recall: ([venue, amount]) => ({ venue: String(venue), amount: dollars(amount) }),
+  owner_recall: ([venue, amount, reason]) => ({
+    venue: String(venue),
+    amount: dollars(amount),
+    reason: String(reason),
+  }),
   deposit: ([, amount]) => ({ amount: dollars(amount) }),
 };
 /** Back to one person: first the account stops asking for two, and then the others leave. */
@@ -93,7 +117,9 @@ export function readOrder(order: string, { passphrase, asset }: Pick<TreasuryCon
   const op = tx.operations?.[0],
     about = { owner: tx.source, hash: toHex(tx.hash()), until: Number(tx.timeBounds?.maxTime ?? 0) * 1000 };
   if (op?.type === "setOptions") {
-    // Only one thing is done this way, so it has to be that one to the letter.
+    // Only two things are done this way, so it has to be one of them to the letter.
+    const who = op.signer?.ed25519PublicKey ?? "";
+    if (StrKey.isValidEd25519PublicKey(who) && sameOps(tx, [join(who)])) return { ...about, does: "add_person", who };
     const others = tx.operations.slice(1).map((o: any) => o.signer?.ed25519PublicKey ?? "");
     if (!others.length || !others.every((k: string) => StrKey.isValidEd25519PublicKey(k)) || !sameOps(tx, back(others)))
       throw no("We cannot explain what it does.");
@@ -125,14 +151,12 @@ export function readOrder(order: string, { passphrase, asset }: Pick<TreasuryCon
     )
       throw no("It asks for more than it says.");
   }
-  return {
-    ...about,
-    treasury,
-    does: method,
-    ...READ[method](call.args.map((x: any) => scValToNative(x))),
-  } as Reading;
+  const args = call.args.map((x: any) => scValToNative(x));
+  if (method === "deposit" && args[0] !== tx.source) throw no("The money would come from somebody else.");
+  return { ...about, treasury, does: method, ...READ[method](args) } as Reading;
 }
 
+const join = (who: string) => Operation.setOptions({ signer: { ed25519PublicKey: who, weight: 1 } });
 const sameOps = (tx: any, ops: xdr.Operation[]) => {
   const b = new TransactionBuilder(new Account(tx.source, "0"), {
     fee: "100",
@@ -153,17 +177,21 @@ export function createPeople(net: Net, cfg: Pick<TreasuryConfig, "passphrase" | 
       .map((s: any) => StrKey.encodeEd25519PublicKey((s.key.ed25519.value ?? s.key.ed25519) as any));
     return { all: [...(own > 0 ? [account] : []), ...others], needs: Math.max(1, medium) };
   }
-  /** From now on, two of these people have to agree. One signature turns it on; it takes two to undo it. */
+  /**
+   * From now on, two of these people have to agree. One signature turns it on; it takes two to undo it.
+   * The low threshold is two as well: with one, a stolen key could use up the account's order numbers
+   * and leave the treasury without orders for ever.
+   */
   const askForTwo = (owner: Signer, others: string[]): Promise<Sent> =>
     net.send(
       owner,
-      ...others.map((k) => Operation.setOptions({ signer: { ed25519PublicKey: k, weight: 1 } })),
-      Operation.setOptions({ masterWeight: 1, lowThreshold: 1, medThreshold: 2, highThreshold: 2 }),
+      ...others.map(join),
+      Operation.setOptions({ masterWeight: 1, lowThreshold: 2, medThreshold: 2, highThreshold: 2 }),
     );
+  /** One more person, so that a lost key does not leave everybody out. It takes two to do it. */
+  const addPerson = (owner: Signer, who: string): Promise<Sent> => net.send(owner, join(who));
   /** Back to one person. It takes two to do it. */
   const askForOne = (owner: Signer, others: string[]): Promise<Sent> => net.send(owner, ...back(others));
-  /** An order that nobody approved yet stops being good. For this, and only this, one signature is enough. */
-  const cancel = (owner: Signer): Promise<Sent> => net.send(owner, Operation.bumpSequence({ bumpTo: "0" }));
   /** The second signature. It sends the order, and whoever signed first is waiting for that same hash. */
   async function approve(who: Signer, order: string): Promise<{ hash: string }> {
     const { owner } = readOrder(order, cfg),
@@ -174,5 +202,5 @@ export function createPeople(net: Net, cfg: Pick<TreasuryConfig, "passphrase" | 
     await signWith(who, tx);
     return net.submitSigned(tx.toXDR());
   }
-  return { peopleOf, askForTwo, askForOne, cancel, approve };
+  return { peopleOf, askForTwo, addPerson, askForOne, approve };
 }

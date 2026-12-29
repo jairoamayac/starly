@@ -355,6 +355,10 @@
 .ub-order {
   rotate: none;
 }
+.ub-order dd,
+.ub-whole {
+  overflow-wrap: anywhere;
+}
 .ub-order h2 {
   font-size: 30px;
   line-height: 1.05;
@@ -378,4 +382,15 @@
   border-radius: 14px;
   background: var(--gold);
   color: #0f0f0f;
+}
+.ub-lock details {
+  margin-top: 14px;
+}
+.ub-lock summary {
+  width: fit-content;
+  padding: 6px 0;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
 }

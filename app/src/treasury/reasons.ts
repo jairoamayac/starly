@@ -101,7 +101,14 @@ export function reasonIn(lang: "en" | "es", r: string): string {
       /^The network did not take it\. One signature is not enough: another person has to approve it\.$/,
       "Una firma no alcanza: otra persona tiene que aprobarlo.",
     ],
-    [/^You cancelled that order\.$/, "Cancelaste esa orden."],
+    [
+      /^The network did not take it\. The signature is not from the right account, or one is not enough\.$/,
+      "La red no lo aceptó. La firma no es de la cuenta correcta, o una no alcanza.",
+    ],
+    [
+      /^You stopped waiting\. Until it expires, that order still works if they sign it\.$/,
+      "Dejaste de esperar. Hasta que venza, esa orden todavía sirve si la firman.",
+    ],
     [
       /^The second person did not approve it in time, so nothing changed\.$/,
       "La segunda persona no lo aprobó a tiempo, así que nada cambió.",

@@ -12,4 +12,6 @@ export const second = {
     localStorage.setItem(KEY, now.secret());
     return now;
   },
+  /** One more, for a third person. Nobody has to sign as them, so their key is not kept. */
+  another: () => Keypair.random().publicKey(),
 };

@@ -324,7 +324,7 @@ export function createUpbeat(config: Partial<TreasuryConfig> = {}) {
         const op = async () => {
           switch (a.do) {
             case "approve":
-              return call("approve_payee", ...(await payer.payeeArgs(place(a).net, a.to, a.name)));
+              return call("approve_payee", ...payer.payeeArgs(place(a).net, a.to, a.name));
             case "allow":
               return call("set_payee", ...payer.to(place(a).key), nativeToScVal(a.allowed));
             case "limits":

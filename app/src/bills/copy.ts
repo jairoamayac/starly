@@ -131,6 +131,9 @@ const en = {
       `The signature is from ${who}, who you already approved. Nobody changed the bill on the way.`,
     fresh: (a: string) =>
       `It is the first bill signed by ${a}. Ask your supplier if that is their address, by phone or in person. You approve them once.`,
+    double: (name: string, was: string, now: string) =>
+      `Careful. You already approved ${name}, at ${was}. This bill comes from ${now}. A known name with a new address is how fake bills work. Call them, at the number you already had.`,
+    sure: "I called, and it is them. Approve and pay",
     off: (who: string) => `You switched ${who} off. Switch them on to pay.`,
     pay: "Give it to the agent",
     approvePay: "Approve them and give it to the agent",
@@ -268,6 +271,9 @@ const es: typeof en = {
     known: (who) => `La firma es de ${who}, que ya aprobaste. Nadie cambió la factura en el camino.`,
     fresh: (a) =>
       `Es la primera factura que firma ${a}. Pregúntale a tu proveedor si esa es su dirección, por teléfono o en persona. Lo apruebas una sola vez.`,
+    double: (name, was, now) =>
+      `Cuidado. Ya aprobaste a ${name}, en ${was}. Esta factura viene de ${now}. Un nombre conocido con una dirección nueva es como funcionan las facturas falsas. Llama a tu proveedor, al número que ya tenías.`,
+    sure: "Llamé y sí es mi proveedor. Aprobar y pagar",
     off: (who) => `Apagaste a ${who}. Enciéndelo para pagarle.`,
     pay: "Dársela al agente",
     approvePay: "Aprobarlo y dársela al agente",

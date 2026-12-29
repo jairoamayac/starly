@@ -157,6 +157,14 @@ test("a signed bill shows who signed it: somebody new, somebody approved or some
   assert.match(company(link, { payees: [payee] }), /signature is from Norte.*Give it to the agent/);
   assert.match(company(link, { payees: [{ ...payee, allowed: false }] }), /You switched Norte off/);
   assert.match(company(link, { gate: undefined }), /only pay signed bills/);
+  // The oldest fraud with bills: a supplier you know, with a new account.
+  for (const name of ["Studio Norte", "  studio-norte ", "STUDIO  NORTÉ"]) {
+    const known = { domain: 6, wallet: "11".repeat(32), name, allowed: true },
+      shown = company(link, { payees: [known] });
+    assert.match(shown, /already approved.*Call them, at the number you already had.*I called, and it is them/, name);
+    assert.doesNotMatch(shown, /first bill signed by/);
+  }
+  assert.doesNotMatch(company(link, { payees: [{ ...payee, wallet: "11".repeat(32), name: "Sur" }] }), /Careful/);
 });
 test("a bill that was changed never shows the supplier's address", () => {
   const { who, b } = billFrom();
@@ -201,6 +209,16 @@ test("the owner's own key is worth everything with one person, and nothing with 
     read(two.Two, { lang: "en", people: { all: ["GA", "GB"].slice(0, needs), needs }, busy: null, ...more });
   assert.match(card(1, { onAsk: nothing }), /Off.*Try it with a test person/);
   assert.match(card(2, { onUndo: nothing }), /On.*Go back to one person/);
+  assert.match(card(2, { onAdd: nothing }), /If one of the two keys is lost.*Add a third person/);
+  const three = read(two.Two, {
+    lang: "en",
+    people: { all: ["GA", "GB", "GC"], needs: 2 },
+    busy: null,
+    onAdd: nothing,
+    onUndo: nothing,
+  });
+  assert.match(three, /Any two of the three/);
+  assert.doesNotMatch(three, /Add a third person/);
   assert.doesNotMatch(card(1), /Try it/);
 });
 test("the second person sees only what changes, with what there was before", () => {
@@ -212,7 +230,29 @@ test("the second person sees only what changes, with what there was before", () 
   assert.deepEqual(rows({ does: "set_policy", cap: 500, ...same }), [{ k: "It will be", now: "Nothing changes" }]);
   const out = (to) => rows({ does: "withdraw", amount: 100, to })[1].now;
   assert.match(out("GO"), /owner's own account/);
-  assert.match(out("GTHIEF567890"), /Another account, GTHIEF…7890/);
+  assert.match(out("GTHIEF567890"), /Another account, GTHIEF567890/);
+  const agent = (to, behind) =>
+    approve
+      .rowsOf({ owner: "GO", treasury: id, does: "set_agent", agent: to }, state(), people.en.page, usd, behind)
+      .map((x) => x.now)
+      .join(", ");
+  assert.match(agent("CGATE", state().agent), /lock of signed bills, The same as now/);
+  assert.match(agent("CGATE", "GTHIEF567890"), /lock of signed bills, GTHIEF567890/);
+  assert.doesNotMatch(agent("GTHIEF567890"), /signed bills/);
+  assert.equal(rows({ does: "add_person", who: "GTHIEF567890" })[0].now, "GTHIEF567890");
+  // The same address as another kind of place is another place.
+  const v = { id: "v", name: "Blend", kind: "Blend", address: "CPOOL", allowed: true },
+    at = state({ venues: [v] }),
+    place = (x) =>
+      approve.rowsOf(
+        { owner: "GO", treasury: id, does: "set_venue", ...v, venue: v.id, ...x },
+        at,
+        people.en.page,
+        usd,
+      )[0].now;
+  assert.equal(place({}), "Blend");
+  assert.match(place({ kind: "Other" }), /^Other, /);
+  assert.equal(rows({ does: "owner_recall", venue: "v", amount: 5, reason: "Rent" })[2].now, "Rent");
   assert.equal(rows({ does: "set_payee", domain: 6, wallet: "00".repeat(32), allowed: false })[0].now, "Studio");
 });
 test("a link with an order that hides something has no button to sign it", () => {
