@@ -19,7 +19,7 @@ Option 3. `npm run api` also answers at `/mcp`. The tools an assistant sees are 
 
 ## Consequences
 
-- **Good**: We keep no model and no model key. Any assistant that speaks MCP works. If one is fooled, it can only pay who the owner approved, up to what its key has left, and never the same bill twice.
+- **Good**: We keep no model and no model key. Any assistant that speaks MCP works. If one is fooled, it can only pay who the owner approved, up to what its key has left, and a bill that was paid is not paid again: the contract remembers it on other networks, and our API on Stellar, where the network forgets after a day.
 - **Bad**: Inside those limits it can still be fooled: it could pay an approved recipient a bill that is not real. A key for an AI should be small, and the owner reads the record. It also needs the server running, because the public page has none.
 - The text we give it about distrusting bills helps, and we do not count on it.
 

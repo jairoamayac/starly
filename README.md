@@ -19,6 +19,10 @@
 
 An agent puts a company's idle dollars to work and pays its bills, on Stellar and on five other networks. A Soroban contract holds the money and enforces the owner's limits. If the agent is wrong, tricked or stolen, the limits still hold.
 
+**We gave the agent's key to a thief.** The first screen said that 250 dollars could leave, and only to an approved supplier. Exactly 250 left, and [the thief got 0](#we-stole-the-agents-key).
+
+The agent follows [fixed rules that anyone can read](agent/src/treasury/rules.ts), not a model that improvises. Your own AI can [ask it to pay](#connect-an-ai), with a key that has its own limits.
+
 **Try it:** [the app](https://truway-xyz.github.io/upbeat/) opens your own demo treasury with test dollars in about half a minute. No wallet, no account.
 
 > Stellar testnet. Not audited. Do not use it with real funds. Built for Stellar Hacks: Full Orbit; not submitted to any other hackathon. Upbeat is independent and is not endorsed by Stellar.
@@ -40,7 +44,7 @@ The four questions of Full Orbit, what you can check for each one, and what is s
 ### Innovation, 25 points: is it new for Stellar, or a real twist on a known idea?
 
 - **A twist, not a first.** Agents with limits already exist, and [we name the ones closest to us](#what-already-exists-and-what-we-add). The event's own list of ideas asks, among the hardest ones, for a "cross-chain treasury agent": one that moves funds between chains under a spending policy a human sets. This is that idea, built over CCTP. The policy is a contract, not a promise of the agent, and the same limits cover the agent wallet, the yield router and the deposits from other chains that the list has as separate builds.
-- **We attacked our own.** [We gave the agent's key to a thief](#we-stole-the-agents-key). The first screen said 250 dollars could leave, only to an approved supplier. Exactly 250 left, and the thief got 0.
+- **We attacked our own,** with the agent's real key, and [the number on the first screen was exact](#we-stole-the-agents-key).
 - **Still missing:** the limits of an API key live in the API and not in the contract, which is a weaker place.
 
 ### Market fit, 25 points: who is it for, and would they actually use it?
@@ -54,7 +58,7 @@ The four questions of Full Orbit, what you can check for each one, and what is s
 - **Build on it.** A [console, an HTTP API and an SDK](#for-developers) let another product use a treasury with a key that has its own limits, and so can [an AI](#connect-an-ai).
 - **Trust it.** Every rule of the contract has a test that breaks it. A payment is cut at every step in [`trip.test.ts`](agent/src/treasury/trip.test.ts), the network fails on purpose in [`core.test.ts`](agent/src/treasury/core.test.ts), and [`architecture.test.ts`](agent/src/treasury/architecture.test.ts) keeps the [design](docs/architecture.md) from drifting. Seven full runs go through testnet.
 - **The screens too.** `npm run walk` opens the app in a real Chrome, on a phone in Spanish and on a computer in English at once, and presses the buttons as a person would: it opens a demo, puts money to work, pays a bill on Base, tries one over the limit and one to a stranger, and signs in with an email from a second computer, and with a wallet.
-- **Still missing:** the walk and the testnet runs do not start with every change, because a slow test network would turn it red. [We start them by hand](.github/workflows/testnet.yml), and [this is the last one](https://github.com/truway-xyz/upbeat/actions/runs/52411296681). The first module, for cash in and out, is older code that nobody has cleaned up.
+- **Still missing:** the walk and the testnet runs do not start with every change, because a slow test network would turn it red. [We start them by hand](.github/workflows/testnet.yml), and [this is the last one](https://github.com/truway-xyz/upbeat/actions/runs/52411296681). The first module, for cash in and out, is older code and lives apart, in its own `bridge` folders.
 
 ## The problem
 
@@ -106,14 +110,15 @@ Agents with limits are not a new idea on Stellar, and we did not invent it. The 
 - [CriPay](https://dorahacks.io/buidl/42669): an agent that pays utility bills through x402, earns on idle funds and has spending limits.
 - [Eunomia](https://lumenloop.com/projects/eunomia): budgets with approved payees, and capped keys that the contract itself checks. Our API keys are checked by the API, one step weaker.
 - [Tsuna](https://github.com/CHAAIISE/tsuna): vaults where agents propose and the contract checks every call, with a wait before the rules change that we do not have.
-- In this same event, [Fisc](https://dorahacks.io/buidl/56663), [Tyche](https://dorahacks.io/buidl/57186), [Ekman](https://dorahacks.io/buidl/56542), [OrbitVault](https://dorahacks.io/buidl/56839), [Rabaz](https://dorahacks.io/buidl/57252) and [Par](https://dorahacks.io/buidl/57258).
+- [EXODUS](https://github.com/John-Capzz/exodus-treasury-arena) and [Rollcall](https://github.com/tokyob12/Stellar-Rollcall), in this same event: their treasury contracts also burn the dollars through Circle by themselves, as ours does. Rollcall also lets each person sign where they want their money, which we do not have.
+- Also in this event, [Fisc](https://dorahacks.io/buidl/56663), [Tyche](https://dorahacks.io/buidl/57186), [Ekman](https://dorahacks.io/buidl/56542), [OrbitVault](https://dorahacks.io/buidl/56839), [Rabaz](https://dorahacks.io/buidl/57252) and [Par](https://dorahacks.io/buidl/57258).
 
 [The full list](docs/prior-art.md) says what each one does, and where it is ahead of us.
 
-Most of them protect what an agent **spends**, and each of the newest ones covers a part of the rest. Upbeat is about a company's whole cash, which has to **earn**, **pay** and **reach suppliers elsewhere** under one set of limits. What we add:
+Most of them protect what an agent **spends**, and each of the newest ones covers a part of the rest. Upbeat is about a company's whole cash, which has to **earn**, **pay** and **reach suppliers elsewhere** under one set of limits. Each piece exists somewhere. What we add is having them together:
 
 1. **One limit for everything.** Yield, bills on six networks and x402 purchases share the same daily limit, the same minimum that stays ready and the same price check. There is no side door between modules.
-2. **The contract pays abroad by itself.** It burns the dollars through Circle, to a recipient read from the approved list. The agent never holds them, not even for a second.
+2. **Money abroad obeys that same limit.** The contract burns the dollars through Circle itself, to a recipient read from the approved list, and first brings back from the yield only what the bill needs. The agent never holds them, not even for a second.
 3. **The worst case is a number on the first screen,** and we attacked our own treasury to see if it was true.
 
 We searched the public record of Stellar hackathon projects on 28 December 2026 and did not find those three together. That is a search, not a proof.
@@ -237,7 +242,7 @@ Each treasury is a project in [the console](https://truway-xyz.github.io/upbeat/
 | **Protocols** | Choose where idle money works, bring it back, or add any Blend pool or DeFindex vault that holds the same dollar |
 | **Build** | Make every call for real, next to the code that makes it |
 
-There are two fences, and the console says which one you are touching. The **contract** keeps the treasury's limits, and nobody can skip them. The **API** checks each key's own limits, always inside the contract's. If someone takes your server, they get past the second fence and not the first: the server has the agent's key and never the owner's, and it does not start if it finds the owner's key next to it.
+There are two fences, and the console says which one you are touching. The **contract** keeps the treasury's limits, and nobody can skip them. The **API** checks each key's own limits, always inside the contract's. If someone takes your server, they get past the second fence and not the first: the server has the agent's key and never the owner's. It does not start if the owner's key is in its own file, or if that key is on the same computer and other computers can reach the server. On a computer that only you can reach, it starts and warns you.
 
 Read a treasury and ask before paying. This needs no key:
 
@@ -257,10 +262,20 @@ Or run the HTTP API next to your backend. There is [no server of ours](docs/adr/
 cd upbeat/app && npm install && npm run build
 cd ../agent && npm install
 npm run treasury -- create     # a treasury with test dollars
+npm run treasury -- approve base 0x8ba1f109551bD432803012645Ac136ddd64DBA72 "Design studio"
 npm run api                    # http://127.0.0.1:8788, with the console at /#console
 ```
 
-The first key it makes for your code pays up to $50 at once and $100 a day, until you change it. The owner's key goes to a file of its own, `agent/.env.owner`, that the server never opens: do not copy it to where the server runs.
+Until the owner approves someone, every payment is refused. That is what the third command is for. Now pay them, from another terminal in `agent/`:
+
+```bash
+source .env.treasury
+curl http://127.0.0.1:8788/v1/treasuries/$TREASURY_ID/payments \
+  -H "Authorization: Bearer $UPBEAT_API_KEY" \
+  -d '{"network":"base","to":"0x8ba1f109551bD432803012645Ac136ddd64DBA72","amount":20,"reference":"INV-001"}'
+```
+
+Send it twice and the second answer is `already_paid`. The first key pays up to $50 at once and $100 a day, until you change it. Once a minute the server also does the agent's own work and puts idle money to earn (`REVIEW=off` turns that off). The owner's key goes to a file of its own, `agent/.env.owner`, that the server never opens. For real use, keep it on another computer.
 
 **Already have a treasury from the page?** Use `npm run treasury -- join ID` instead of `create`. It makes a new agent on your server and shows its public address. You paste it in the console, in "Connect an AI", and approve it as the owner. From then on your server moves that treasury and the browser stops. No secret key travels.
 
@@ -276,7 +291,7 @@ claude mcp add --transport http upbeat http://127.0.0.1:8788/mcp --header "Autho
 
 Then ask: "Pay this bill from our treasury and send me the proof."
 
-The assistant only sees the tools its key allows, and it never holds the agent's key or the owner's. A bill can carry hidden orders for it, so what protects the money is not its judgement: an address the owner never approved gets nothing, its key stops at the amount you set, and the same bill is not paid twice. It could still be fooled into paying an approved recipient too soon or too much, up to those limits ([decision](docs/adr/0009-an-ai-with-a-limited-key.md)). `npm run api:e2e` does it on testnet with the official MCP client.
+The assistant only sees the tools its key allows, and it never holds the agent's key or the owner's. A bill can carry hidden orders for it, so what protects the money is not its judgement: an address the owner never approved gets nothing, its key stops at the amount you set, and a bill that was paid is not paid again, however its number is written. It could still be fooled into paying an approved recipient too soon or too much, up to those limits ([decision](docs/adr/0009-an-ai-with-a-limited-key.md)). `npm run api:e2e` does it on testnet with the official MCP client.
 
 ## Signing in with a wallet or an email
 
@@ -316,7 +331,7 @@ npm run orbit:e2e       # pays on Arc, and brings dollars back from Arc
 npm run api:e2e         # the HTTP API and an AI's connection, each with a key that has limits
 npm run signin:e2e      # an owner who signs in, and comes back from another computer
 npm run treasury:e2e    # earns on Blend, goes in and out of DeFindex, pauses, withdraws
-npm run treasury -- create && npm run treasury -- agent     # your own, reviewed once a minute
+npm run treasury -- create && npm run treasury -- agent     # your own, without the API, reviewed once a minute
 ```
 
 Tests: `cargo test` in `contracts/` (38 for the treasury, and every refusal has one that causes it) and `npm test` in `agent/`, which also checks that the [architecture](docs/architecture.md) holds. If you are an agent, start with [AGENTS.md](AGENTS.md).
@@ -336,7 +351,7 @@ Tests: `cargo test` in `contracts/` (38 for the treasury, and every refusal has 
 - A treasury can approve up to 16 recipients in its whole life, and the contract cannot be upgraded. Enough for a small team's suppliers, not for a big payroll.
 - The limits of an API key and of each network are checked by the API, not by the contract. The API keeps its keys in a file, so it runs as one process.
 - The daily limit renews all at once, as in [Stellar's guide](https://developers.stellar.org/docs/build/guides/contract-accounts/advanced-patterns).
-- On Stellar, the agent blocks the same bill for about a day. On other networks, the contract blocks it forever.
+- The contract blocks a repeated bill forever on other networks, and for about a day on Stellar. After that day, the API, the app and the terminal remember it in their own file. The SDK alone does not.
 - x402 depends on a public service, x402.org, which failed several times on 28 December. The agent asks the network if it paid, and does not pay again if nobody can say.
 - The dollar price stops new moves. It does not protect money that is already lent out, and Blend can only return what is not lent at that moment.
 
