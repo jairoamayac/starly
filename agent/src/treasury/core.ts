@@ -233,6 +233,13 @@ export function signedBy(account: string, transaction: string, passphrase: strin
   throw new Error("That payment does not carry the treasury's signature");
 }
 
+/** What to do about a transaction that the network turns away before it runs. */
+const WHY_NOT: Record<string, string> = {
+  txBadAuth: "The signature is not from the right account.",
+  txTooLate: "It took too long to be signed. Do it again.",
+  txInsufficientBalance: "The account has no money for the network's fee.",
+};
+
 export function createTreasury(cfg: TreasuryConfig) {
   const server = new rpc.Server(cfg.rpcUrl, { timeout: 12_000 }); // a node that hangs is asked again
   const reader = new Account(StrKey.encodeEd25519PublicKey(new Uint8Array(32) as any), "0");
@@ -246,12 +253,27 @@ export function createTreasury(cfg: TreasuryConfig) {
       : new Error(text.split("\n")[0].slice(0, 200));
   };
 
+  /**
+   * The public address of the network is many nodes, and one can be a few seconds behind the one
+   * that confirmed our last transaction. So we keep what we know for sure, and do not believe an
+   * older answer: the ledger of that transaction, and the last number each account used.
+   */
+  let ledger = 0;
+  const used = new Map<string, bigint>();
+  async function simulate(tx: any) {
+    for (let i = 0; ; i++) {
+      const sim = await again(() => server.simulateTransaction(tx));
+      if (i === 8 || !(sim.latestLedger < ledger)) return sim;
+      await sleep(1000);
+    }
+  }
+
   async function read(contract: string, method: string, ...args: xdr.ScVal[]): Promise<any> {
     const tx = new TransactionBuilder(reader, { fee: "100", networkPassphrase: cfg.passphrase })
       .addOperation(new Contract(contract).call(method, ...args))
       .setTimeout(60)
       .build();
-    const sim = await again(() => server.simulateTransaction(tx));
+    const sim = await simulate(tx);
     if (!rpc.Api.isSimulationSuccess(sim)) throw refusal((sim as any).error ?? `${method} failed`);
     return scValToNative(sim.result!.retval);
   }
@@ -281,21 +303,38 @@ export function createTreasury(cfg: TreasuryConfig) {
       });
       // After a cut, "no" can mean that it went in the first time: whoever waits for it finds out.
       if (r.status === "ERROR" && cut) return hash;
-      if (r.status === "ERROR")
-        throw new Error(
-          `The network did not accept it: ${JSON.stringify((r.errorResult as any)?.result?.type ?? "error")}`,
-        );
-      if (r.status !== "TRY_AGAIN_LATER") return r.hash;
+      const code = r.status === "ERROR" && String((r.errorResult as any)?.result?.type ?? "error");
+      // A node that has not seen our last transaction yet says that this one is out of order.
+      if (code && (code !== "txBadSeq" || i === 4))
+        throw Object.assign(new Error(`The network did not take it. ${WHY_NOT[code] ?? "Try again in a moment."}`), {
+          code,
+        });
+      if (!code && r.status !== "TRY_AGAIN_LATER") return r.hash;
       await sleep(2000);
     }
     throw Object.assign(new Error("The network is busy. Try again in a moment."), cut && { hash });
+  }
+
+  /** Sends it and waits for the end. Done or failed, its number is used. */
+  async function finish(tx: any): Promise<{ hash: string; r: rpc.Api.GetTransactionResponse }> {
+    const hash = await submit(tx);
+    // If the answer is late the operation may still go through, so the error carries its code.
+    const r = await wait(hash).catch((e) => {
+      throw Object.assign(e, { hash });
+    });
+    const { source, sequence } = "innerTransaction" in tx ? tx.innerTransaction : tx;
+    used.set(source, BigInt(sequence));
+    if ("ledger" in r) ledger = Math.max(ledger, r.ledger);
+    return { hash, r };
   }
 
   /** An account that was just opened can take a moment to reach every node. */
   async function accountOf(who: string) {
     for (let i = 0; ; i++) {
       try {
-        return await again(() => server.getAccount(who));
+        const found = await again(() => server.getAccount(who)),
+          last = used.get(who) ?? 0n;
+        return BigInt(found.sequenceNumber()) < last ? new Account(who, String(last)) : found;
       } catch (e) {
         if (i === 3 || !/not found/i.test((e as Error).message)) throw e;
         await sleep(1500);
@@ -308,7 +347,7 @@ export function createTreasury(cfg: TreasuryConfig) {
    * position can leave dust behind and write a few more bytes. This reserves room for that.
    */
   async function withRoom(tx: any) {
-    const sim = await again(() => server.simulateTransaction(tx));
+    const sim = await simulate(tx);
     if (!rpc.Api.isSimulationSuccess(sim)) throw refusal((sim as any).error ?? "failed");
     const { resources } = sim.transactionData.build(),
       fee = (BigInt(sim.minResourceFee) * 3n) / 2n + 20_000n;
@@ -337,13 +376,9 @@ export function createTreasury(cfg: TreasuryConfig) {
     if (tx.operations.some((o: any) => o.type === "invokeHostFunction")) tx = await withRoom(tx);
     await signWith(kp, tx);
     signed?.(toHex(tx.hash()), Number(tx.timeBounds.maxTime) * 1000 - 60_000);
-    const h = await submit(tx);
-    // If the answer is late the operation may still go through, so the error carries its code.
-    const r = await wait(h).catch((e) => {
-      throw Object.assign(e, { hash: h });
-    });
+    const { hash, r } = await finish(tx);
     if (r.status !== "SUCCESS") throw new Error("The operation failed on the network");
-    return { hash: h, result: r.returnValue ? scValToNative(r.returnValue) : null };
+    return { hash, result: r.returnValue ? scValToNative(r.returnValue) : null };
   }
   /** Whether a transaction took effect, `since` its last minute began. Waits until there is no doubt. */
   async function outcome(hash: string, since: number): Promise<"done" | "never"> {
@@ -357,7 +392,7 @@ export function createTreasury(cfg: TreasuryConfig) {
   }
   /** For keys we never see: the transaction to sign, and then the way to send it. */
   async function unsigned(account: string, op: xdr.Operation) {
-    const b = new TransactionBuilder(await again(() => server.getAccount(account)), {
+    const b = new TransactionBuilder(await accountOf(account), {
       fee: "1000000",
       networkPassphrase: cfg.passphrase,
     });
@@ -365,10 +400,7 @@ export function createTreasury(cfg: TreasuryConfig) {
     return { xdr: tx.toXDR() as string, signer: account, networkPassphrase: cfg.passphrase };
   }
   async function submitSigned(signedXdr: string): Promise<{ hash: string }> {
-    const hash = await submit(TransactionBuilder.fromXDR(signedXdr, cfg.passphrase));
-    const r = await wait(hash).catch((e) => {
-      throw Object.assign(e, { hash });
-    });
+    const { hash, r } = await finish(TransactionBuilder.fromXDR(signedXdr, cfg.passphrase));
     if (r.status !== "SUCCESS") throw new Error("The operation failed on the network");
     return { hash };
   }
@@ -610,7 +642,7 @@ export function createTreasury(cfg: TreasuryConfig) {
     writes: xdr.LedgerKey[] = [],
   ) {
     const build = async (op: xdr.Operation) =>
-      new TransactionBuilder(await again(() => server.getAccount(agent.publicKey())), {
+      new TransactionBuilder(await accountOf(agent.publicKey()), {
         fee: "1000000",
         networkPassphrase: cfg.passphrase,
       })
@@ -618,10 +650,8 @@ export function createTreasury(cfg: TreasuryConfig) {
         .setTimeout(60);
     // Why it is refused, from simulation; what it may read, from calls that read the same things.
     const [why, base, ...more] = await Promise.all([
-      again(async () => server.simulateTransaction((await build(op)).build())),
-      ...[new Contract(id).call("state"), ...also].map((o) =>
-        again(async () => server.simulateTransaction((await build(o)).build())),
-      ),
+      simulate((await build(op)).build()),
+      ...[new Contract(id).call("state"), ...also].map((o) => build(o).then((b) => simulate(b.build()))),
     ]);
     if (rpc.Api.isSimulationSuccess(why)) throw new Error("The rules allow this move, so it was not sent");
     const err = refusal((why as any).error);
@@ -641,8 +671,8 @@ export function createTreasury(cfg: TreasuryConfig) {
       .build();
     const tx = (await build(op)).setSorobanData(data).build();
     tx.sign(agent);
-    const h = await submit(tx);
-    return { hash: h, refused: (await wait(h)).status === "FAILED", code };
+    const { hash, r } = await finish(tx);
+    return { hash, refused: r.status === "FAILED", code };
   }
   /** The refusal as the network itself recorded it. Null if the node keeps no diagnostics. */
   async function refusedWith(hash: string): Promise<string | null> {

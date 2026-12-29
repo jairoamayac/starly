@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Tab } from "./Board";
+import type { Tab } from "./useBoard";
 import { SignIn } from "./SignIn";
 import { Welcome } from "./Welcome";
 import { backFromGoogle, finishGoogle, signIn, signOut, signsIn } from "./account";

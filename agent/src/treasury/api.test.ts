@@ -289,10 +289,14 @@ test("the limit of calls a minute holds when they all arrive at once", async () 
 test("a bill is the same one however its number is written", async () => {
   const { ask, sent, key } = setup(),
     k = await key({ daily: 10 });
-  for (const n of ["INV-1", " inv-1 ", "Inv-1\n", "ＩＮＶ-1"])
+  // As people write it, and as it comes out of a PDF: other dashes, and marks that nobody sees.
+  const unseen = ["\u200b", "\u00ad", "\u2060", "\ufeff", "\u202a"].map((c) => `IN${c}V-1`),
+    dashes = ["\u2010", "\u2011", "\u2013", "\u2014", "\u2212", " - "].map((c) => `INV${c}1`);
+  for (const n of ["INV-1", " inv-1 ", "Inv-1\n", "ＩＮＶ-1", ...unseen, ...dashes])
     assert.equal((await ask("POST", PAY, bill(10, n), k.secret)).status, 200, n);
   assert.deepEqual([...new Set(sent.map((b) => b.reference))], ["INV-1"]);
   assert.equal(billOf(bill(1, "inv  1") as any).reference, "INV 1");
+  assert.throws(() => billOf(bill(1, "\u200b\u00ad") as any), /reference/);
 });
 test("a bill paid on Stellar stays paid after the network forgets it", async () => {
   const to = Keypair.random().publicKey(),

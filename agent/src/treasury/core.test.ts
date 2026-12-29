@@ -1,9 +1,10 @@
 /** What the engine does when the network stumbles, and who can sign for the owner. Run: npm test */
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
-import { Account, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Account, Keypair, Operation, TransactionBuilder, nativeToScVal } from "@stellar/stellar-sdk";
 import raw from "../../treasury.json" with { type: "json" };
 import { createTreasury, signWith, signatureOf, type Signer } from "./core.ts";
+import { reasonIn } from "../../../app/src/treasury/reasons.ts";
 import { createCrosschain } from "./crosschain.ts";
 import { createPayer } from "./pay.ts";
 import type { TreasuryState } from "./rules.ts";
@@ -42,7 +43,7 @@ test("after a cut it sends the same signed transaction again, never another one"
 test("a no after a cut is not believed: the first one may have gone in", async (t) => {
   quick(t);
   assert.equal((await network(cut, "ERROR").send()).hash.length, 64);
-  await assert.rejects(network("ERROR").send(), /did not accept/);
+  await assert.rejects(network("ERROR").send(), /did not take it/);
 });
 test("if the network never comes back, the error says which transaction to look for", async (t) => {
   quick(t);
@@ -59,6 +60,60 @@ test("an account that was just opened may take a moment to appear", async (t) =>
   };
   await n.send();
   assert.equal(asked, 3);
+});
+
+test("a node that is behind does not make us sign with a number we already used", async (t) => {
+  quick(t);
+  const { t: n } = network("PENDING"),
+    sent: string[] = [],
+    send = n.server.sendTransaction;
+  n.server.sendTransaction = async (tx: any) => {
+    sent.push(tx.sequence);
+    return send(tx);
+  };
+  // It always answers 1, as if it never saw our transactions.
+  for (let i = 0; i < 3; i++) await n.send(kp, Operation.bumpSequence({ bumpTo: "2" }));
+  assert.deepEqual(sent, ["2", "3", "4"]);
+});
+test("a node that has not seen our last transaction gets the same one again, not a failure", async (t) => {
+  quick(t);
+  const early = { status: "ERROR", errorResult: { result: { type: "txBadSeq" } } };
+  const n = network("PENDING"),
+    real = n.t.server.sendTransaction;
+  let asked = 0;
+  n.t.server.sendTransaction = async (tx: any) => {
+    const r = await real(tx);
+    return ++asked < 3 ? (early as any) : r;
+  };
+  const { hash } = await n.send();
+  assert.deepEqual([asked, new Set(n.arrived).size, hash], [3, 1, n.arrived[0]]);
+  // If it never fits, it stops, and says so without the network's code.
+  n.t.server.sendTransaction = async () => early as any;
+  await assert.rejects(n.send(), (e: any) => e.code === "txBadSeq" && !e.hash && !/BadSeq/.test(e.message));
+  // Another reason is not worth a second try, and it is said in words, in both languages.
+  asked = 0;
+  for (const code of ["txBadAuth", "txTooLate", "txInsufficientBalance", "txMalformed"]) {
+    n.t.server.sendTransaction = async () => {
+      asked++;
+      return { status: "ERROR", errorResult: { result: { type: code } } } as any;
+    };
+    await assert.rejects(
+      n.send(),
+      (e: any) => e.code === code && !e.message.includes(code) && reasonIn("es", e.message) !== e.message,
+    );
+  }
+  assert.equal(asked, 4);
+});
+test("a rule is not read from a node that is behind our last transaction", async (t) => {
+  quick(t);
+  const { t: n } = network("PENDING");
+  Object.assign(n.server, { getTransaction: async () => ({ status: "SUCCESS", ledger: 100 }) });
+  await n.send(kp, Operation.bumpSequence({ bumpTo: "2" }));
+  let asked = 0;
+  n.server.simulateTransaction = async () =>
+    ({ latestLedger: 97 + asked++, transactionData: {}, result: { retval: nativeToScVal(7) } }) as any;
+  assert.equal(await n.read(cfg.asset.contract, "decimals"), 7n);
+  assert.equal(asked, 4);
 });
 
 test("the owner can sign somewhere else, and nobody can sign for them", async () => {

@@ -186,8 +186,19 @@ export function decide(s: TreasuryState, hold = 0): Plan {
   };
 }
 
-/** One way to write the number of a bill, so that "INV-1", "inv-1" and " INV-1 " are the same bill. */
-export const billNumber = (s: string) => s.normalize("NFKC").trim().replace(/\s+/g, " ").toUpperCase();
+/**
+ * One way to write the number of a bill, so that "INV-1", "inv-1" and " INV-1 " are the same bill.
+ * A number copied from a PDF can bring marks nobody sees and other kinds of dash: the first go, the second become "-".
+ */
+export const billNumber = (s: string) =>
+  s
+    .normalize("NFKC")
+    .replace(/[\p{Cf}\p{Cc}\p{Default_Ignorable_Code_Point}]/gu, (c) => (/[\t-\r]/.test(c) ? " " : ""))
+    .replace(/[\p{Pd}\u2212]/gu, "-")
+    .replace(/\s*-\s*/g, "-")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toUpperCase();
 /** Something to pay. The reference (an invoice number) is what stops it being paid twice. */
 export type Bill = { domain: number; wallet: string; amount: number; reference: string };
 export const sameBill = (a: Bill, b: Bill) =>

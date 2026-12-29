@@ -248,6 +248,13 @@ async function walk(device, { lang, width, height, theme }, part) {
         "JSON.parse(localStorage.getItem('upbeat_demo')).refusals[0]?.rule === 'PayeeNotApproved' && document.querySelector('main a[href*=\"/tx/\"]')",
         90,
       );
+      await press(".ub-send .ub-ask .ub-btn.ink");
+      await until(
+        "the owner pays that bill, and its dollars arrive",
+        "JSON.parse(localStorage.getItem('upbeat_demo')).transfers?.some((x) => x.bill && x.amount === 120 && x.stage === 'arrived') && !document.querySelector('.ub-spin')",
+        240,
+      );
+      say(!(await see("!!document.querySelector('.ub-err')")), "without stopping halfway");
       await see("location.hash = 'console/risk'");
       await until(
         "the console opens the same treasury",

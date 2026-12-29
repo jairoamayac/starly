@@ -75,6 +75,23 @@ export function reasonIn(lang: "en" | "es", r: string): string {
     [/^That is not a transaction of Stellar$/, "Ese no es el código de un pago de Stellar"],
     [/^The operation failed on the network$/, "La red no aceptó la operación"],
     [
+      /^The network did not take it\. Try again in a moment\.$/,
+      "La red no la recibió. Intenta de nuevo en un momento.",
+    ],
+    [
+      /^The network did not take it\. The signature is not from the right account\.$/,
+      "La red no la recibió. La firma no es de la cuenta correcta.",
+    ],
+    [
+      /^The network did not take it\. It took too long to be signed\. Do it again\.$/,
+      "La red no la recibió. Pasó mucho tiempo antes de firmarla. Hazlo otra vez.",
+    ],
+    [
+      /^The network did not take it\. The account has no money for the network's fee\.$/,
+      "La red no la recibió. La cuenta no tiene con qué pagar la comisión de la red.",
+    ],
+    [/^The network is busy\. Try again in a moment\.$/, "La red está ocupada. Intenta de nuevo en un momento."],
+    [
       /^It was sent, but the network has not answered\. .+$/,
       "Se envió, pero la red no ha respondido. Envía lo mismo otra vez: si ya se pagó, no se paga de nuevo",
     ],
