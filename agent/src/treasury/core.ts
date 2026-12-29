@@ -4,11 +4,12 @@
  * Runs in Node and in the browser with the Stellar SDK as its only dependency and no
  * backend of ours: it reads the network and signs with the keys it is given.
  */
-import { Contract, Keypair, StrKey, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { Contract, Keypair, StrKey, scValToNative, xdr, type rpc } from "@stellar/stellar-sdk";
 import type { TreasuryConfig } from "./config.ts";
 import { createDirect } from "./direct.ts";
 import { again, createNetwork, type Noted, type Signer } from "./network.ts";
 import { createOpening } from "./opening.ts";
+import { createPeople } from "./people.ts";
 import {
   REPLACED,
   decide,
@@ -26,6 +27,7 @@ export * from "./rules.ts";
 export * from "./network.ts";
 export type { TreasuryConfig } from "./config.ts";
 export { signedBy } from "./direct.ts";
+export { approveLink, orderIn, readOrder, withSecond, type Half, type People, type Reading } from "./people.ts";
 export { UNIT, fromHex, fromUnits, toHex, toUnits } from "./values.ts";
 
 export type Move = {
@@ -84,7 +86,8 @@ export function blendRate(reserve: any, bstopRate: number, status: number): Rate
 
 export function createTreasury(cfg: TreasuryConfig) {
   const net = createNetwork(cfg),
-    { server, read, call, sendNoted, attempt } = net;
+    { read, call, sendNoted, attempt } = net,
+    server: rpc.Server = net.server; // named here because the types of the SDK are written from this file
 
   // ------------------------------------------------------------------ reads
 
@@ -314,6 +317,7 @@ export function createTreasury(cfg: TreasuryConfig) {
     ...net,
     ...direct,
     ...createOpening(cfg, net),
+    ...createPeople(net, cfg),
     policyVal,
     venueVal,
     holdsDollars,

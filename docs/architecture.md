@@ -33,7 +33,7 @@ flowchart LR
   subgraph shared [Shared code, agent/src/treasury]
     rules["rules.ts and trip.ts: what to do, why, and how far it got. They import nothing"]
     gate["gateway.ts: every route. keys.ts and risk.ts: what each key may do, and what each limit exposes"]
-    ports["core.ts, network.ts, crosschain.ts, pay.ts, x402.ts: talk to the networks"]
+    ports["core.ts, network.ts, people.ts, crosschain.ts, pay.ts, x402.ts: talk to the networks"]
   end
   app -. "only when someone signs in" .-> door["wallets.ts and account/: a wallet or Privy keeps the owner's key and returns signatures"]
   app --> ports
@@ -58,6 +58,8 @@ The rules are checked twice on purpose. `rules.ts` checks so that the agent can 
 | An assistant reads a bill with hidden orders | Pay nobody the owner did not approve, and nothing over its key | `api.test.ts` and `npm run api:e2e` |
 | A person takes minutes to approve in their wallet, and the answer gets lost | Wait until that signature cannot be used before paying again | `core.test.ts` and `trip.test.ts` |
 | The network cuts while a transaction is being sent | Send that same one again, never another, and say which one to look for if there is no answer | `core.test.ts` |
+| Someone steals the owner's key | Change nothing and take out nothing, if there are two people | `npm run people:e2e`: five tries, 500 dollars still there |
+| An order hides something from the second person | Not let them sign it | `people.test.ts` |
 | Someone signs in from a new computer | Find their treasuries and leave the old agent without power | `npm run signin:e2e` |
 | The answer to a payment by API gets lost, and the retry fails too | Keep it inside the key's daily limit until nothing can still pay it | `api.test.ts` |
 | Two payments ask for the last dollars of a key at once | Let one through | `api.test.ts` counts before sending |
@@ -78,13 +80,14 @@ The rules are checked twice on purpose. `rules.ts` checks so that the agent can 
 8. [Owners who sign in, with their key somewhere else](adr/0008-owners-who-sign-in.md)
 9. [An AI asks through a key with limits, and never holds the agent's](adr/0009-an-ai-with-a-limited-key.md)
 10. [A lock: pay only the bills that the supplier signed](adr/0010-bills-signed-by-the-supplier.md)
+11. [Two people behind the owner, with Stellar's own signatures](adr/0011-two-people-behind-the-owner.md)
 
 ## Known risks
 
 | Risk | What we do today | What would change it |
 |---|---|---|
 | A bug in a contract that cannot be patched | Tests that break every rule, and the owner can always withdraw | An audit, before mainnet |
-| One owner key | In a demo it stays in the browser and holds test money only. Who signs in keeps it in their wallet or with Privy | Passkeys and several approvers |
+| The owner's key | One is enough until the owner asks for a second person ([ADR 11](adr/0011-two-people-behind-the-owner.md)). In a demo it stays in the browser. Who signs in keeps it in their wallet or with Privy | Asking for two from the first real dollar |
 | A treasury can approve 16 recipients in its life | The README and the contract say so | Letting the owner remove one, in the next contract |
 | The API keeps its keys in one file | It is written aside and renamed, and one process uses it | A database, when somebody needs two servers |
 | What happens after a button is only tested on testnet | What the screens do (`useBoard.ts`) is apart from how they look (`Board.tsx`, `Cards.tsx`). The money logic and what each screen says have tests, and `npm run walk` presses the buttons in a real Chrome | Unit tests of `useBoard.ts`, without a network |

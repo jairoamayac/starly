@@ -18,7 +18,7 @@ globalThis.window = {};
 globalThis.location = new URL("https://upbeat.test/");
 globalThis.document = { baseURI: "https://upbeat.test/", querySelector: () => null, documentElement: { dataset: {} } };
 
-let vite, react, html, cards, sign, signed, copy, bills, signer, bill, networks;
+let vite, react, html, cards, sign, signed, copy, bills, signer, bill, networks, two, approve, people, core;
 before(async () => {
   vite = await createServer({
     root: fileURLToPath(new URL("..", import.meta.url)),
@@ -37,6 +37,10 @@ before(async () => {
   signer = await load("/src/bills/signer.ts");
   bill = await load("../agent/src/treasury/bill.ts");
   networks = await load("../agent/src/treasury/crosschain.ts");
+  two = await load("/src/people/Two.tsx");
+  approve = await load("/src/people/Approve.tsx");
+  people = (await load("/src/people/copy.ts")).PEOPLE;
+  core = await load("../agent/src/treasury/core.ts");
 });
 after(() => vite.close());
 
@@ -189,12 +193,40 @@ test("the supplier's page is empty for a supplier, and an example for whoever is
   assert.match(page("#sign?t=x"), /not complete/);
   assert.match(page(bill.billLink({ treasury: other, from: "S", bill: billFrom().b })), /for another browser/);
 });
+test("the owner's own key is worth everything with one person, and nothing with two", () => {
+  const stolen = (on) => read(two.Stolen, { lang: "en", total: usd(on ? 0 : 500), two: on });
+  assert.match(stolen(false), /\$500\.00.*With one owner, your key is the whole treasury/);
+  assert.match(stolen(true), /\$0\.00.*second person/);
+  const card = (needs, more) =>
+    read(two.Two, { lang: "en", people: { all: ["GA", "GB"].slice(0, needs), needs }, busy: null, ...more });
+  assert.match(card(1, { onAsk: nothing }), /Off.*Try it with a test person/);
+  assert.match(card(2, { onUndo: nothing }), /On.*Go back to one person/);
+  assert.doesNotMatch(card(1), /Try it/);
+});
+test("the second person sees only what changes, with what there was before", () => {
+  const rows = (order) => approve.rowsOf({ owner: "GO", treasury: id, ...order }, state(), people.en.page, usd),
+    same = { period: 86400, minIdle: 50, maxPayment: 100, maxFee: 0.5, minPrice: 0 };
+  assert.deepEqual(rows({ does: "set_policy", cap: 9000, ...same }), [
+    { k: "It can move per day", was: "$500.00", now: "$9000.00" },
+  ]);
+  assert.deepEqual(rows({ does: "set_policy", cap: 500, ...same }), [{ k: "It will be", now: "Nothing changes" }]);
+  const out = (to) => rows({ does: "withdraw", amount: 100, to })[1].now;
+  assert.match(out("GO"), /owner's own account/);
+  assert.match(out("GTHIEF567890"), /Another account, GTHIEF…7890/);
+  assert.equal(rows({ does: "set_payee", domain: 6, wallet: "00".repeat(32), allowed: false })[0].now, "Studio");
+});
+test("a link with an order that hides something has no button to sign it", () => {
+  const page = html(react.createElement(approve.default, { lang: "en", link: "#approve?o=AAAA" }));
+  assert.match(page, /hides something/);
+  assert.doesNotMatch(page, /<button/);
+  assert.equal(core.orderIn(core.approveLink("a+b/c==")), "a+b/c");
+});
 test("both languages say the same things, without the words of the trade", () => {
   const shape = (x) =>
     x && typeof x === "object" ? Object.fromEntries(Object.keys(x).map((k) => [k, shape(x[k])])) : typeof x;
   const words = (x) =>
     typeof x === "string" ? [x] : x && typeof x === "object" ? Object.values(x).flatMap(words) : [];
-  for (const { en, es } of [copy.COPY, bills]) {
+  for (const { en, es } of [copy.COPY, bills, people]) {
     assert.deepEqual(shape(es), shape(en));
     for (const text of [...words(en), ...words(es)])
       assert.doesNotMatch(

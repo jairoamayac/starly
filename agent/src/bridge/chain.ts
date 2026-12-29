@@ -117,14 +117,18 @@ export async function orderCount(): Promise<number> {
 const horizon = new Horizon.Server(TESTNET.horizonUrl);
 export async function usdcBalance(address: string): Promise<number> {
   const acc = await horizon.loadAccount(address);
-  const line = acc.balances.find((b: any) => b.asset_code === USDC.code && b.asset_issuer === USDC.issuer) as any;
+  const line = acc.balances.find(
+    (b: any) => b.asset_code === USDC.code && b.asset_issuer === USDC.issuer,
+  ) as any;
   return line ? Number(line.balance) : 0;
 }
 
 // ----------------------------------------------------------------- writes
 
 export type SourceArg =
-  { kind: "P2p"; agent: string } | { kind: "P2pPool"; agent: string } | { kind: "Ramp"; ramp: string };
+  | { kind: "P2p"; agent: string }
+  | { kind: "P2pPool"; agent: string }
+  | { kind: "Ramp"; ramp: string };
 
 function sourceVal(s: SourceArg) {
   if (s.kind === "Ramp") return { tag: "Ramp", values: [s.ramp] };

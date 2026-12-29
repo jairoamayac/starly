@@ -85,6 +85,10 @@ const en = {
           "A stranger gets $0, and the rest has a daily limit",
         ],
       ],
+      [
+        "If someone steals your own key",
+        ["It depends on your bank", "Everything can go", "Nothing goes out, if you ask for a second person"],
+      ],
     ],
   } as { h: string; lead: string; cols: string[]; rows: [string, string[]][] },
   companies: {
@@ -633,6 +637,10 @@ const es: typeof en = {
           "Puede irse todo lo de esa cuenta",
           "Un desconocido recibe $0, y el resto tiene un límite diario",
         ],
+      ],
+      [
+        "Si alguien roba tu propia llave",
+        ["Depende de tu banco", "Puede irse todo", "No sale nada, si pides una segunda persona"],
       ],
     ],
   },

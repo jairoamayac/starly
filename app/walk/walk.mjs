@@ -154,13 +154,13 @@ async function walk(device, { lang, width, height, theme }, part) {
     return ok;
   };
   /** Waits until it is true on the page. Whatever comes later depends on it, so a miss ends the walk. */
-  const until = async (what, js, seconds = 30) => {
+  const until = async (what, js, seconds = 30, look = see) => {
     for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(200))
-      if ((await see(`!!(${js})`)) === true) return say(true, what);
+      if ((await look(`!!(${js})`)) === true) return say(true, what);
     say(
       false,
       what,
-      await see(
+      await look(
         "[...document.querySelectorAll('.ub-err, .ub-error')].map((x) => x.innerText).join(' ') || location.hash",
       ),
     );
@@ -186,14 +186,41 @@ async function walk(device, { lang, width, height, theme }, part) {
     see(
       `(() => { const i = document.querySelector(${JSON.stringify(selector)}); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(i, ${JSON.stringify(value)}); i.dispatchEvent(new Event("input", { bubbles: true })); })()`,
     );
-  const shot = async (what) => {
+  const shot = async (what, on = cmd) => {
     if (process.env.SHOTS) {
       await sleep(700);
       writeFileSync(
         join(process.env.SHOTS, `${device}-${what}.png`),
-        Buffer.from((await cmd("Page.captureScreenshot", { format: "png" })).data, "base64"),
+        Buffer.from((await on("Page.captureScreenshot", { format: "png" })).data, "base64"),
       );
     }
+  };
+  /** Another tab of the same browser, next to the first one: for what two people do at the same time. */
+  const another = async (url) => {
+    const opened = await (
+      await fetch(`http://127.0.0.1:${port}/json/new?${encodeURIComponent(url)}`, { method: "PUT" })
+    ).json();
+    const line = new WebSocket(opened.webSocketDebuggerUrl),
+      answers = new Map();
+    await new Promise((r) => {
+      line.onopen = r;
+    });
+    line.onmessage = (m) => {
+      const d = JSON.parse(m.data);
+      answers.get(d.id)?.(d.result ?? {});
+    };
+    let i = 0;
+    const cmd = (method, params = {}) =>
+      new Promise((r) => {
+        answers.set(++i, r);
+        line.send(JSON.stringify({ id: i, method, params }));
+      });
+    await cmd("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 500 });
+    return {
+      cmd,
+      see: async (js) =>
+        (await cmd("Runtime.evaluate", { expression: js, returnByValue: true, awaitPromise: true })).result?.value,
+    };
   };
   const kept = () => see("JSON.parse(localStorage.getItem('upbeat_demo') ?? 'null')");
   const fits = async (where) =>
@@ -424,6 +451,53 @@ async function walk(device, { lang, width, height, theme }, part) {
       );
       await press(".ub-try .gold");
       await until("and says the answer in words", "document.querySelector('.ub-said')?.innerText.length > 10", 30);
+    } else if (part === "people") {
+      // Two people behind the treasury: one asks in one tab, and the other approves in another.
+      const idle = "!document.querySelector('.ub-spin') && !document.querySelector('.ub-wait')",
+        two = (more = "") => `document.querySelectorAll('.ub-lock')[1]${more}`,
+        limit = "document.querySelector('.ub-card.gold strong')?.innerText";
+      await press(".on-story main .ub-btn");
+      await until("a demo opens", TREASURY, 120);
+      await press(".ub-tabs button", T("Rules", "Reglas"));
+      await until("the rules open", two());
+      await see(`${two(".querySelector('.gold')")}.click()`);
+      await until("a second person joins", `${two()}.classList.contains("lilac") && ${idle}`, 60);
+      await shot("two");
+      await fits("with two people");
+      const was = await see(limit);
+      await press(".ub-card.gold button");
+      await type(".ub-card.gold input", "300");
+      await press(".ub-card.gold form button");
+      await until("a change waits for the other person", "document.querySelector('.ub-wait a')", 40);
+      say((await see(limit)) === was || !(await see(limit)), "and nothing has changed yet");
+      await shot("waits");
+      await fits("while it waits");
+      const second = await another(await see("document.querySelector('.ub-wait a').href"));
+      await until(
+        "they read the change in the order itself",
+        "document.querySelector('.ub-order dd s') && document.querySelector('.ub-order dl').innerText.includes('$300')",
+        40,
+        second.see,
+      );
+      await shot("order", second.cmd);
+      say(
+        (await second.see("document.documentElement.scrollWidth - innerWidth")) <= 0,
+        "nothing hangs off the side, in the order",
+      );
+      await second.see("document.querySelector('.ub-sign .gold').click()");
+      await until("they approve it", "document.querySelector('.ub-order.signed')", 60, second.see);
+      await until("and only then it changes", `${limit}.includes("300") && ${idle}`, 40);
+      await see(`${two(".querySelector('.ub-btn')")}.click()`);
+      await until("going back to one person also waits", "document.querySelector('.ub-wait a')", 40);
+      await press(".ub-wait button:last-child");
+      await until("and whoever asked can cancel it", `${idle} && ${two()}.classList.contains("lilac")`, 60);
+      await press(".ub-tabs button", T("Overview", "Resumen"));
+      await press(".ub-guide .gold");
+      await until(
+        "the agent needs nobody to do its work",
+        "document.querySelector('.ub-balance dd').innerText.match(/[1-9]/) && !document.querySelector('.ub-spin')",
+        90,
+      );
     } else if (part === "signed") {
       // The lock in the app: the owner turns it on, and the supplier signs from a link.
       const saved = "JSON.parse(localStorage.getItem('upbeat_demo'))",
@@ -633,7 +707,9 @@ const phone = { lang: "es", width: 390, height: 844, theme: "dark" },
   computer = { lang: "en", width: 1280, height: 860, theme: "light" };
 // One part alone: npm run walk -- bills
 const only = process.argv.slice(2);
-const parts = ["treasury", "email", "wallet", "signed", "bills"].filter((x) => !only.length || only.includes(x));
+const parts = ["treasury", "email", "wallet", "signed", "people", "bills"].filter(
+  (x) => !only.length || only.includes(x),
+);
 const walks = parts.flatMap((part) => [() => walk("phone", phone, part), () => walk("computer", computer, part)]);
 // Six browsers drown a small machine and eight drown a big one, and wallets give up on a page that takes 2 seconds to answer.
 const lane = async () => {

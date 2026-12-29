@@ -6,8 +6,11 @@ import {
   decide,
   rulesOf,
   toHex,
+  withSecond,
+  type Half,
   type Holding,
   type Move,
+  type People,
   type TreasuryState,
 } from "../../../agent/src/treasury/core";
 import { addressOf, networkByDomain, networkOf, payeeKey, walletBytes } from "../../../agent/src/treasury/crosschain";
@@ -40,6 +43,7 @@ export type Busy =
   | "agent"
   | "bring"
   | "lock"
+  | "people"
   | "back"
   | "pause"
   | "limit"
@@ -84,6 +88,10 @@ export function useBoard({ lang, tab, id, fromLedger, refusals, transfers = [], 
   const [way, setWay] = useState<"you" | "agent">("agent");
   const [now, setNow] = useState("");
   const [moving, setMoving] = useState("");
+  const [people, setPeople] = useState<People | null>(null);
+  /** An order that waits for the second person, and how to stop waiting. */
+  const [half, setHalf] = useState<Half | null>(null);
+  const waitingFor = useRef<AbortController | null>(null);
   const opened = useRef(Date.now()); // what was sent before this page opened may have arrived long ago
   const lock = useRef(false);
   // Several saves can happen inside one operation, so each starts from the newest copy.
@@ -128,9 +136,11 @@ export function useBoard({ lang, tab, id, fromLedger, refusals, transfers = [], 
 
   const loadState = useCallback(async () => {
     try {
-      const x = await net.state(id);
+      const x = await net.state(id),
+        all = await net.peopleOf(x.owner);
       if (alive.current) {
         setS(x);
+        setPeople(all);
         setDown(false);
       }
     } catch {
@@ -194,12 +204,23 @@ export function useBoard({ lang, tab, id, fromLedger, refusals, transfers = [], 
     } finally {
       await Promise.all([loadState(), loadMoves(), loadMine()]);
       lock.current = false;
-      if (alive.current) setBusy(null);
+      if (alive.current) {
+        setBusy(null);
+        setHalf(null);
+      }
     }
     return ok;
   }
 
-  const owner = () => ownerOf(demo!);
+  /** With two people behind the treasury, each order waits here until the other one signs it too. */
+  const owner = () =>
+    people && people.needs > 1
+      ? withSecond(ownerOf(demo!), (h) => {
+          waitingFor.current = new AbortController();
+          setHalf(h);
+          return waitingFor.current.signal;
+        })
+      : ownerOf(demo!);
   const agent = () => Keypair.fromSecret(demo!.agent);
   const start = () =>
     run("agent", async () => {
@@ -455,6 +476,8 @@ export function useBoard({ lang, tab, id, fromLedger, refusals, transfers = [], 
     c,
     usd,
     s,
+    people,
+    half,
     mine,
     moves,
     busy,
@@ -474,14 +497,24 @@ export function useBoard({ lang, tab, id, fromLedger, refusals, transfers = [], 
       run("cash", () =>
         to === "out" ? net.withdraw(owner(), id, owner().publicKey(), n) : net.deposit(owner(), id, n),
       ),
-    lockBills: (on: boolean) => run("lock", () => setLock(demo!, on)),
+    lockBills: (on: boolean) => run("lock", () => setLock(demo!, owner(), on)),
+    askForTwo: (who: string) => run("people", () => net.askForTwo(ownerOf(demo!), [who])),
+    askForOne: () =>
+      run("people", () =>
+        net.askForOne(
+          owner(),
+          people!.all.filter((x) => x !== ownerKey),
+        ),
+      ),
+    /** For this one signature is enough: the order that waits stops being good. */
+    cancel: () => net.cancel(ownerOf(demo!)).then(() => waitingFor.current?.abort()),
     setCompany: (company: string) => patch(() => ({ company })),
     pause: () => run("pause", () => net.setPaused(owner(), id, !s!.paused)),
     setPlace: (v: Holding, on: boolean) => run("place_set", () => net.setVenue(owner(), id, v, on)),
     setPayee: (p: Payee, on: boolean) => run("payee_set", () => payer.setPayee(owner(), id, p, on)),
     bringAgent: () =>
       run("bring", async () => {
-        const agent = await takeOver(demo!);
+        const agent = await takeOver(demo!, owner());
         patch(() => ({ agent }));
       }),
     setRules,

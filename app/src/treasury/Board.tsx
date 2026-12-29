@@ -7,6 +7,8 @@ import { signsIn } from "./account";
 import { Activity, record } from "./Activity";
 import { Hop } from "./brand";
 import { Signed } from "../bills/Signed";
+import { PEOPLE } from "../people/copy";
+import { Stolen, Two, Waiting } from "../people/Two";
 import { Cash, Checks, Guide, Limit, Lock, Place, Share, Worst, resets } from "./Cards";
 import { planText, reasonIn } from "./copy";
 import { Pay } from "./Pay";
@@ -30,7 +32,7 @@ export function Board(props: Props) {
     onTaken,
   } = props;
   const b = useBoard(props);
-  const { c, usd, s, mine, moves, busy, down, away, last, way, setWay, now, moving, ownTrips, error } = b;
+  const { c, usd, s, people, half, mine, moves, busy, down, away, last, way, setWay, now, moving, ownTrips, error } = b;
   const [leaving, setLeaving] = useState(false);
 
   if (!s)
@@ -45,6 +47,7 @@ export function Board(props: Props) {
     waits = demo?.bills?.find((x) => x.why)?.why;
   const plan = decide(s, held(s, demo?.bills ?? [])),
     bye = demo && signsIn(demo.owner) ? c.signin : c;
+  const two = !!people && people.needs > 1;
   const working = s.total - s.idle >= 0.005 ? s.total - s.idle : 0; // ignore dust
   const err = (...at: Busy[]) =>
     error &&
@@ -106,6 +109,8 @@ export function Board(props: Props) {
           {err("bring")}
         </div>
       )}
+
+      {half && people && <Waiting lang={lang} half={half} people={people} onCancel={b.cancel} />}
 
       {tab === "home" && (
         <>
@@ -215,14 +220,27 @@ export function Board(props: Props) {
         <>
           <div className="ub-head">
             <h1>{c.rules}</h1>
-            {demo && <p className="ub-muted">{c.rulesLead}</p>}
+            {demo && <p className="ub-muted">{two ? PEOPLE[lang].lead : c.rulesLead}</p>}
           </div>
           {s.pays && (
-            <div className="ub-cols">
-              <Worst c={c} usd={usd} s={s} />
+            <div className="ub-cols even">
+              <div className="ub-stack">
+                <Worst c={c} usd={usd} s={s} />
+                {people && <Stolen lang={lang} total={usd(two ? 0 : s.total)} two={two} />}
+              </div>
               <div className="ub-stack">
                 <Lock c={c} on={!!s.gate} busy={busy} onSet={demo && b.lockBills} />
                 {err("lock")}
+                {people && (
+                  <Two
+                    lang={lang}
+                    people={people}
+                    busy={busy}
+                    onAsk={demo && b.askForTwo}
+                    onUndo={demo && b.askForOne}
+                  />
+                )}
+                {err("people")}
               </div>
             </div>
           )}
@@ -332,10 +350,10 @@ export function Board(props: Props) {
         <>
           <div className="ub-head">
             <div>
-              <h1>{way === "agent" && s.pays ? c.pay.title : c.send.title}</h1>
-              <p className="ub-muted">{way === "agent" && s.pays ? c.pay.lead : c.send.lead}</p>
+              <h1>{(way === "agent" || two) && s.pays ? c.pay.title : c.send.title}</h1>
+              <p className="ub-muted">{(way === "agent" || two) && s.pays ? c.pay.lead : c.send.lead}</p>
             </div>
-            {s.pays && (
+            {s.pays && !two && (
               <div className="ub-seg">
                 {(["agent", "you"] as const).map((w) => (
                   <button
@@ -361,7 +379,8 @@ export function Board(props: Props) {
               {err("pause")}
             </div>
           )}
-          {way === "agent" && s.pays ? (
+          {two && <p className="ub-muted">{PEOPLE[lang].alone}</p>}
+          {s.pays && (way === "agent" || two) ? (
             <Pay
               c={c}
               lang={lang}
@@ -379,7 +398,7 @@ export function Board(props: Props) {
               onApprove={b.approve}
               onSet={b.setPayee}
               onPay={b.pay}
-              onMine={b.payMine}
+              onMine={two ? undefined : b.payMine}
               onDrop={b.drop}
               onTry={() => b.attempt("payee")}
               signed={

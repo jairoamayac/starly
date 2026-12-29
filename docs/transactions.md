@@ -64,6 +64,19 @@ In the same run the service also misbehaved on purpose: it charged and answered 
 | The new agent puts money to work | [546ae570…](https://stellar.expert/explorer/testnet/tx/546ae570483a2ae5def09152383545bb35a1185ef0ce58ca9608995e1984f071) |
 | The owner pauses it, signing from outside | [15821baf…](https://stellar.expert/explorer/testnet/tx/15821baf763dd2535590def5694352bff6146dd2f6538c3dc143967b394a5e26) |
 
+**Two people behind the owner** (`npm run people:e2e`, treasury [`CB42YIFRIGSI5FUBB2AKGHMZK7LF74QSOUQCC5H4LKXDEW7TEJCEOZEK`](https://stellar.expert/explorer/testnet/contract/CB42YIFRIGSI5FUBB2AKGHMZK7LF74QSOUQCC5H4LKXDEW7TEJCEOZEK))
+
+| Step | Transaction |
+|---|---|
+| From one person to three, and two of them have to agree | [5b4f4c4f…](https://stellar.expert/explorer/testnet/tx/5b4f4c4f17921a423d366e143ea979b3f476beb6db3e631f9523875780ee4e0a) |
+| One asks and another approves: the daily limit goes from 500 to 250 | [4e9f8950…](https://stellar.expert/explorer/testnet/tx/4e9f8950c6592691b988c50496a5d43cab48d32889465052fc8e277f71c1ec36) |
+| Without the owner's key, the other two still give an order | [71465c92…](https://stellar.expert/explorer/testnet/tx/71465c929663260977d33966007799dc49cea747ea2a5ab74cd14870474128cb) |
+| The agent puts money to work and asks nobody | [dd6336b8…](https://stellar.expert/explorer/testnet/tx/dd6336b8532ed8dab039ed1eb7d877a4c7fbebda8b403c7c2a37576c6e83efe2) |
+| Whoever asked cancels an order that waits, with one signature | [3b944d0b…](https://stellar.expert/explorer/testnet/tx/3b944d0b3f94f521a3e315b115313b445e8d3be8531bea2a842ea17bf9970ff4) |
+| Two of them go back to one person | [5e592a0b…](https://stellar.expert/explorer/testnet/tx/5e592a0bc06bd88609004aebf6d7e26d619821988b82f81729bf5718dbf67ee3) |
+
+With the owner's key alone, a thief tried in the same run to take the money out, raise the limits, approve themselves, put their own agent and be the only owner. Stellar turned the five away before running them, with `opBadAuth`, so there is no transaction to open: the run prints each answer.
+
 **Only bills that the supplier signed** (`npm run bill:e2e`, with the same code that the app runs; treasury [`CCQXIGZGCYVIXFQG22PPNUT7R7PA7AWQCCXQHFEKD35I5JPDVO5N52QI`](https://stellar.expert/explorer/testnet/contract/CCQXIGZGCYVIXFQG22PPNUT7R7PA7AWQCCXQHFEKD35I5JPDVO5N52QI), gate [`CBUIUQ3FZSUPXKAT52VCEEWVTLDQYUSDU5LEOKAD2LLFY7LD3GQRVOVA`](https://stellar.expert/explorer/testnet/contract/CBUIUQ3FZSUPXKAT52VCEEWVTLDQYUSDU5LEOKAD2LLFY7LD3GQRVOVA))
 
 | Step | Transaction |

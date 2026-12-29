@@ -22,8 +22,7 @@ async function read(contractId: string, method: string, ...args: xdr.ScVal[]): P
     .setTimeout(30)
     .build();
   const sim = await server.simulateTransaction(tx);
-  if (!rpc.Api.isSimulationSuccess(sim) || !sim.result)
-    throw new Error(`${method} on ${contractId.slice(0, 6)} failed`);
+  if (!rpc.Api.isSimulationSuccess(sim) || !sim.result) throw new Error(`${method} on ${contractId.slice(0, 6)} failed`);
   return scValToNative(sim.result.retval);
 }
 
@@ -94,14 +93,7 @@ export async function yieldSources(): Promise<YieldSource[]> {
   if (cache && Date.now() - cache.at < 120_000) return cache.data;
   const data = await Promise.all(
     [blendUsdc, defindexUsdc].map((f) =>
-      f().catch((e) => ({
-        protocol: f.name,
-        contract: "",
-        aprPct: null,
-        tvlUsdc: 0,
-        status: "unavailable",
-        detail: String(e.message ?? e),
-      })),
+      f().catch((e) => ({ protocol: f.name, contract: "", aprPct: null, tvlUsdc: 0, status: "unavailable", detail: String(e.message ?? e) })),
     ),
   );
   cache = { at: Date.now(), data };

@@ -49,11 +49,7 @@ const server = createServer(async (req, res) => {
     // Wallet sign-in (SEP-10 style), dashboard sessions and API keys.
     if (req.method === "POST" && path === "/auth/challenge") {
       const { address } = await body(req);
-      return send(res, 200, {
-        xdr: auth.challenge(String(address)),
-        networkPassphrase: TESTNET.passphrase,
-        server: auth.authServer,
-      });
+      return send(res, 200, { xdr: auth.challenge(String(address)), networkPassphrase: TESTNET.passphrase, server: auth.authServer });
     }
     if (req.method === "POST" && path === "/auth/token") {
       const { signedXdr } = await body(req);
@@ -63,8 +59,7 @@ const server = createServer(async (req, res) => {
     const sessionAddr = auth.sessionAccount(bearer);
     if (path === "/keys" || path.startsWith("/keys/")) {
       if (!sessionAddr) return send(res, 401, { error: "sign in with your wallet" });
-      if (req.method === "GET" && path === "/keys")
-        return send(res, 200, { address: sessionAddr, keys: auth.listKeys(sessionAddr) });
+      if (req.method === "GET" && path === "/keys") return send(res, 200, { address: sessionAddr, keys: auth.listKeys(sessionAddr) });
       if (req.method === "POST" && path === "/keys") {
         const { name } = await body(req);
         return send(res, 201, auth.createKey(sessionAddr, String(name ?? "")));
@@ -144,30 +139,11 @@ const server = createServer(async (req, res) => {
       const server = new sorobanRpc.Server(TESTNET.rpcUrl);
       const latest = await server.getLatestLedger();
       const startLedger = Math.max(latest.sequence - 10_000, 1);
-      const ev = await server.getEvents({
-        startLedger,
-        filters: [{ type: "contract", contractIds: [ROUTER_ID] }],
-        limit: 200,
+      const ev = await server.getEvents({ startLedger, filters: [{ type: "contract", contractIds: [ROUTER_ID] }], limit: 200 });
+      const rows = ev.events.slice(-25).reverse().map((e) => {
+        const topic = e.topic.map((t) => { try { return scValToNative(t); } catch { return "?"; } });
+        return { ledger: e.ledger, at: e.ledgerClosedAt, tx: e.txHash, event: String(topic[0] ?? "event"), link: `${TESTNET.explorer}/tx/${e.txHash}` };
       });
-      const rows = ev.events
-        .slice(-25)
-        .reverse()
-        .map((e) => {
-          const topic = e.topic.map((t) => {
-            try {
-              return scValToNative(t);
-            } catch {
-              return "?";
-            }
-          });
-          return {
-            ledger: e.ledger,
-            at: e.ledgerClosedAt,
-            tx: e.txHash,
-            event: String(topic[0] ?? "event"),
-            link: `${TESTNET.explorer}/tx/${e.txHash}`,
-          };
-        });
       return send(res, 200, { latestLedger: latest.sequence, events: rows });
     }
     if (req.method === "GET" && path === "/yield") {
@@ -184,10 +160,8 @@ const server = createServer(async (req, res) => {
     if (w) {
       const [, address, action] = w;
       if (req.method === "GET" && !action) return send(res, 200, await wallet.walletStatus(address));
-      if (req.method === "POST" && action === "friendbot")
-        return send(res, 200, await wallet.fundWithFriendbot(address));
-      if (req.method === "POST" && action === "trustline")
-        return send(res, 200, { xdr: await wallet.trustlineXdr(address) });
+      if (req.method === "POST" && action === "friendbot") return send(res, 200, await wallet.fundWithFriendbot(address));
+      if (req.method === "POST" && action === "trustline") return send(res, 200, { xdr: await wallet.trustlineXdr(address) });
       if (req.method === "POST" && action === "test-usdc") {
         const b = await body(req);
         return send(res, 200, { xdr: await wallet.testUsdcXdr(address, Math.min(Number(b.xlm ?? 500), 5000)) });
@@ -214,12 +188,7 @@ const server = createServer(async (req, res) => {
         CORRIDORS.map((c) => (WALLETS.agents[c] ? chain.agentState(WALLETS.agents[c]!.publicKey()) : null)),
       );
       const bonds = agents.reduce((s, a) => s + (a?.bond ?? 0), 0);
-      return send(res, 200, {
-        ...pool,
-        bonds,
-        bondCoverage: pool.outstanding ? bonds / pool.outstanding : null,
-        treasuryWalletUsdc: treasury,
-      });
+      return send(res, 200, { ...pool, bonds, bondCoverage: pool.outstanding ? bonds / pool.outstanding : null, treasuryWalletUsdc: treasury });
     }
     if (req.method === "GET" && path === "/agents") {
       const list = await Promise.all(
@@ -242,7 +211,5 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(
-    `Confluence agent on http://localhost:${PORT} · router ${ROUTER_ID} · escrow ${twEnabled() ? "Trustless Work" : "simulated"}`,
-  );
+  console.log(`Confluence agent on http://localhost:${PORT} · router ${ROUTER_ID} · escrow ${twEnabled() ? "Trustless Work" : "simulated"}`);
 });

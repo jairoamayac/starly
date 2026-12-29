@@ -97,6 +97,16 @@ export function reasonIn(lang: "en" | "es", r: string): string {
       /^The network did not take it\. The account has no money for the network's fee\.$/,
       "La red no la recibió. La cuenta no tiene con qué pagar la comisión de la red.",
     ],
+    [
+      /^The network did not take it\. One signature is not enough: another person has to approve it\.$/,
+      "Una firma no alcanza: otra persona tiene que aprobarlo.",
+    ],
+    [/^You cancelled that order\.$/, "Cancelaste esa orden."],
+    [
+      /^The second person did not approve it in time, so nothing changed\.$/,
+      "La segunda persona no lo aprobó a tiempo, así que nada cambió.",
+    ],
+    [/^The same person cannot approve their own order$/, "La misma persona no puede aprobar su propia orden"],
     [/^The network is busy\. Try again in a moment\.$/, "La red está ocupada. Intenta de nuevo en un momento."],
     [
       /^It was sent, but the network has not answered\. .+$/,

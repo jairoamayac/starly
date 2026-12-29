@@ -66,7 +66,16 @@ export type Signer = {
   sign(hash: Uint8Array, transaction: string): Uint8Array | Promise<Uint8Array>;
   ready?(): Promise<unknown>;
   reads?: boolean;
+  /** The account it gives orders for, when it is one of several people behind it (see people.ts). */
+  actsFor?: string;
+  /**
+   * Its signature is not enough: this passes the order on, and somebody else signs and sends it.
+   * We wait for them, unless the signal says that it is no longer wanted.
+   */
+  passOn?(half: { order: string; hash: string; until: number }): AbortSignal | void;
 };
+/** How long the second person has to approve an order. */
+const TWO_PEOPLE = 1800;
 /** What to run with a hash before it is sent. `since` is when the last minute it is good for begins (see `outcome`). */
 export type Noted = (hash: string, since: number) => void;
 /** Adds the signature, and refuses one that is not from that account or not for this transaction. */
@@ -100,6 +109,7 @@ const WHY_NOT: Record<string, string> = {
   txBadAuth: "The signature is not from the right account.",
   txTooLate: "It took too long to be signed. Do it again.",
   txInsufficientBalance: "The account has no money for the network's fee.",
+  opBadAuth: "One signature is not enough: another person has to approve it.",
 };
 
 /** Where it runs. The rest of what a treasury needs to know is in `TreasuryConfig`. */
@@ -142,14 +152,19 @@ export function createNetwork(cfg: NetworkConfig) {
     return scValToNative(sim.result!.retval);
   }
 
-  async function wait(h: string): Promise<rpc.Api.GetTransactionResponse> {
+  async function wait(h: string, until = 0, stop?: AbortSignal): Promise<rpc.Api.GetTransactionResponse> {
     // A transaction is good for a minute, so after this there is nothing left to wait for here.
-    for (const until = Date.now() + 75_000; Date.now() < until;) {
+    for (const end = (until || Date.now() + 60_000) + 15_000; Date.now() < end;) {
       const r = await again(() => server.getTransaction(h));
       if (r.status !== rpc.Api.GetTransactionStatus.NOT_FOUND) return r;
-      await sleep(1000);
+      if (stop?.aborted) throw new Error("You cancelled that order.");
+      await sleep(until ? 2000 : 1000);
     }
-    throw new Error("The network is taking too long to confirm. Check again in a minute.");
+    throw new Error(
+      until
+        ? "The second person did not approve it in time, so nothing changed."
+        : "The network is taking too long to confirm. Check again in a minute.",
+    );
   }
 
   async function submit(tx: any): Promise<string> {
@@ -167,7 +182,10 @@ export function createNetwork(cfg: NetworkConfig) {
       });
       // After a cut, "no" can mean that it went in the first time: whoever waits for it finds out.
       if (r.status === "ERROR" && cut) return hash;
-      const code = r.status === "ERROR" && String((r.errorResult as any)?.result?.type ?? "error");
+      const why = (r.errorResult as any)?.result,
+        code =
+          r.status === "ERROR" &&
+          String(why?.results?.find((x: any) => x.type !== "opInner")?.type ?? why?.type ?? "error");
       // A node that has not seen our last transaction yet says that this one is out of order.
       if (code && (code !== "txBadSeq" || i === 4))
         throw Object.assign(new Error(`The network did not take it. ${WHY_NOT[code] ?? "Try again in a moment."}`), {
@@ -179,12 +197,17 @@ export function createNetwork(cfg: NetworkConfig) {
     throw Object.assign(new Error("The network is busy. Try again in a moment."), cut && { hash });
   }
 
-  /** Sends it and waits for the end. Done or failed, its number is used. */
-  async function finish(tx: any): Promise<{ hash: string; r: rpc.Api.GetTransactionResponse }> {
-    const hash = await submit(tx);
+  /** Sends it and waits for the end. Done or failed, its number is used. With `passOn`, somebody else sends it. */
+  async function finish(
+    tx: any,
+    passOn?: Signer["passOn"],
+  ): Promise<{ hash: string; r: rpc.Api.GetTransactionResponse }> {
+    const until = passOn && Number(tx.timeBounds.maxTime) * 1000,
+      hash = passOn ? toHex(tx.hash()) : await submit(tx);
+    const stop = passOn?.({ order: tx.toXDR(), hash, until: until! });
     // If the answer is late the operation may still go through, so the error carries its code.
-    const r = await wait(hash).catch((e) => {
-      throw Object.assign(e, { hash });
+    const r = await wait(hash, until, stop || undefined).catch((e) => {
+      throw Object.assign(e, !passOn && { hash });
     });
     const { source, sequence } = "innerTransaction" in tx ? tx.innerTransaction : tx;
     used.set(source, BigInt(sequence));
@@ -231,16 +254,16 @@ export function createNetwork(cfg: NetworkConfig) {
    */
   async function sendNoted(kp: Signer, ops: xdr.Operation[], signed?: Noted): Promise<Sent> {
     await kp.ready?.();
-    const b = new TransactionBuilder(await accountOf(kp.publicKey()), {
+    const b = new TransactionBuilder(await accountOf(kp.actsFor ?? kp.publicKey()), {
       fee: "1000000",
       networkPassphrase: cfg.passphrase,
     });
     ops.forEach((o) => b.addOperation(o));
-    let tx: any = b.setTimeout(kp.reads ? 300 : 60).build();
+    let tx: any = b.setTimeout(kp.passOn ? TWO_PEOPLE : kp.reads ? 300 : 60).build();
     if (tx.operations.some((o: any) => o.type === "invokeHostFunction")) tx = await withRoom(tx);
     await signWith(kp, tx);
     signed?.(toHex(tx.hash()), Number(tx.timeBounds.maxTime) * 1000 - 60_000);
-    const { hash, r } = await finish(tx);
+    const { hash, r } = await finish(tx, kp.passOn);
     if (r.status !== "SUCCESS")
       throw Object.assign(new Error("The operation failed on the network"), { refused: hash });
     return { hash, result: r.returnValue ? scValToNative(r.returnValue) : null };

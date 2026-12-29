@@ -77,7 +77,9 @@ export async function comeBack<T extends { id: string; agent: string }>(
       found.push(here);
       continue;
     }
-    const agent = await takeOver(t, owner, id);
+    // With two people behind the account this needs both, so it waits until the owner asks for it.
+    const agent =
+      (await t.peopleOf(owner.publicKey())).needs > 1 ? Keypair.random().secret() : await takeOver(t, owner, id);
     found.push({ ...(here ?? { id, owner: owner.publicKey(), fromLedger, started: s.total - s.idle > 0.01 }), agent });
   }
   return found;

@@ -20,7 +20,7 @@ export const cross = createCrosschain(t);
 export const payer = createPayer(t, cross);
 export const gates = createGate(t, cross);
 
-const signedIn = (address: string): Signer => ({
+export const signedIn = (address: string): Signer => ({
   publicKey: () => address,
   ready: () => present(address),
   sign: (hash, transaction) =>
@@ -40,12 +40,12 @@ export async function openDemo(done: (s: SetupStep) => void, rules?: Rules, who?
 export const comeBack = async (who: string): Promise<Demo[]> =>
   (await back(t, signedIn(who), projects.all())).map((d) => ({ refusals: [], ...d }));
 /** This browser's agent takes the place of the one that was working somewhere else. */
-export const takeOver = (d: Demo) => take(t, ownerOf(d), d.id);
+export const takeOver = (d: Demo, owner: Signer) => take(t, owner, d.id);
 
 /** Only signed bills, or any bill inside the rules. Either way the same agent keeps working. */
-export const setLock = (d: Demo, on: boolean): Promise<unknown> => {
+export const setLock = (d: Demo, owner: Signer, on: boolean): Promise<unknown> => {
   const agent = Keypair.fromSecret(d.agent);
-  return on ? lock(t, ownerOf(d), agent, d.id) : t.setAgent(ownerOf(d), d.id, agent.publicKey());
+  return on ? lock(t, owner, agent, d.id) : t.setAgent(owner, d.id, agent.publicKey());
 };
 
 /** An account on Stellar that accepts the treasury's dollar, for trying a payment. */

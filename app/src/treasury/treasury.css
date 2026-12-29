@@ -319,6 +319,17 @@ html:has(.ub) {
   gap: 16px;
   align-items: start;
 }
+/* Two columns that end together: the last card of each one takes what is left. */
+.ub-cols.even {
+  align-items: stretch;
+}
+.ub-cols.even > .ub-stack {
+  grid-template-rows: auto 1fr;
+  align-content: stretch;
+}
+.ub-cols.even .ub-card {
+  align-content: start;
+}
 .ub-cols.wide {
   grid-template-columns: 1.25fr 1fr;
   align-items: stretch;

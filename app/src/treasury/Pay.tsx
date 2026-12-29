@@ -60,7 +60,8 @@ export function Pay({
   onApprove: (p: NewPayee) => Promise<boolean>;
   onSet: (p: Payee, on: boolean) => void;
   onPay: (b: Bill) => void;
-  onMine: (b: Waiting) => void;
+  /** Without it, the owner does not pay by hand: there are two people. */
+  onMine?: (b: Waiting) => void;
   onDrop: (b: Waiting) => void;
   onTry: () => void;
   /** Bills that come signed by the supplier. */
@@ -238,11 +239,11 @@ export function Pay({
                   {b.why && (
                     <>
                       <br />
-                      {reasonIn(lang, b.why)}. {l.mineNote}
+                      {reasonIn(lang, b.why)}. {onMine && l.mineNote}
                     </>
                   )}
                 </p>
-                {b.why && (
+                {b.why && onMine && (
                   <button className="ub-btn small ink" disabled={busy} onClick={() => onMine(b)}>
                     {l.mine}
                   </button>

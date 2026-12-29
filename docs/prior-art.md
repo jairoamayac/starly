@@ -47,4 +47,8 @@ We did not find that combination in [Raven](https://raven.stellar.org), with sev
 
 There is also a family with another goal. [InvoiceVeil](https://github.com/ShivamSoni20/InvoiceVeil), [BatchGuard ZK](https://github.com/Faadil1/batchguard-zk-stellar) and [PayGuard](https://github.com/NikhilRaikwar/PayGuard), by their own descriptions, prove that a payment follows the agreed rules without showing the amounts or the rules. That is privacy, which we do not have. None of the three descriptions says that the supplier has to sign.
 
+## Two people for each change
+
+This is Stellar's own feature, and others built on it long before us. [Refractor](https://lumenloop.com/projects/refractor) keeps a pending transaction and shares a link where each person signs with any wallet. [StellarGuard](https://lumenloop.com/projects/stellarguard) adds a second factor to an account, and [MultiClique](https://lumenloop.com/projects/multiclique) is a wallet with thresholds for contracts. Stellar's guide for agents has [the opposite pattern](https://developers.stellar.org/docs/tools/cli/agent-cli/guides/delegate-spending#pattern-1-a-co-signed-vault): the agent proposes and a person signs every payment. In Upbeat the people sign the **rules**, and the agent pays alone inside them. What we did for it is the page where the second person reads the order: nothing is stored anywhere, and it says in plain words what changes in that treasury, or refuses to be signed.
+
 Most of them protect what an agent **spends**, and each of the newest ones covers a part of the rest. What Upbeat adds is in the [README](../README.md#what-already-exists-and-what-we-add).

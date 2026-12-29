@@ -11,38 +11,17 @@
  */
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import {
-  Account,
-  BASE_FEE,
-  Keypair,
-  Operation,
-  StrKey,
-  Transaction,
-  TransactionBuilder,
-  WebAuth,
-} from "@stellar/stellar-sdk";
+import { Account, BASE_FEE, Keypair, Operation, StrKey, Transaction, TransactionBuilder, WebAuth } from "@stellar/stellar-sdk";
 import { TESTNET } from "./config.ts";
 
 const FILE = process.env.API_KEYS_FILE ?? ".api-keys.json";
 const server = process.env.AUTH_SECRET ? Keypair.fromSecret(process.env.AUTH_SECRET) : Keypair.random();
 const HOME = "confluence auth";
 
-export type ApiKey = {
-  id: string;
-  name: string;
-  prefix: string;
-  hash: string;
-  createdAt: string;
-  lastUsedAt?: string;
-  requests: number;
-  revokedAt?: string;
-};
+export type ApiKey = { id: string; name: string; prefix: string; hash: string; createdAt: string; lastUsedAt?: string; requests: number; revokedAt?: string };
 type Store = { keys: Record<string, ApiKey[]>; sessions: Record<string, { address: string; expiresAt: number }> };
 const loaded = existsSync(FILE) ? JSON.parse(readFileSync(FILE, "utf8")) : {};
-const db: Store = {
-  keys: loaded.keys && !Array.isArray(loaded.keys) ? loaded.keys : {},
-  sessions: loaded.sessions ?? {},
-};
+const db: Store = { keys: loaded.keys && !Array.isArray(loaded.keys) ? loaded.keys : {}, sessions: loaded.sessions ?? {} };
 const save = () => writeFileSync(FILE, JSON.stringify(db, null, 2), { mode: 0o600 });
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 const publicKey = ({ hash: _h, ...rest }: ApiKey) => rest;
@@ -67,17 +46,10 @@ export function challenge(address: string): string {
 export function token(signedXdr: string) {
   const tx = TransactionBuilder.fromXDR(signedXdr, TESTNET.passphrase) as Transaction;
   const op = tx.operations[0] as Operation.ManageData;
-  if (
-    tx.source !== server.publicKey() ||
-    tx.sequence !== "0" ||
-    op?.type !== "manageData" ||
-    op.name !== HOME ||
-    !op.source
-  ) {
+  if (tx.source !== server.publicKey() || tx.sequence !== "0" || op?.type !== "manageData" || op.name !== HOME || !op.source) {
     throw new Error("not a Confluence challenge");
   }
-  if (!tx.timeBounds || Date.now() / 1000 > Number(tx.timeBounds.maxTime))
-    throw new Error("challenge expired, sign in again");
+  if (!tx.timeBounds || Date.now() / 1000 > Number(tx.timeBounds.maxTime)) throw new Error("challenge expired, sign in again");
   if (!WebAuth.verifyTxSignedBy(tx, server.publicKey())) throw new Error("challenge not issued by this server");
   if (!WebAuth.verifyTxSignedBy(tx, op.source)) throw new Error("wallet signature missing or invalid");
   const session = `cfx_sess_${randomBytes(24).toString("base64url")}`;

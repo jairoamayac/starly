@@ -350,3 +350,32 @@
     font-size: 21px;
   }
 }
+
+/* The order that a second person approves. */
+.ub-order {
+  rotate: none;
+}
+.ub-order h2 {
+  font-size: 30px;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+.ub-order dl div {
+  align-items: baseline;
+}
+.ub-order dd s {
+  color: #5d5b53;
+  font-weight: 400;
+}
+.ub-order dd a {
+  color: inherit;
+}
+.ub-order footer {
+  min-height: 40px;
+}
+.ub-warn {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--gold);
+  color: #0f0f0f;
+}
