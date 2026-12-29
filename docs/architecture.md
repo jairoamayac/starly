@@ -87,4 +87,4 @@ The rules are checked twice on purpose. `rules.ts` checks so that the agent can 
 | A treasury can approve 16 recipients in its life | The README and the contract say so | Letting the owner remove one, in the next contract |
 | The API keeps its keys in one file | It is written aside and renamed, and one process uses it | A database, when somebody needs two servers |
 | `Board.tsx` coordinates too much in one file | The money logic is out of it, in tested modules | Split it by screen when the next screen arrives |
-| The first module (`agent/src/*.ts`, `#bridge`) is older code | It is separate, and the treasury does not use it | Remove it once cash in and out is rebuilt |
+| The first module (`agent/src/bridge/`, `app/src/bridge/`, `#bridge`) is older code | It is separate, and the treasury does not use it | Remove it once cash in and out is rebuilt |

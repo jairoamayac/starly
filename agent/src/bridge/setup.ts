@@ -120,7 +120,7 @@ async function main() {
   );
 
   step("uploading the bridge-router WASM");
-  const wasm = readFileSync(new URL("../artifacts/bridge_router.wasm", import.meta.url));
+  const wasm = readFileSync(new URL("../../artifacts/bridge_router.wasm", import.meta.url));
   await soroban(W.admin, Operation.uploadContractWasm({ wasm }));
   const wasmHash = createHash("sha256").update(wasm).digest();
 

@@ -111,14 +111,14 @@ It sits under the apps and networks that already exist: P2P marketplaces, cash n
 |---|---|---|
 | **Soroban** (soroban-sdk 29) | Router contract: treasury pool with shares, bonded P2P agents with a credit line, ramp registry, order lifecycle, slashing on default | [`contracts/bridge-router`](../contracts/bridge-router/src/lib.rs) |
 | **Circle USDC** (Stellar Asset Contract) | Settlement asset for pool, bonds and orders | `deployments.json` |
-| **Trustless Work** | Single-release escrow for every P2P order: deploy, fund, mark fiat sent, approve, release | [`agent/src/tw.ts`](../agent/src/tw.ts) |
-| **Reflector** | Fiat oracle (mainnet) for the VES, COP, CLP and BRL reference rates every route is scored against | [`agent/src/reflector.ts`](../agent/src/reflector.ts) |
-| **Blend** | Treasury idle allocation: real supply and withdraw on testnet; live USDC supply APR from the mainnet pool | [`agent/src/blend.ts`](../agent/src/blend.ts), [`agent/src/yield.ts`](../agent/src/yield.ts) |
-| **DeFindex** | Reads the mainnet USDC vault as a second yield source (shown only while its strategies are active) | [`agent/src/yield.ts`](../agent/src/yield.ts) |
-| **Stellar Wallets Kit** v2 | Sign-in and signing with Freighter, xBull, Albedo, Lobstr, Rabet, Hana and more | [`app/src/wallet.ts`](../app/src/wallet.ts) |
-| **SEP-10 style auth** (SDK `WebAuth`) | Wallet sign-in; per-account API keys, hashed and revocable | [`agent/src/auth.ts`](../agent/src/auth.ts) |
-| **Stellar RPC and Horizon** | Contract calls, router events for the activity feed, classic payments, trustlines, Friendbot | [`agent/src/chain.ts`](../agent/src/chain.ts), [`agent/src/wallet.ts`](../agent/src/wallet.ts) |
-| **Testnet DEX** | Path payment XLM → USDC so any new account gets test USDC | [`agent/src/wallet.ts`](../agent/src/wallet.ts) |
+| **Trustless Work** | Single-release escrow for every P2P order: deploy, fund, mark fiat sent, approve, release | [`agent/src/bridge/tw.ts`](../agent/src/bridge/tw.ts) |
+| **Reflector** | Fiat oracle (mainnet) for the VES, COP, CLP and BRL reference rates every route is scored against | [`agent/src/bridge/reflector.ts`](../agent/src/bridge/reflector.ts) |
+| **Blend** | Treasury idle allocation: real supply and withdraw on testnet; live USDC supply APR from the mainnet pool | [`agent/src/bridge/blend.ts`](../agent/src/bridge/blend.ts), [`agent/src/bridge/yield.ts`](../agent/src/bridge/yield.ts) |
+| **DeFindex** | Reads the mainnet USDC vault as a second yield source (shown only while its strategies are active) | [`agent/src/bridge/yield.ts`](../agent/src/bridge/yield.ts) |
+| **Stellar Wallets Kit** v2 | Sign-in and signing with Freighter, xBull, Albedo, Lobstr, Rabet, Hana and more | [`app/src/bridge/wallet.ts`](../app/src/bridge/wallet.ts) |
+| **SEP-10 style auth** (SDK `WebAuth`) | Wallet sign-in; per-account API keys, hashed and revocable | [`agent/src/bridge/auth.ts`](../agent/src/bridge/auth.ts) |
+| **Stellar RPC and Horizon** | Contract calls, router events for the activity feed, classic payments, trustlines, Friendbot | [`agent/src/bridge/chain.ts`](../agent/src/bridge/chain.ts), [`agent/src/bridge/wallet.ts`](../agent/src/bridge/wallet.ts) |
+| **Testnet DEX** | Path payment XLM → USDC so any new account gets test USDC | [`agent/src/bridge/wallet.ts`](../agent/src/bridge/wallet.ts) |
 
 ## Repository
 
@@ -230,7 +230,7 @@ Written on 20 December 2026: the router contract, the routing agent and the app.
 
 ## What is live and what is simulated
 
-Live on Stellar: the router contract and every order step, Trustless Work escrows, Reflector rates (mainnet), Blend supply and withdraw (testnet), wallet sign-in and signing. Simulated in this demo: the off-chain fiat legs (Pago Móvil, Bre-B, Pix, ramp payouts) and ramp fees marked as estimates in `agent/src/market.ts`; ramps are not integrated yet.
+Live on Stellar: the router contract and every order step, Trustless Work escrows, Reflector rates (mainnet), Blend supply and withdraw (testnet), wallet sign-in and signing. Simulated in this demo: the off-chain fiat legs (Pago Móvil, Bre-B, Pix, ramp payouts) and ramp fees marked as estimates in `agent/src/bridge/market.ts`; ramps are not integrated yet.
 
 ## Team
 

@@ -5,12 +5,12 @@
   "type": "module",
   "description": "Upbeat's agent: puts a Stellar treasury's idle dollars to work and pays its bills, inside limits a Soroban contract enforces.",
   "scripts": {
-    "setup": "tsx src/setup.ts",
-    "start": "tsx src/server.ts",
-    "e2e": "tsx src/e2e.ts",
-    "demo": "tsx src/demo.ts",
-    "blend": "tsx src/cli-blend.ts",
-    "quote": "tsx src/cli-quote.ts",
+    "setup": "tsx src/bridge/setup.ts",
+    "start": "tsx src/bridge/server.ts",
+    "e2e": "tsx src/bridge/e2e.ts",
+    "demo": "tsx src/bridge/demo.ts",
+    "blend": "tsx src/bridge/cli-blend.ts",
+    "quote": "tsx src/bridge/cli-quote.ts",
     "treasury": "tsx src/treasury/cli.ts",
     "treasury:e2e": "tsx src/treasury/cli.ts e2e",
     "typecheck": "tsc --noEmit",
@@ -42,5 +42,8 @@
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "viem": "2.58.14"
+  },
+  "overrides": {
+    "axios": "^1.23.0"
   }
 }
