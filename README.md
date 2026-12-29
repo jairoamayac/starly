@@ -39,7 +39,7 @@ Upbeat lets the agent do both jobs: it puts the idle dollars to work and pays th
 |---|---|---|
 | **Working product**, 30 | [Open a demo](https://truway-xyz.github.io/upbeat/) and follow the [seven steps](#how-to-run). Or do not trust this page: [a clean machine on GitHub ran everything](https://github.com/truway-xyz/upbeat/actions/runs/52446025257), eight full runs on testnet and the whole app in a real browser, and `npm run proofs` asks each network about every transaction we link | An audit, mainnet and more than one owner |
 | **Innovation**, 25 | Many projects limit **how much** an agent can spend. So do we, with [one limit for yield, payments and purchases](#what-already-exists-and-what-we-add), and then we [attacked it](#we-stole-the-agents-key). The attack showed the next question, **was that bill real?**, and [an experiment](#an-experiment-only-bills-that-the-supplier-signed) answers it on testnet. Signed bills are not new on Stellar. [What we did not find](docs/prior-art.md#a-bill-that-only-the-supplier-can-sign) is one used as a brake on an agent that handles a company's money | Signed bills are not in the app yet. The limits of an API key live in the API, a weaker place than the contract |
-| **Market fit**, 25 | [The problem](#the-problem) with its sources, [a price compared with the closest product](#business-model-and-market), [the numbers](docs/market.md) with the evidence against us, and who we ask first: two companies that move more than 5 million dollars a year between them, by their own figures, say they are willing to use what we build. Most of it is from the one that has not signed anything | Users. That is intention, not use: nobody uses Upbeat today, and nobody has paid the draft price |
+| **Market fit**, 25 | [The problem](#the-problem) with its sources, [a price compared with the closest product](#business-model-and-market), [the numbers](docs/market.md) with the evidence against us, and who we ask first: two companies that move more than 5 million dollars a year between them, by their own figures, say they are willing to use what we build. Most of it is from the one that has not signed anything | Users. That is intention, not use: nobody uses Upbeat today, and no customer has paid our price |
 | **Code quality**, 20 | Every rule of the contract has a test that breaks it. A payment is [cut at every step](agent/src/treasury/trip.test.ts), the network [fails on purpose](agent/src/treasury/core.test.ts), and a test keeps the [design](docs/architecture.md) from drifting. `npm run walk` presses the buttons in a real Chrome, on a phone in Spanish and on a computer in English. An [SDK, an API and a console](#for-developers) to build on it | Unit tests of the screens. [We start the testnet runs by hand](.github/workflows/testnet.yml), because a slow network would turn every change red |
 
 ## How to run
@@ -117,9 +117,9 @@ Asking for a signed bill is not our idea, and other contracts on Stellar already
 
 ## Business model and market
 
-> **DRAFT, still to be validated with customers. Nothing is charged today.** A fixed monthly price for each company: **30 dollars** while it pays up to 25,000 a month, and **200** above that. The agent, the console and the API are included. We take 0 % of the payments and 0 % of the yield, because a share would reward moving more money or taking more risk. The contract has no fee: we would send a bill like any other supplier, and the owner approves it.
+> **Our price when it reaches mainnet.** Nothing is charged today, and no customer has paid it yet. It is a fixed monthly price for each company: **30 dollars** while it pays up to 25,000 a month, and **200** above that. The agent, the console and the API are included. We take 0 % of the payments and 0 % of the yield, because a share would reward moving more money or taking more risk. The contract has no fee: we would send a bill like any other supplier, and the owner approves it.
 
-| In a month | Upbeat, draft | [Request Finance](https://www.requestfinance.com/pricing) | [OneSafe](https://www.onesafe.io/blog/request-finance-pricing) |
+| In a month | Upbeat | [Request Finance](https://www.requestfinance.com/pricing) | [OneSafe](https://www.onesafe.io/blog/request-finance-pricing) |
 |---|---|---|---|
 | Paying 25,000 in digital dollars | 30 | 50, or 42 billed yearly | 29 |
 | Paying 250,000 | 200 | 300, or 250 | 29 |
@@ -135,7 +135,7 @@ Both are live products, and send money to banks, which we do not. A third, [Meow
 | In a year | At a bank | With Request Finance | With Upbeat on mainnet |
 |---|---|---|---|
 | The 60,000 that wait | 42, at [0.07 %](https://www.fdic.gov/national-rates-and-rate-caps) | 0 today | 741 to 3,618, at the [1.2 % to 6.0 %](https://defillama.com/yields/pool/08651fa6-6277-5b46-98ae-b71998b6ce69) that Blend's dollar pool on Stellar paid from 24 to 28 December |
-| The 120 payments | 4,800, at 40 dollars a wire ([Bankrate](https://www.bankrate.com/banking/wire-transfer-fees/) lists 0 to 75, often 50 or more) | 500 to 600 | 370: 360 of our draft price, and 10 for Circle, which [quotes 9 cents](https://iris-api.circle.com/v2/burn/USDC/fees/27/6?forward=true) for each delivery from Stellar to Base |
+| The 120 payments | 4,800, at 40 dollars a wire ([Bankrate](https://www.bankrate.com/banking/wire-transfer-fees/) lists 0 to 75, often 50 or more) | 500 to 600 | 370: 360 of our price, and 10 for Circle, which [quotes 9 cents](https://iris-api.circle.com/v2/burn/USDC/fees/27/6?forward=true) for each delivery from Stellar to Base |
 
 It assumes suppliers who accept digital dollars, and leaves out what it costs to change them into local money. Lending can also lose money, which a bank account does not.
 

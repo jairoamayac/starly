@@ -15,7 +15,7 @@ Checked on 28 and 29 December 2026. "Read" means we opened the source itself. Wh
 | Of that, what corresponds to Stellar today | 45,200,000,000 × 472,807,872 ÷ 69,176,677,267, the same two ways | 148,000 and 584,000 a year |
 | SOM | 150 small teams × 360 | 54,000 a year |
 
-All of them measure what Upbeat would earn at a price that is still a draft: 30 dollars a month for a company that pays up to 25,000 a month, and 200 above that. Nobody publishes how many companies there are behind those payments, so we divide the payments by two sizes of company and show both results. They are two examples, not a lowest and a highest: a company that pays just above 25,000 a month also pays us 200, and would make the figure bigger, and one much larger than 5 million would make it smaller.
+All of them measure what Upbeat would earn at our price, which no customer has paid yet: 30 dollars a month for a company that pays up to 25,000 a month, and 200 above that. Nobody publishes how many companies there are behind those payments, so we divide the payments by two sizes of company and show both results. They are two examples, not a lowest and a highest: a company that pays just above 25,000 a month also pays us 200, and would make the figure bigger, and one much larger than 5 million would make it smaller.
 
 ### What one team would gain
 
