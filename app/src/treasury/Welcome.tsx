@@ -78,6 +78,10 @@ export function Welcome({
       <Shift lang={lang}>{open}</Shift>
       <Versus lang={lang} />
       <Ready lang={lang} />
+      <div className="ub-cols wide">
+        <Planner lang={lang} onUse={onOpen} />
+        <Rates lang={lang} />
+      </div>
       <section className="ub-why">
         {c.why.map(([img, h, p, proof]) => (
           <article key={img} className={img}>
@@ -90,10 +94,6 @@ export function Welcome({
           </article>
         ))}
       </section>
-      <div className="ub-cols wide">
-        <Planner lang={lang} onUse={onOpen} />
-        <Rates lang={lang} />
-      </div>
       <Control lang={lang} mine={mine} onEnter={onConsole} />
       <Price lang={lang} />
       <Signed lang={lang} />
@@ -217,7 +217,10 @@ function Versus({ lang }: { lang: Lang }) {
   );
 }
 
-/** Turns cash and monthly spending into the two limits the contract enforces. */
+/** The average of the checking accounts that pay interest in the United States (FDIC, 21 December 2026). */
+const BANK = 0.07;
+
+/** What idle cash would earn, and the two limits that the contract would enforce for that company. */
 function Planner({ lang, onUse }: { lang: Lang; onUse: (r: Rules) => void }) {
   const c = COPY[lang];
   const usd = money(lang);
@@ -299,7 +302,9 @@ function Planner({ lang, onUse }: { lang: Lang; onUse: (r: Rules) => void }) {
                   <dd>{usd(earn, 0)}</dd>
                 </div>
               </dl>
-              {days > 0 && <p className="ub-strong">{c.planRunway(days)}</p>}
+              <p className="ub-strong">
+                {days > 0 && c.planRunway(days)} {c.planBank(usd((work * BANK) / 100, 0))}
+              </p>
               <button className="ub-btn gold full" onClick={() => onUse(scaled)}>
                 {c.planUse}
               </button>
