@@ -304,14 +304,16 @@ if (cmd === "sign") {
       throw new Error(`usage: approve ${PAY_NETWORKS.map((n) => n.id).join("|")} ADDRESS "NAME"`);
     console.log(t.link((await payer.approve(key("TREASURY_OWNER_SECRET"), id, net, address, name)).hash));
   } else if (cmd === "bill") {
-    const [amount, reference] = [Number(rest[0]), rest[1]];
+    const [amount, reference, payOn] = [Number(rest[0]), rest[1], rest[2]];
     const p = (await t.state(id)).payees.find((q) => q.name === arg);
-    if (!p || !(amount > 0) || !reference) throw new Error('usage: bill "NAME OF AN APPROVED PAYEE" AMOUNT REFERENCE');
+    if (!p || !(amount > 0) || !reference || (payOn && !(/^\d{4}-\d\d-\d\d$/.test(payOn) && Date.parse(payOn) > 0)))
+      throw new Error('usage: bill "NAME OF AN APPROVED PAYEE" AMOUNT REFERENCE [DAY TO PAY IT, LIKE 2027-01-15]');
     const b = {
         domain: p.domain,
         wallet: p.wallet,
         amount: Math.floor(amount * 100) / 100,
         reference: billNumber(reference),
+        ...(payOn && { payOn }),
       },
       before = saved().find((q) => sameBill(q, b));
     if (before)

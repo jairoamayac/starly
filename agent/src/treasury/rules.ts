@@ -208,8 +208,23 @@ export const billNumber = (s: string) =>
     .replace(/\s+/g, " ")
     .trim()
     .toUpperCase();
-/** Something to pay. The reference (an invoice number) is what stops it being paid twice. */
-export type Bill = { domain: number; wallet: string; amount: number; reference: string } & Partial<Signature>;
+/**
+ * Something to pay. The reference (an invoice number) is what stops it being paid twice. With `payOn`
+ * ("2027-01-15") it waits for that day where the agent runs, and its money goes on earning.
+ */
+export type Bill = {
+  domain: number;
+  wallet: string;
+  amount: number;
+  reference: string;
+  payOn?: string;
+} & Partial<Signature>;
+/** A day as it is written on a bill, in the time of whoever reads it. */
+export const dayOf = (d = new Date()): string =>
+  [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+/** How many days are left for the day to pay it. Zero when it is today, when it went by, or when it has none. A day that does not exist never comes. */
+export const daysLeft = (b: Pick<Bill, "payOn">, today = dayOf()): number =>
+  b.payOn && b.payOn > today ? Math.round((Date.parse(b.payOn) - Date.parse(today)) / 864e5) || 1 : 0;
 /** What whoever gets paid adds when they sign it. `due` is the last moment it can be paid, in seconds. */
 export type Signature = { signature: string; due: number };
 export const sameBill = (a: Bill, b: Bill) =>
@@ -233,6 +248,8 @@ export function decidePay(s: TreasuryState, b: Bill, fee: number): PayPlan {
   if (b.amount > s.maxPayment)
     return wait("over_payment", `${cents(b.amount)} is over the limit of ${cents(s.maxPayment)} for one payment`);
   if (b.amount > s.cap) return wait("over_cap", `${cents(b.amount)} is over the whole daily limit of ${cents(s.cap)}`);
+  // What is wrong with a bill is said at once. What changes with the hours only counts on its day.
+  if (daysLeft(b)) return wait("scheduled", `It is for ${b.payOn}. Until that day its money keeps earning`);
   if (fee > s.maxFee) return wait("fee", `Delivery costs ${cents(fee)} now and the limit is ${cents(s.maxFee)}`);
   if (fee >= b.amount) return wait("small", `Delivery costs ${cents(fee)}, more than the payment itself`);
   if (b.amount > s.left)
@@ -308,11 +325,15 @@ export function signature(used: boolean, ledger: number, last: number): "done" |
   return ledger < last ? "wait" : ledger === last ? "never" : "unknown";
 }
 
-/** Money to keep aside for bills that will go out once the limit, the fee or the price allows. */
+/**
+ * Money to keep aside for bills that will go out once the limit, the fee or the price allows. One with a
+ * day of its own counts from one limit period before: until then it earns, and by then there is room to pay it.
+ */
 export function held(s: TreasuryState, bills: Bill[]): number {
   return bills
     .filter(
       (b) =>
+        daysLeft(b) <= Math.ceil(s.periodSeconds / 86_400) &&
         (!s.gate || !!b.signature) && // without it the agent cannot pay it, so there is nothing to wait for
         b.amount <= Math.min(s.maxPayment, s.cap) &&
         s.payees.some((p) => p.allowed && payeeKey(p) === payeeKey(b)),

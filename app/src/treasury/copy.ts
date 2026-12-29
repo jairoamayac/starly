@@ -504,6 +504,11 @@ const en = {
     twice: "That bill is already waiting",
     paidBefore: "That bill was already paid",
     reference: "Bill number",
+    payOn: "Pay it on (empty: today)",
+    badDay: "Choose a day in the next twelve months",
+    earns: (a: string, d: number) =>
+      `Until then its money keeps working: about ${a} more in ${d === 1 ? "1 day" : `${d} days`}, at today's rate.`,
+    now: "Pay it now",
     left: "Left of today's limit",
     feeNow: "Delivery fee now / your limit",
     go: "Give the bill to the agent",
@@ -1067,6 +1072,11 @@ const es: typeof en = {
     twice: "Esa factura ya está en espera",
     paidBefore: "Esa factura ya se pagó",
     reference: "Número de la factura",
+    payOn: "Pagarla el (vacío: hoy)",
+    badDay: "Elige un día de los próximos doce meses",
+    earns: (a, d) =>
+      `Hasta entonces su dinero sigue trabajando: unos ${a} más en ${d === 1 ? "1 día" : `${d} días`}, con la tasa de hoy.`,
+    now: "Pagarla ya",
     left: "Queda del límite de hoy",
     feeNow: "Comisión ahora / tu límite",
     go: "Darle la factura al agente",

@@ -805,6 +805,15 @@ html:has(.ub) {
     "Inter wait",
     sans-serif;
 }
+.ub-when {
+  grid-column: 1 / -1;
+}
+.ub-when input {
+  min-height: 1.5em;
+  font-size: 17px;
+  text-align: start;
+  appearance: none;
+}
 .ub-field button {
   border: 0;
   background: none;

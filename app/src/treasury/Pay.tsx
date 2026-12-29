@@ -11,7 +11,7 @@ import {
   type NetworkId,
 } from "../../../agent/src/treasury/crosschain";
 import type { Payee, TreasuryState } from "../../../agent/src/treasury/core";
-import { billNumber, sameBill, type Bill } from "../../../agent/src/treasury/rules";
+import { billNumber, dayOf, daysLeft, sameBill, type Bill } from "../../../agent/src/treasury/rules";
 import { reasonIn, short, type Copy, type Lang } from "./copy";
 import { Trip } from "./Send";
 import { cross, testAccount, type Transfer, type Waiting } from "./session";
@@ -73,6 +73,7 @@ export function Pay({
   const [who, setWho] = useState("");
   const [text, setText] = useState("60");
   const [ref, setRef] = useState<string | null>(null);
+  const [payOn, setPayOn] = useState("");
   const [adding, setAdding] = useState(false);
   const [fee, setFee] = useState<number | null>();
   const [bad, setBad] = useState("");
@@ -80,6 +81,8 @@ export function Pay({
   const chosen = on.find((p) => payeeKey(p) === who) ?? on[0];
   const net = chosen && networkByDomain(chosen.domain);
   const amount = Math.floor(Number(text) * 100) / 100;
+  const days = daysLeft({ payOn }),
+    rate = Math.max(0, ...s.venues.filter((v) => v.allowed && v.rate?.open).map((v) => v.rate!.aprPct));
   const reference = ref ?? `INV-${String(paid + bills.length + 1).padStart(3, "0")}`;
 
   useEffect(() => {
@@ -99,12 +102,14 @@ export function Pay({
     if (!chosen) return;
     if (!(amount > 0 && amount <= 1_000_000)) return setBad(l.badAmount);
     const label = billNumber(reference),
-      bill = { domain: chosen.domain, wallet: chosen.wallet, amount, reference: label };
+      bill = { domain: chosen.domain, wallet: chosen.wallet, amount, reference: label, ...(days && { payOn }) };
     if (!label || new TextEncoder().encode(label).length > 64) return setBad(l.badRef);
     if (bills.some((b) => sameBill(b, bill))) return setBad(l.twice);
     if (wasPaid(bill)) return setBad(l.paidBefore);
+    if (payOn && (payOn < dayOf() || days > 366)) return setBad(l.badDay);
     setBad("");
     setRef(null);
+    setPayOn("");
     onPay(bill);
   };
 
@@ -193,7 +198,22 @@ export function Pay({
                     />
                   </div>
                 </label>
+                <label className="ub-field ub-when">
+                  <span>{l.payOn}</span>
+                  <div>
+                    <input
+                      type="date"
+                      value={payOn}
+                      min={dayOf()}
+                      disabled={working === "pay"}
+                      onChange={(e) => setPayOn(e.target.value)}
+                    />
+                  </div>
+                </label>
               </div>
+              {days > 0 && amount > 0 && rate > 0 && (
+                <p className="ub-muted">{l.earns(usd((amount * rate * days) / 36_500, 2), days)}</p>
+              )}
               <dl className="ub-sum">
                 <div>
                   <dt>{l.each}</dt>
@@ -241,17 +261,17 @@ export function Pay({
                   {b.why && (
                     <>
                       <br />
-                      {reasonIn(lang, b.why)}. {canMine(b) && l.mineNote}
+                      {reasonIn(lang, b.why)}. {!daysLeft(b) && canMine(b) && l.mineNote}
                     </>
                   )}
                 </p>
-                {b.why && canMine(b) && (
+                {b.why && !daysLeft(b) && canMine(b) && (
                   <button className="ub-btn small ink" disabled={busy} onClick={() => onMine(b)}>
                     {l.mine}
                   </button>
                 )}
-                <button className="ub-btn small" disabled={busy} onClick={() => onPay(b)}>
-                  {c.retry}
+                <button className="ub-btn small" disabled={busy} onClick={() => onPay({ ...b, payOn: undefined })}>
+                  {daysLeft(b) ? l.now : c.retry}
                 </button>
                 <button className="ub-btn small" disabled={busy} onClick={() => onDrop(b)}>
                   {l.drop}

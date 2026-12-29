@@ -104,7 +104,7 @@ Losing hurts about twice as much as winning pleases, so the first screen shows *
 
 ## What Upbeat gives you
 
-- **Idle money works, and bills get paid.** You approve each recipient and each place once. The agent brings back from the yield only what a bill needs, and says why.
+- **Idle money works, and bills get paid.** You approve each recipient and each place once. The agent brings back from the yield only what a bill needs, and says why. A bill can carry the day to pay it: until then its money keeps earning.
 - **You know the worst case.** At any second you see the most that could leave if a key were stolen, the agent's or yours.
 
 | | Pays on its own | Idle money earns | If the agent's key is stolen |

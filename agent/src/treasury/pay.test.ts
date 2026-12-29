@@ -5,6 +5,8 @@ import { StrKey } from "@stellar/stellar-sdk";
 import { toHex } from "./core.ts";
 import { NETWORKS, addressOf, networkOf, throwaway, validAddress, walletBytes } from "./crosschain.ts";
 import {
+  dayOf,
+  daysLeft,
   decide,
   decidePay,
   gather,
@@ -119,6 +121,20 @@ test("money promised to a payment is not put to work", () => {
   assert.equal((decide(state()) as any).amount, 150);
   assert.equal((decide(state({ payees: [] })) as any).amount, 250);
   assert.equal(decide(state({ price: null })).code, "no_price");
+});
+test("a bill with a day of its own waits for it, and its money goes on earning until then", () => {
+  const inDays = (n: number): Bill => ({ ...bill, payOn: dayOf(new Date(Date.now() + n * 864e5)) });
+  assert.equal(daysLeft(inDays(10)), 10);
+  assert.deepEqual([daysLeft(bill), daysLeft(inDays(0)), daysLeft(inDays(-3))], [0, 0, 0]);
+  assert.equal(code(state(), inDays(10)), "scheduled");
+  assert.equal(code(state(), { ...bill, payOn: "2999-99-99" }), "scheduled");
+  assert.deepEqual([code(state(), inDays(0)), code(state(), inDays(-3))], ["pay", "pay"]);
+  // What will never go out is said today, not on the day.
+  assert.equal(code(state(), { ...inDays(10), amount: 101 }), "over_payment");
+  assert.equal(code(state({ payees: [] }), inDays(10)), "not_approved");
+  // Its money works until one limit period before, and from then on it is kept, with its room in the limit.
+  assert.deepEqual([held(state(), [inDays(10)]), held(state(), [inDays(1)]), held(state(), [inDays(0)])], [0, 80, 80]);
+  assert.equal(held(state({ periodSeconds: 7 * 86_400 }), [inDays(6)]), 80);
 });
 /** Does what the agent decides, as the contract would, until it waits. Says how much was working at each wait. */
 function run(s: TreasuryState, hold = 0) {

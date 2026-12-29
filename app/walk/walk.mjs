@@ -313,10 +313,32 @@ async function walk(device, { lang, width, height, theme }, part) {
         await type(".ub-send .ub-fields input", amount);
         await press(".ub-send form .ub-btn.gold", T("Give the bill", "Darle la factura"));
       };
-      await bill("80");
+      // One for another day: it waits, it says how much its money makes, and it can still go today.
+      const when = new Date(Date.now() + 10 * 864e5);
+      const day = [when.getFullYear(), when.getMonth() + 1, when.getDate()].map((n) => String(n).padStart(2, "0"));
+      await type(".ub-when input", day.join("-"));
+      await until(
+        "a bill for another day says what its money makes until then",
+        `document.querySelector('.ub-send form > .ub-muted')?.innerText.includes(${JSON.stringify(T("10 days", "10 días"))})`,
+        10,
+      );
+      await shot("scheduled");
+      await bill("10");
+      await until(
+        "and it waits for its day",
+        "JSON.parse(localStorage.getItem('upbeat_demo')).bills?.some((b) => b.amount === 10 && b.payOn && b.why) && !document.querySelector('.ub-send .ub-ask .ub-btn.ink') && !document.querySelector('.ub-spin')",
+        60,
+      );
+      await press(".ub-send .ub-ask .ub-btn", T("Pay it now", "Pagarla ya"));
+      await until(
+        "or goes out now if the owner prefers",
+        "JSON.parse(localStorage.getItem('upbeat_demo')).transfers?.some((x) => x.amount === 10) && !document.querySelector('.ub-send .ub-ask') && !document.querySelector('.ub-spin')",
+        180,
+      );
+      await bill("70");
       await until(
         "a bill on Base is paid, and its dollars arrive",
-        "document.querySelector('.ub-took') && JSON.parse(localStorage.getItem('upbeat_demo')).transfers?.some((x) => x.amount === 80 && x.stage === 'arrived') && !document.querySelector('.ub-spin')",
+        "document.querySelector('.ub-took') && JSON.parse(localStorage.getItem('upbeat_demo')).transfers?.some((x) => x.amount === 70 && x.stage === 'arrived') && !document.querySelector('.ub-spin')",
         180,
       );
       await bill("120");
