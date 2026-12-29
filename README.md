@@ -23,7 +23,7 @@ Upbeat lets the agent do both jobs: it puts the idle dollars to work and pays th
 
 **We gave the agent's key to a thief.** The first screen said that 250 dollars could leave, and only to an approved supplier. Exactly 250 left, and [the thief got 0](#we-stole-the-agents-key).
 
-**An AI cannot tell a false bill from a real one. Only the supplier can.** Those 250 went out with made-up bills, and no spending limit can stop that. So we built the missing rule: [a contract that pays only what the supplier signed](#an-experiment-only-bills-that-the-supplier-signed). Against it, the same thief moved nothing that was not owed. It is an experiment, still apart from the app.
+**An AI cannot tell a false bill from a real one. Only the supplier can.** Those 250 went out with made-up bills, and no spending limit can stop that. So we built the missing rule: [a contract that pays only what the supplier signed](#an-experiment-only-bills-that-the-supplier-signed). Against it, the same thief moved nothing that was not owed. **[Try to cheat it yourself](https://truway-xyz.github.io/upbeat/#bills)**: you play the supplier, the agent and the thief. It is an experiment, with a treasury of its own.
 
 **Two companies have signed with our team, and both want to use Upbeat.** One moves 5 million dollars a year and the other 400,000, by their own figures. [Who they are to us](#business-model-and-market).
 
@@ -40,7 +40,7 @@ Upbeat lets the agent do both jobs: it puts the idle dollars to work and pays th
 | | What you can check | What is still missing |
 |---|---|---|
 | **Working product**, 30 | [Open a demo](https://truway-xyz.github.io/upbeat/) and follow the [seven steps](#how-to-run). Or do not trust this page: [a clean machine on GitHub ran everything](https://github.com/truway-xyz/upbeat/actions/runs/52446025257), eight full runs on testnet and the whole app in a real browser, and `npm run proofs` asks each network about every transaction we link | An audit, mainnet and more than one owner |
-| **Innovation**, 25 | Many projects limit **how much** an agent can spend. So do we, with [one limit for yield, payments and purchases](#what-already-exists-and-what-we-add), and then we [attacked it](#we-stole-the-agents-key). The attack showed the next question, **was that bill real?**, and [an experiment](#an-experiment-only-bills-that-the-supplier-signed) answers it on testnet. Signed bills are not new on Stellar. [What we did not find](docs/prior-art.md#a-bill-that-only-the-supplier-can-sign) is one used as a brake on an agent that handles a company's money | Signed bills are not in the app yet. The limits of an API key live in the API, a weaker place than the contract |
+| **Innovation**, 25 | Many projects limit **how much** an agent can spend. So do we, with [one limit for yield, payments and purchases](#what-already-exists-and-what-we-add), and then we [attacked it](#we-stole-the-agents-key). The attack showed the next question, **was that bill real?**, and [an experiment](#an-experiment-only-bills-that-the-supplier-signed) answers it: [sign a bill and try to cheat](https://truway-xyz.github.io/upbeat/#bills). Signed bills are not new on Stellar. [What we did not find](docs/prior-art.md#a-bill-that-only-the-supplier-can-sign) is one used as a brake on an agent that handles a company's money | Signed bills are still apart from the main treasury, and no real supplier has signed one yet. The limits of an API key live in the API, a weaker place than the contract |
 | **Market fit**, 25 | [Two companies have signed with our team](#business-model-and-market) and want to use it: one moves 5 million dollars a year and the other 400,000, by their own figures. [The problem](#the-problem) with its sources, [a price compared with the closest product](#business-model-and-market), and [the numbers](docs/market.md) with the evidence against us | Real use. It runs on testnet, so nobody has moved real money with it or paid for it yet |
 | **Code quality**, 20 | Every rule of the contract has a test that breaks it. A payment is [cut at every step](agent/src/treasury/trip.test.ts), the network [fails on purpose](agent/src/treasury/core.test.ts), and a test keeps the [design](docs/architecture.md) from drifting. `npm run walk` presses the buttons in a real Chrome, on a phone in Spanish and on a computer in English. An [SDK, an API and a console](#for-developers) to build on it | Unit tests of the screens. [We start the testnet runs by hand](.github/workflows/testnet.yml), because a slow network would turn every change red |
 
@@ -60,6 +60,8 @@ cd upbeat/app && npm install && npm run dev     # http://localhost:5173
 5. **Give it a bill of 120 dollars.** It is over the limit for one payment, so the agent waits and says why. Pay that one yourself, and the rules stay the same.
 6. **Home** shows the most that could leave if the agent's key were stolen. Pause the agent and it drops to zero.
 7. **Activity** shows what moved, who signed it and why.
+
+**[Signed bills](https://truway-xyz.github.io/upbeat/#bills)** has its own page and its own treasury. Sign a bill as the supplier, let the agent pay it, and then try to steal with the agent's key in four ways. Every try is really sent, with its link. If you have a wallet like MetaMask, you can sign with it.
 
 "See one running" opens [this treasury](https://stellar.expert/explorer/testnet/contract/CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K) instead.
 
@@ -124,6 +126,8 @@ Asking for a signed bill is not our idea, and other contracts on Stellar already
 More than 40 organizations have talked with us about Truway. We are also in conversations with cattle ranchers and oil palm growers in Colombia and Venezuela, whose money, as we understand it, waits between a sale and the next purchase. One company that we interviewed in December has money left over in some months, keeps it idle, and wants it to earn. It would pay a monthly fee for Truway, and named one like our larger plan.
 
 > **Our price when it reaches mainnet.** Nothing is charged today, and no customer has paid it yet. It is a fixed monthly price for each company: **30 dollars** while it pays up to 25,000 a month, and **200** above that. The agent, the console and the API are included. We take 0 % of the payments and 0 % of the yield, because a share would reward moving more money or taking more risk. The contract has no fee: we would send a bill like any other supplier, and the owner approves it.
+>
+> **Trying it is free**, with no card and no account. Somebody who builds their own app on Upbeat would pay **for each payment** and not by the month, because agents make many small ones. That price is not set yet ([what others charge](docs/market.md#and-for-developers)).
 
 | In a month | Upbeat | [Request Finance](https://www.requestfinance.com/pricing) | [OneSafe](https://www.onesafe.io/blog/request-finance-pricing) |
 |---|---|---|---|
@@ -222,7 +226,9 @@ In that test 250 dollars still left with made-up bills. [`contracts/bill-gate`](
 
 `npm run bill:e2e` gives the agent's key to the same thief. The supplier's bill of 40 dollars [was paid](https://stellar.expert/explorer/testnet/tx/a9f68a84a2a144df016548aa2bb9a0f22aaa0a1b81d0b3f84bc27bdb1b83f16e) and arrived on Base. A bill that the thief invented [was refused](https://stellar.expert/explorer/testnet/tx/981003c7426a4b2820c87879f25dea3946aec8b129b39f53358d24e30ced76a2), and so were five other tricks. **What left was the 40 dollars that the supplier had signed, and nothing else.** [All of them](docs/transactions.md).
 
-**This is experimental**: ten tests, a treasury of its own, and not in the app. The main contract did not change. It only works for suppliers with their own wallet on Base, Arbitrum, Arc or Avalanche, and one who helps the thief can still sign false bills, up to the limits ([decision](docs/adr/0010-bills-signed-by-the-supplier.md)).
+**You can do the same without a terminal**, on [its page](https://truway-xyz.github.io/upbeat/#bills), with a test wallet or your own.
+
+**This is experimental**: ten tests and a treasury of its own. The app's treasury does not use it, and the main contract did not change. It only works for suppliers with their own wallet on Base, Arbitrum, Arc or Avalanche, and one who helps the thief can still sign false bills, up to the limits ([decision](docs/adr/0010-bills-signed-by-the-supplier.md)).
 
 ## For developers
 

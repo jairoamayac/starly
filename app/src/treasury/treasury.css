@@ -992,6 +992,100 @@ html:has(.ub) {
 .ub-control > div > small {
   color: var(--soft);
 }
+.ub .ub-btn {
+  text-decoration: none;
+}
+.ub a.ub-btn.ink {
+  background: #0f0f0f;
+  color: #fff;
+}
+.ub-control.gold small {
+  color: #453b06;
+}
+.ub-control.gold .ub-panel {
+  color: var(--ub-ink);
+}
+.ub-control.gold .ub-panel :is(small, li span) {
+  color: var(--soft);
+}
+.ub-price {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: 28px 48px;
+  padding: 44px;
+}
+.ub-price > div {
+  display: grid;
+  gap: 16px;
+}
+.ub-price h2 {
+  max-width: 15ch;
+  font-size: clamp(30px, 3.8vw, 46px);
+  line-height: 1.04;
+  text-wrap: balance;
+}
+.ub-price ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ub-price li {
+  padding: 6px 14px;
+  border-radius: 99px;
+  background: #d5f2f4;
+  color: #00545c;
+  font-size: 15px;
+  font-weight: 600;
+}
+.ub-price small {
+  color: var(--soft);
+}
+.ub-price dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.ub-price dl div {
+  display: grid;
+  gap: 10px;
+  align-content: space-between;
+  min-height: 210px;
+  padding: 24px;
+  border-radius: 24px;
+  background: var(--sink);
+}
+.ub-price dl div:last-child {
+  background: #0f0f0f;
+  color: #fff;
+}
+.ub-price-devs.ub-price-devs {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 40px;
+  padding-top: 26px;
+  border-top: 1px solid var(--rule);
+}
+.ub-price-devs > div {
+  flex: 1 1 420px;
+  display: grid;
+  gap: 6px;
+}
+.ub-price-devs :is(h3, p) {
+  margin: 0;
+}
+.ub-price-devs p {
+  max-width: 70ch;
+  color: var(--soft);
+}
+.ub-price dt b {
+  display: block;
+  font-size: 60px;
+  line-height: 1;
+  letter-spacing: -0.06em;
+}
 .ub-panel {
   display: grid;
   gap: 10px;
@@ -1057,7 +1151,7 @@ html:has(.ub) {
   border-radius: 6px;
   background: #fff;
 }
-.ub-panel p em {
+.ub-panel li em {
   padding: 3px 10px;
   border-radius: 99px;
   font-size: 13px;
@@ -2209,7 +2303,18 @@ html:has(.ub) {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }
+  .ub-price {
+    padding: 30px 18px 18px;
+  }
+  .ub-price dl div {
+    min-height: 170px;
+    padding: 18px;
+  }
+  .ub-price dt b {
+    font-size: 46px;
+  }
   .ub-control,
+  .ub-price,
   .ub-cols,
   .ub-cols.wide,
   .ub-three,

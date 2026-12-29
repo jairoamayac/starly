@@ -55,6 +55,38 @@ const en = {
       ],
     ],
   } as { h: string; lead: string; cols: string[]; rows: [string, string[]][] },
+  signed: {
+    short: "Signed bills",
+    h: "Was that bill real?",
+    lead: "An AI cannot tell a false bill from a real one. Only the supplier can. So we are testing one more lock: the agent pays only what the supplier signed.",
+    go: "Try to cheat it",
+    note: "It is an experiment, apart from your treasury.",
+    bills: "Bills",
+    example: "Example",
+    yes: "Paid",
+    no: "Refused",
+    rows: [
+      ["$40, design studio", "Signed by the supplier", true],
+      ["The same one, for $100", "The signature no longer matches", false],
+      ["$100, invented by a thief", "Signed by a stranger", false],
+    ] as [string, string, boolean][],
+  },
+  price: {
+    h: "Free to try. Then one fixed price.",
+    lead: "Testing costs nothing: no card and no account. With real money, the agent, the console and the API come with both plans.",
+    month: "a month",
+    plans: [
+      ["$30", "While you pay up to $25,000 a month."],
+      ["$200", "When you pay more than that."],
+    ] as [string, string][],
+    points: ["0% of your payments", "0% of what your money earns"],
+    note: "Nothing is charged today. This version uses test money, and this will be the price with real money.",
+    devs: {
+      h: "Building your own app?",
+      text: "Building and testing is free, with as many keys as you need. With real money you will pay for each payment, not by the month, because agents make many small ones. We are still setting that price.",
+      go: "Get a test key",
+    },
+  },
   net: "Test money",
   chapters: [
     [
@@ -508,6 +540,38 @@ const es: typeof en = {
         ],
       ],
     ],
+  },
+  signed: {
+    short: "Facturas firmadas",
+    h: "¿Esa factura era real?",
+    lead: "Una IA no distingue una factura falsa de una real. Solo el proveedor puede. Por eso probamos un candado más: el agente paga solo lo que el proveedor firmó.",
+    go: "Intenta hacer trampa",
+    note: "Es un experimento, aparte de tu tesorería.",
+    bills: "Facturas",
+    example: "Ejemplo",
+    yes: "Pagada",
+    no: "Rechazada",
+    rows: [
+      ["$40, estudio de diseño", "Firmada por el proveedor", true],
+      ["La misma, por $100", "La firma ya no coincide", false],
+      ["$100, inventada por un ladrón", "Firmada por un desconocido", false],
+    ],
+  },
+  price: {
+    h: "Probar es gratis. Después, un precio fijo.",
+    lead: "Probar no cuesta nada: sin tarjeta y sin cuenta. Con dinero real, el agente, la consola y la API vienen en los dos planes.",
+    month: "al mes",
+    plans: [
+      ["$30", "Mientras pagues hasta $25.000 al mes."],
+      ["$200", "Cuando pagues más que eso."],
+    ],
+    points: ["0 % de tus pagos", "0 % de lo que gane tu dinero"],
+    note: "Hoy no se cobra nada. Esta versión usa dinero de prueba, y este será el precio con dinero real.",
+    devs: {
+      h: "¿Haces tu propia app?",
+      text: "Construir y probar es gratis, con todas las llaves que necesites. Con dinero real pagarás por cada pago y no por mes, porque los agentes hacen muchos y pequeños. Todavía estamos definiendo ese precio.",
+      go: "Sacar una llave de prueba",
+    },
   },
   net: "Dinero de prueba",
   chapters: [

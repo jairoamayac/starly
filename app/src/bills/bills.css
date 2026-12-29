@@ -1,0 +1,318 @@
+/* The page of signed bills: a paper bill, and the three people who touch it. Colours in treasury.css. */
+.ub-bills-top {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 32px 56px;
+  padding: 44px;
+}
+.ub-bills-top > div {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+}
+.ub-bills-top h1 {
+  max-width: 13ch;
+  font-size: clamp(36px, 5vw, 60px);
+  line-height: 1;
+  letter-spacing: -0.06em;
+  text-wrap: balance;
+}
+.ub-bills-top p {
+  max-width: 52ch;
+  font-size: 17px;
+}
+.ub-bills-top em {
+  padding: 4px 12px;
+  border-radius: 99px;
+  background: var(--sink);
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+.ub-bills small {
+  color: var(--soft);
+  font-size: 14px;
+}
+
+/* the bill: light paper in both themes, with a torn edge */
+.ub-bill-at {
+  justify-self: center;
+  width: min(330px, 100%);
+  margin: 0;
+  /* Out here: the cut of the paper would also cut its shadow. */
+  filter: drop-shadow(0 1px 1px rgba(15, 15, 15, 0.22)) drop-shadow(0 16px 24px rgba(15, 15, 15, 0.16));
+}
+.ub-bill {
+  --tooth: 9px;
+  position: relative;
+  display: grid;
+  gap: 16px;
+  padding: 26px 26px 34px;
+  background: #fffdf5;
+  color: #0f0f0f;
+  rotate: 1.6deg;
+  /* The teeth overlap the paper by a pixel, or a line shows between them when it turns. */
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth) + 1px) no-repeat,
+    radial-gradient(circle at 50% 0, #000 calc(var(--tooth) - 1px), transparent var(--tooth)) bottom /
+      calc(var(--tooth) * 2) var(--tooth) round no-repeat;
+}
+.ub-bill header,
+.ub-bill dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ub-bill header span,
+.ub-bill dt {
+  color: #5d5b53;
+}
+.ub-bill strong {
+  font-size: 46px;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+.ub-bill dl {
+  display: grid;
+  gap: 6px;
+  padding-top: 14px;
+  border-top: 1px dashed #cfcabb;
+  font-size: 15px;
+}
+.ub-bill dd {
+  font-weight: 600;
+  text-align: right;
+}
+.ub-bill footer {
+  display: grid;
+  align-content: end;
+  min-height: 74px;
+  border-bottom: 2px solid #0f0f0f;
+}
+.ub-bill:not(.signed) footer {
+  border-bottom: 2px dashed #b3ae9e;
+}
+.ub-bill footer svg {
+  width: 150px;
+  height: 44px;
+  fill: none;
+  stroke: #1c3fb7;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-dasharray: 420;
+}
+.ub .ub-bill small {
+  padding: 4px 0 6px;
+  color: #5d5b53;
+}
+.ub-bill > em {
+  position: absolute;
+  top: 74px;
+  right: 20px;
+  padding: 4px 14px;
+  border: 3px solid #007a85;
+  border-radius: 10px;
+  background: none;
+  color: #007a85;
+  font-size: 20px;
+  font-weight: 800;
+  rotate: -9deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ub-bill.signed footer svg {
+    animation: ub-write 1s ease-out;
+  }
+  .ub-bill > em {
+    animation: ub-stamp 0.28s cubic-bezier(0.2, 0, 0.3, 1.4);
+  }
+}
+@keyframes ub-write {
+  from {
+    stroke-dashoffset: 420;
+  }
+}
+@keyframes ub-stamp {
+  from {
+    opacity: 0;
+    scale: 1.8;
+  }
+}
+
+.ub-bills-sum {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.ub-bills-top.open {
+  padding-block: 32px;
+}
+.ub-bills-top.open h1 {
+  font-size: clamp(32px, 4vw, 46px);
+}
+.ub-bills-sum {
+  width: 100%;
+}
+.ub-bills-sum div {
+  display: grid;
+  gap: 2px;
+  align-content: space-between;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: var(--sink);
+}
+.ub-bills-sum dt {
+  color: var(--soft);
+  font-size: 15px;
+}
+.ub-bills-sum dd {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ub-bills-who {
+  display: grid;
+  grid-template: auto 1fr / repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.ub-bills-who > .dark {
+  grid-area: 1 / 2 / 3;
+}
+.ub-bills-who > .ub-card {
+  align-content: start;
+  justify-items: start;
+}
+.ub-bills-who > .ub-card > :is(form, ul, .full, .ub-bills-said) {
+  width: 100%;
+}
+.ub-bills-who h2 {
+  font-size: 25px;
+  line-height: 1.1;
+}
+.ub-bills-who form {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.ub-bills-who .ub-field {
+  width: 100%;
+}
+.ub-bills-who .gold :is(small, .ub-field) {
+  color: #453b06;
+}
+.ub-bills-who .gold .ub-field > div {
+  background: rgba(255, 255, 255, 0.75);
+  color: #0f0f0f;
+}
+.ub-bills-who .dark ul {
+  display: grid;
+  gap: 8px;
+}
+.ub-bills-who .dark li {
+  position: relative;
+}
+.ub-bills-who .dark li button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 18px;
+  background: #33322f;
+  color: #fff;
+  font-weight: 600;
+  text-align: left;
+}
+.ub-bills-who .dark li button:not(:disabled):hover {
+  background: #45433f;
+}
+.ub-bills-who .dark li button:disabled {
+  color: #a3a096;
+}
+.ub-bills-who .dark li em {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  translate: 0 -50%;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: #fde0d6;
+  color: #8a2300;
+  font-size: 13px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.ub-bills-who .dark li.no button {
+  padding-right: 104px;
+}
+.ub-bills-said {
+  display: grid;
+  gap: 8px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  font-size: 15px;
+}
+.ub-bills-said.ok {
+  background: #d5f2f4;
+  color: #003f45;
+}
+.ub-bills-said.no {
+  background: #fde0d6;
+  color: #5c1700;
+}
+.ub-bills-said b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ub-bills-said span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.ub-bills-limits h2 {
+  font-size: 25px;
+}
+.ub-bills-limits ul {
+  display: grid;
+  gap: 8px;
+  max-width: 76ch;
+  padding-left: 18px;
+  list-style: disc;
+  color: var(--soft);
+}
+.ub-bills-limits p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 22px;
+}
+
+@media (max-width: 819px) {
+  .ub-bills-top,
+  .ub-bills-who {
+    grid-template: none / minmax(0, 1fr);
+  }
+  .ub-bills-who > .dark {
+    grid-area: auto;
+  }
+  .ub-bills-top {
+    padding: 30px 18px 34px;
+  }
+  .ub-bills-sum {
+    gap: 8px;
+  }
+  .ub-bills-sum div {
+    padding: 14px 12px;
+  }
+  .ub-bills-sum dt {
+    font-size: 13px;
+    line-height: 1.25;
+  }
+  .ub-bills-sum dd {
+    font-size: 21px;
+  }
+}

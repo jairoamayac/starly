@@ -2,19 +2,24 @@
  * Walks the app as a person would, in a real Chrome and on testnet: npm run walk
  *
  * It builds the page, opens it on a phone in Spanish and on a computer in English, and presses
- * the buttons. The treasury and the ways in are walked at the same time, each in its own Chrome.
+ * the buttons. The treasury, the ways in and the signed bills are walked at the same time, each in its own Chrome.
  * One line per check; it exits with 1 if any fails. Needs Chrome (CHROME_PATH if it is somewhere
  * unusual). About a minute. With SHOTS=folder it leaves pictures of what it saw.
  */
 import { execFileSync, spawn } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { createRequire } from "node:module";
 import { availableParallelism, tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
 
 const here = new URL(".", import.meta.url).pathname,
   dir = mkdtempSync(join(tmpdir(), "upbeat-walk-"));
+// Only the agent has viem. It signs as MetaMask would, with code that is not ours.
+const { generatePrivateKey, privateKeyToAccount } = createRequire(join(here, "../../agent/package.json"))(
+  "viem/accounts",
+);
 const CHROME =
   process.env.CHROME_PATH ??
   [
@@ -102,6 +107,10 @@ async function walk(device, { lang, width, height, theme }, part) {
     waiting.get(d.id)?.(d.result ?? {});
     if (d.method === "Runtime.bindingCalled") {
       const q = JSON.parse(d.params.payload);
+      if (q.ethereum) {
+        ethereum(q).then((r) => see(`ethereum.answers[${q.ethereum}](${JSON.stringify(r)})`));
+        return;
+      }
       see(
         `postMessage(${JSON.stringify({ source: "FREIGHTER_EXTERNAL_MSG_RESPONSE", messagedId: q.messageId, ...answer(q) })}, location.origin)`,
       );
@@ -119,6 +128,14 @@ async function walk(device, { lang, width, height, theme }, part) {
     const tx = TransactionBuilder.fromXDR(q.transactionXdr, q.networkPassphrase);
     tx.sign(wallet.key);
     return { signedTransaction: tx.toXDR(), signerAddress: wallet.key.publicKey() };
+  };
+  // And one of an Ethereum-style network, for the supplier who signs bills.
+  const supplier = privateKeyToAccount(generatePrivateKey());
+  const ethereum = async ({ method, params }) => {
+    if (method === "eth_requestAccounts") return [supplier.address];
+    if (method !== "eth_signTypedData_v4") throw new Error(method);
+    const { EIP712Domain, ...types } = JSON.parse(params[1]).types;
+    return supplier.signTypedData({ ...JSON.parse(params[1]), types });
   };
   let n = 0;
   const cmd = (method, params = {}) =>
@@ -199,7 +216,10 @@ async function walk(device, { lang, width, height, theme }, part) {
     await cmd("Page.addScriptToEvaluateOnNewDocument", {
       source:
         `if (location.protocol !== "about:") { localStorage.lang ??= "${lang}"; localStorage.theme ??= "${theme}"; }` +
-        'addEventListener("message", (e) => { if (e.data?.source === "FREIGHTER_EXTERNAL_MSG_REQUEST") toExtension(JSON.stringify(e.data)); })',
+        'addEventListener("message", (e) => { if (e.data?.source === "FREIGHTER_EXTERNAL_MSG_REQUEST") toExtension(JSON.stringify(e.data)); })' +
+        (part === "bills" && device === "computer"
+          ? ";window.ethereum = { n: 0, answers: {}, request(q) { return new Promise((r) => { this.answers[++this.n] = r; toExtension(JSON.stringify({ ...q, ethereum: this.n })); }); } };"
+          : ""),
     });
     await cmd("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 500 });
     await cmd("Page.navigate", { url: part === "wallet" ? without : withEmail });
@@ -348,7 +368,7 @@ async function walk(device, { lang, width, height, theme }, part) {
       await press(".ub-panel .ub-switch");
       await until("the home page shows what switching a key off does", "document.querySelector('.ub-panel em.no')", 5);
       await fits("at home, with the console");
-      await press(".ub-control .ub-btn.ink");
+      await press(".ub-control.lilac .ub-btn.ink");
       await signIn(email);
       await until("the email opens the console itself", inConsole, 60);
       await press(".ub-dev aside button", T("Sign out", "Cerrar sesión"));
@@ -383,6 +403,51 @@ async function walk(device, { lang, width, height, theme }, part) {
       );
       await press(".ub-try .gold");
       await until("and says the answer in words", "document.querySelector('.ub-said')?.innerText.length > 10", 30);
+    } else if (part === "bills") {
+      const lab = "JSON.parse(localStorage.getItem('upbeat_bills'))";
+      await press(".ub-control.gold a.ub-btn");
+      await press(".ub-bills-top .ub-btn.gold");
+      await until("the test of signed bills opens", "document.querySelector('.ub-bills-who')", 120);
+      if (device === "computer") {
+        await press(".ub-bills-who form .ub-inline");
+        await until(
+          "a supplier comes with a wallet of their own",
+          `${lab}.supplier.address === "${supplier.address.toLowerCase()}" && !${lab}.supplier.key`,
+          60,
+        );
+      }
+      await press(".ub-bills-who form .ub-btn.ink");
+      await until("the supplier signs a bill", `${lab}.bill?.signature.length === 132`, 30);
+      const cheat = async (what, nth, code) => {
+        await press(`.ub-bills-who .dark li:nth-child(${nth}) button`);
+        await until(
+          `refused: ${what}`,
+          `Object.values(${lab}.refused)[${nth - 1}]?.code === "${code}" && document.querySelector('.ub-bills-said.no a')`,
+          60,
+        );
+      };
+      await cheat("the same bill for more money", 1, "PayeeNotApproved");
+      await cheat("a bill that the thief invents and signs", 2, "PayeeNotApproved");
+      await cheat("a payment without any bill", 3, "NotOwner");
+      await press(".ub-bills-who .lilac .ub-btn.ink");
+      await until("the agent pays the real one, and its dollars arrive", `${lab}.paid[0]?.landed`, 180);
+      await cheat("the same bill, twice", 4, "AlreadyPaid");
+      await until(
+        "only the signed bill left the treasury",
+        `[...document.querySelectorAll('.ub-bills-sum dd')].map((x) => x.innerText).join().replaceAll(",00", ".00") === "$460.00,$40.00,$0.00"`,
+        20,
+      );
+      await shot("bills");
+      await see("document.querySelector('.ub-bills-who').scrollIntoView()");
+      await shot("bills-who");
+      await fits("with the bills");
+      say(!(await kept()), "and the app's own treasury was never touched");
+      await cmd("Page.reload");
+      await until(
+        "it is still there after a reload",
+        "document.querySelectorAll('.ub-bills-who .dark li.no').length === 4",
+        20,
+      );
     } else {
       // The same, with a wallet instead of an email.
       await press(".ub-enter");
@@ -428,15 +493,15 @@ async function walk(device, { lang, width, height, theme }, part) {
 
 const phone = { lang: "es", width: 390, height: 844, theme: "dark" },
   computer = { lang: "en", width: 1280, height: 860, theme: "light" };
-const walks = ["treasury", "email", "wallet"].flatMap((part) => [
-  () => walk("phone", phone, part),
-  () => walk("computer", computer, part),
-]);
-// Six browsers drown a small machine, and wallets give up on a page that takes 2 seconds to answer.
+// One part alone: npm run walk -- bills
+const only = process.argv.slice(2);
+const parts = ["treasury", "email", "wallet", "bills"].filter((x) => !only.length || only.includes(x));
+const walks = parts.flatMap((part) => [() => walk("phone", phone, part), () => walk("computer", computer, part)]);
+// Six browsers drown a small machine and eight drown a big one, and wallets give up on a page that takes 2 seconds to answer.
 const lane = async () => {
   for (let next = walks.shift(); next; next = walks.shift()) await next();
 };
-await Promise.all(Array.from({ length: availableParallelism() < 8 ? 2 : walks.length }, lane));
+await Promise.all(Array.from({ length: availableParallelism() < 8 ? 2 : 6 }, lane));
 await sleep(500);
 rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
 console.log(failed ? `${failed} failed` : "all checks passed");

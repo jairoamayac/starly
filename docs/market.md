@@ -57,6 +57,18 @@ What others charge, read on 29 December 2026:
 
 So sending digital dollars is close to free, and we do not expect anybody to pay us a percentage for it. The price has to rest on what the first two do not offer, as far as we found: an agent inside limits that a contract enforces, idle money that earns, and an API from the first plan.
 
+### And for developers
+
+Somebody who builds an app where agents pay is not a company with 20 bills a month. Its agents may make thousands of small payments, so a price by the month does not fit: ten payments of one dollar would cost 30. Building and testing is free, with all the keys they need. With real money they would pay for each payment, and nothing else. **We have not set that price.** What others charged on their own pages on 29 December 2026:
+
+| Product | Free | After that |
+|---|---|---|
+| [Crossmint](https://crossmint.com/pricing), wallets and purchases for agents | 5,000 wallets and 1,000 purchases a month | 1 cent for each wallet and 5 cents for each purchase |
+| [Privy](https://www.privy.io/pricing), wallets inside an app | Up to 499 users a month | 299 a month up to 2,499 users, and 499 up to 9,999 |
+| [Turnkey](https://www.turnkey.com/pricing), wallets for agents | 25 signatures a month | 10 cents for each signature, or 99 a month and 5 cents each |
+
+There is a hole to close first. A company with ten large bills could take the price for developers and pay cents instead of 30 dollars. The contract already has a limit for each payment, so that price can be only for treasuries where the limit is small.
+
 **What a customer told us.** One company that we interviewed in December 2026 said that it would pay a monthly fee, and named one like our larger plan. It also accepted a small percentage of each movement. We asked about Truway, our other product, and not about Upbeat. It is one conversation.
 
 **What we do not know.** If anybody pays it. The first company that pays 30 dollars will say more than this table.

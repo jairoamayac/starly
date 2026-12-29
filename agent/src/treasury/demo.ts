@@ -15,6 +15,8 @@ export async function openDemo(
   done: (s: SetupStep) => void = () => {},
   rules?: Partial<Policy>,
   mine?: Signer,
+  /** Who gets approved, on Base. Without one, an address whose key nobody has. */
+  payee = throwaway(networkOf("base")),
 ) {
   const throwawayOwner = Keypair.random(),
     owner: Signer = mine ?? throwawayOwner,
@@ -36,7 +38,7 @@ export async function openDemo(
   await t.deposit(giver, contract.id, cash.amount);
   done("deposit");
   if (mine) await t.remember(mine, contract.id, sequence); // first, so that it can be found even if they stop here
-  const supplier = { network: "base" as const, address: throwaway(networkOf("base")), name: "Design studio" };
+  const supplier = { network: "base" as const, address: payee, name: "Design studio" };
   await payer.approve(owner, contract.id, networkOf(supplier.network), supplier.address, supplier.name);
   done("payee");
   return {

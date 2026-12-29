@@ -69,6 +69,8 @@ export function createGate(t: Treasury, x: Crosschain) {
     ];
   };
 
+  /** What the supplier signs, as the gate itself writes it. A wallet works it out from `typedBill`. */
+  const message = (gate: string, b: BillToPay): Promise<Uint8Array> => t.read(gate, "hash", billVal(b));
   /** One gate for one treasury. The owner then names it as the agent. */
   const deploy = (agent: Keypair, id: string) => t.deployContract(agent, t.cfg.billGate, [agent.publicKey(), id]);
   const move = (
@@ -102,5 +104,5 @@ export function createGate(t: Treasury, x: Crosschain) {
       ],
       gate,
     );
-  return { deploy, move, pay, attemptPay };
+  return { message, deploy, move, pay, attemptPay };
 }

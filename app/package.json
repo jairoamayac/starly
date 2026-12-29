@@ -12,7 +12,9 @@
   },
   "dependencies": {
     "@creit.tech/stellar-wallets-kit": "^2.8.0",
+    "@noble/curves": "1.8.1",
     "@noble/ed25519": "3.3.0",
+    "@noble/hashes": "1.7.1",
     "@paper-design/shaders-react": "^0.0.84",
     "@react-three/fiber": "^9.8.2",
     "@stellar/stellar-sdk": "^17.5.0",

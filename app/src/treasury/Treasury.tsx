@@ -22,6 +22,7 @@ import "./treasury.css";
 const Board = lazy(() => import("./Board").then((m) => ({ default: m.Board })));
 
 const Console = lazy(() => import("../console/Console"));
+const Bills = lazy(() => import("../bills/Bills"));
 /** What to open: with some rules, with a name (from the console), or whatever that account has. */
 type Wanted = { rules?: Rules; name?: string; who?: string; console?: boolean; again?: boolean };
 /** Google takes the page away: where whoever signs in was going. */
@@ -167,10 +168,11 @@ export default function Treasury() {
 
   const shared = useMemo(() => sharedFrom(address), [address]);
   const credits = address === "#credits",
+    bills = address === "#bills",
     inConsole = isConsole(address),
     app = address === "#treasury";
   const board = !!shared || (app && !making && !!demo);
-  const welcome = !shared && !credits && !inConsole && !(app && (making || demo));
+  const welcome = !shared && !credits && !bills && !inConsole && !(app && (making || demo));
   // Sending needs the owner's key, so a view-only link does not offer it.
   const tabs = shared ? TABS.filter((t) => t !== "send") : TABS;
   const nav = (where: string) => (
@@ -267,6 +269,8 @@ export default function Treasury() {
               ))}
             </dl>
           </main>
+        ) : bills ? (
+          <Bills lang={lang} />
         ) : inConsole ? (
           <Console
             lang={lang}
@@ -366,6 +370,7 @@ export default function Treasury() {
         <span>
           <a href="#home">{c.home}</a>
           <a href="#console">{c.console}</a>
+          <a href="#bills">{c.signed.short}</a>
           <a href="#credits">{c.credits}</a>
           <a href={REPO} target="_blank" rel="noreferrer">
             {c.code}

@@ -67,11 +67,13 @@ export function Welcome({
       />
 
       <Versus lang={lang} />
+      <Signed lang={lang} />
       <Control lang={lang} mine={mine} onEnter={onConsole} />
       <div className="ub-cols wide">
         <Planner lang={lang} onUse={onOpen} />
         <Rates lang={lang} />
       </div>
+      <Price lang={lang} />
       <section className="ub-why">
         {c.why.map(([img, h, p]) => (
           <article key={img} className={img}>
@@ -90,6 +92,79 @@ export function Welcome({
         <img src={file("art/beat.webp")} alt="" width="720" height="720" loading="lazy" decoding="async" />
       </section>
     </main>
+  );
+}
+
+/** The question that no limit answers, and the page where anyone can try our answer. */
+function Signed({ lang }: { lang: Lang }) {
+  const c = COPY[lang].signed;
+  return (
+    <section className="ub-card gold ub-control">
+      <div>
+        <h2>{c.h}</h2>
+        <p>{c.lead}</p>
+        <div className="ub-row">
+          <a className="ub-btn ink" href="#bills">
+            {c.go}
+          </a>
+        </div>
+        <small>{c.note}</small>
+      </div>
+      <div className="ub-panel">
+        <header>
+          <b>{c.bills}</b>
+          <em>{c.example}</em>
+        </header>
+        <ul>
+          {c.rows.map(([what, who, ok]) => (
+            <li key={what}>
+              <div>
+                <b>{what}</b>
+                <small>{who}</small>
+              </div>
+              <em className={ok ? "ok" : "no"}>{ok ? c.yes : c.no}</em>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+function Price({ lang }: { lang: Lang }) {
+  const c = COPY[lang].price;
+  return (
+    <section className="ub-card ub-price">
+      <div>
+        <h2>{c.h}</h2>
+        <p>{c.lead}</p>
+        <ul>
+          {c.points.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ul>
+        <small>{c.note}</small>
+      </div>
+      <dl>
+        {c.plans.map(([much, when]) => (
+          <div key={much}>
+            <dt>
+              <b>{much}</b> {c.month}
+            </dt>
+            <dd>{when}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="ub-price-devs">
+        <div>
+          <h3>{c.devs.h}</h3>
+          <p>{c.devs.text}</p>
+        </div>
+        <a className="ub-btn" href="#console/keys">
+          {c.devs.go}
+        </a>
+      </div>
+    </section>
   );
 }
 

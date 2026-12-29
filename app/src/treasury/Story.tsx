@@ -71,7 +71,9 @@ export function Story({ lang, first, end }: { lang: Lang; first: ReactNode; end:
     if (!live || !step) return;
     let on = true;
     import("./motion").then(({ follow }) => {
-      if (on) motion.current = follow(root.current!, sky.current!, story.current, setNow, setNear);
+      // Whoever left meanwhile took the page away before React says so.
+      if (on && root.current && sky.current)
+        motion.current = follow(root.current, sky.current, story.current, setNow, setNear);
     });
     return () => {
       on = false;
