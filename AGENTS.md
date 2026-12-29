@@ -10,6 +10,7 @@ Needs Node.js 22+. For contracts, also Rust with the `wasm32v1-none` target and 
 cd agent && npm install && npx tsc && npm test    # rules of the agent, no network
 npm run pay:e2e                                   # about 2.5 min, testnet: "all checks passed"
 npm run x402:e2e                                  # about 1 min
+npm run x402:stellar                              # under 1 min, and it needs the Foundation's demo to be up
 npm run orbit:e2e                                 # about 1 min
 npm run treasury:e2e                              # about 2 min
 npm run theft:e2e                                 # about 1.5 min, a thief with the agent's key

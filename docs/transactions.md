@@ -44,7 +44,17 @@ The full runs of 28 and 29 December 2026 on testnet, with the exact code of the 
 | Refused: a service nobody approved, `PayeeNotApproved` | [03035b1e…](https://stellar.expert/explorer/testnet/tx/03035b1edb53961a5650721d8dd5e911399fa725df19d65516397fd676e6997e) |
 | Refused: too much for one payment, `OverMaxPayment` | [bf7b5d15…](https://stellar.expert/explorer/testnet/tx/bf7b5d15e08e0cbbeaa5eb064696214282a571adc2692734bb1098c34ce77b26) |
 
-In the same run the service also misbehaved on purpose: it charged and answered with an error, charged and gave no receipt, and failed before charging. Each time the agent asked the network and knew if it had paid, and what it knew matched what left the treasury to the cent.
+**And from a service that is not ours** (treasury [`CCXOIGHPKFGUF4SFILNPT5O7MS67GRIXXRPY5SEAS34UAN63G52BH4HF`](https://stellar.expert/explorer/testnet/contract/CCXOIGHPKFGUF4SFILNPT5O7MS67GRIXXRPY5SEAS34UAN63G52BH4HF)): the public [x402 demo](https://stellar.org/x402-demo) of the Stellar Development Foundation, which charges one cent. It takes Circle's test dollar, so this treasury keeps that one.
+
+| Step | Transaction |
+|---|---|
+| Refused: the owner had not approved that seller, `PayeeNotApproved` | [0f00443c…](https://stellar.expert/explorer/testnet/tx/0f00443c16016b28b05f9bffaf628cf686a5caf274bab18fcbfb3a6a1c570b1b) |
+| The owner approves it once | [1f9ca77d…](https://stellar.expert/explorer/testnet/tx/1f9ca77dcdd5635894eb4ef5b98db0513a4bd0db1eeff8c18d1485194e1308de) |
+| The treasury buys from it. The Foundation's facilitator sent it and paid the fee | [0e07f77c…](https://stellar.expert/explorer/testnet/tx/0e07f77c4e9ccfc020f26006eb03ac5693cefb81d1c1663607ea385d1a8e470c) |
+
+`npm run x402:stellar` does it again in under a minute, if their demo is up.
+
+In the first run, with our own service, it also misbehaved on purpose: it charged and answered with an error, charged and gave no receipt, and failed before charging. Each time the agent asked the network and knew if it had paid, and what it knew matched what left the treasury to the cent.
 
 **There and back** (treasury [`CAZITLNFF37JFRNFKWNE4FX5SEJSODDAW4GPGGUXRWGGZPVKOQBVAHHT`](https://stellar.expert/explorer/testnet/contract/CAZITLNFF37JFRNFKWNE4FX5SEJSODDAW4GPGGUXRWGGZPVKOQBVAHHT))
 

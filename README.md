@@ -67,7 +67,7 @@ cd upbeat/app && npm install && npm run dev     # http://localhost:5173
 
 "See one running" opens [this treasury](https://stellar.expert/explorer/testnet/contract/CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K) instead.
 
-<details><summary><b>From a terminal</b>: ten runs on testnet, one to three minutes each, and the tests</summary>
+<details><summary><b>From a terminal</b>: eleven runs on testnet, one to three minutes each, and the tests</summary>
 
 In `agent/`, after `npm install`:
 
@@ -77,6 +77,7 @@ npm run theft:e2e       # a thief with the agent's key against the rules
 npm run bill:e2e        # the same thief, when only bills signed by the supplier are paid
 npm run pay:e2e         # pays on five networks, then tries to break each rule
 npm run x402:e2e        # buys from a paid service through the public x402.org facilitator, which is not always up
+npm run x402:stellar    # buys from a service that is not ours: the x402 demo of the Stellar Foundation
 npm run orbit:e2e       # pays on Arc, and brings dollars back from Arc
 npm run api:e2e         # the HTTP API and an AI's connection, each with a key that has limits
 npm run signin:e2e      # an owner who signs in, and comes back from another computer
@@ -211,7 +212,7 @@ So set the limit for **what you pay in a day, not for what you have**. The team 
 ### The rest of the pieces
 
 - **Payments to other networks.** The contract itself burns the dollars through Circle's [CCTP](https://developers.stellar.org/docs/tokens/cross-chain-transfers), and Circle delivers them and takes its fee from the amount.
-- **Payments on Stellar, and x402.** The treasury is also a [contract account](https://developers.stellar.org/docs/build/guides/contract-accounts). When a service asks for money with [x402](https://developers.stellar.org/docs/build/agentic-payments/x402), the agent signs with the official client, and the dollar contract asks the treasury if it agrees: only to an approved account, inside the same limits.
+- **Payments on Stellar, and x402.** The treasury is also a [contract account](https://developers.stellar.org/docs/build/guides/contract-accounts). When a service asks for money with [x402](https://developers.stellar.org/docs/build/agentic-payments/x402), the agent signs with the official client, and the dollar contract asks the treasury if it agrees: only to an approved account, inside the same limits. On 29 December it [bought from a service that is not ours](https://stellar.expert/explorer/testnet/tx/0e07f77c4e9ccfc020f26006eb03ac5693cefb81d1c1663607ea385d1a8e470c), the public [x402 demo](https://stellar.org/x402-demo) of the Stellar Development Foundation, after [refusing to](docs/transactions.md) until the owner approved it.
 - **The agent** ([`rules.ts`](agent/src/treasury/rules.ts)) follows fixed rules that anyone can read, with no language model: the same numbers always give the same move.
 - **Why Stellar.** Yield, price, limits and the payment are checked by contracts on one network, in seconds, and its accounts already know how to ask for two signatures. Other networks are only destinations.
 
@@ -317,8 +318,8 @@ A demo treasury belongs to one browser. To come back from any computer, the owne
 
 | | |
 |---|---|
-| **Real, on testnet** | The contract, every move and refusal, Circle's CCTP and each delivery, Blend and DeFindex, the Reflector price, the x402.org facilitator |
-| **Simulated** | The money is test money. Suppliers and bills are examples. The x402 service that sells is ours and runs on your computer |
+| **Real, on testnet** | The contract, every move and refusal, Circle's CCTP and each delivery, Blend and DeFindex, the Reflector price, the x402.org facilitator, and a purchase from the Stellar Foundation's own x402 service |
+| **Simulated** | The money is test money. Suppliers and bills are examples. In `npm run x402:e2e` the service that sells is ours, so that it can misbehave. In `npm run x402:stellar` it is the Stellar Foundation's |
 | **Only on testnet** | Blend's test dollar and Circle's test dollar are different tokens, so our [exchange](contracts/test-exchange) swaps them one to one inside the payment. On mainnet both are the same USDC and this step is off |
 | **Rates** | Testnet rates say nothing about mainnet rates |
 

@@ -1,0 +1,51 @@
+{
+  "at": "2026-12-29T18:00:29.201Z",
+  "service": "https://stellar.org/x402-demo/api/protected/testnet",
+  "treasury": "CCXOIGHPKFGUF4SFILNPT5O7MS67GRIXXRPY5SEAS34UAN63G52BH4HF",
+  "log": [
+    {
+      "step": "A treasury that spends one dollar a day at most, and five cents at a time",
+      "ok": true,
+      "result": "CCXOIGHPKFGUF4SFILNPT5O7MS67GRIXXRPY5SEAS34UAN63G52BH4HF",
+      "tx": "0d86c569c199fbe846a4b76708eef8981f998bec448550d918287c7026231024"
+    },
+    {
+      "step": "The Foundation's service asks for money",
+      "ok": true,
+      "result": "0.01 dollars"
+    },
+    {
+      "step": "The agent waits: the owner has not approved that seller",
+      "ok": true,
+      "result": "The owner never approved that recipient"
+    },
+    {
+      "step": "And if the agent's key signs anyway, the contract refuses",
+      "ok": true,
+      "result": "refused, PayeeNotApproved",
+      "tx": "0f00443c16016b28b05f9bffaf628cf686a5caf274bab18fcbfb3a6a1c570b1b"
+    },
+    {
+      "step": "The owner approves it, once",
+      "ok": true,
+      "result": "GCHEI4PQEFJOA27MNZRPQNLGURS6KASW76X5UZCUZIXCOJLKXYCXOR2W",
+      "tx": "1f9ca77dcdd5635894eb4ef5b98db0513a4bd0db1eeff8c18d1485194e1308de"
+    },
+    {
+      "step": "The treasury buys from it",
+      "ok": true,
+      "result": "0.01 dollars, and the service answered",
+      "tx": "0e07f77c4e9ccfc020f26006eb03ac5693cefb81d1c1663607ea385d1a8e470c"
+    },
+    {
+      "step": "Their facilitator sent it and paid the fee",
+      "ok": true,
+      "result": "GA6THKUY2XJZOBRFMEQMMEADSCQLCZ2QMQWAWMMDXBTE7SARKAXVH7TL"
+    },
+    {
+      "step": "It counts toward the daily limit",
+      "ok": true,
+      "result": "0.01 dollars used"
+    }
+  ]
+}
