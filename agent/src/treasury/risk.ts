@@ -7,6 +7,7 @@ import { worstCase, type Policy } from "./rules.ts";
 /** What this needs to know. `View` of sdk.ts has it. */
 export type Picture = {
   paused: boolean;
+  signedOnly?: boolean;
   balance: { total: number; ready: number };
   limits: { cap: number; minIdle: number; maxPayment?: number; used: number };
   recipients: { allowed: boolean; name: string }[];
@@ -20,6 +21,7 @@ export function outlook(v: Picture, change: Change = {}) {
   const w = worstCase({
     paused: v.paused,
     pays: true,
+    gate: v.signedOnly ? "on" : undefined,
     maxPayment: l.maxPayment,
     minIdle: l.minIdle,
     cap: l.cap,

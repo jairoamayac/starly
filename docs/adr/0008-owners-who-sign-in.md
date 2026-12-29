@@ -10,7 +10,7 @@ A demo keeps the owner's key in the browser. That is good for trying it in half 
 ## Options
 
 1. A Stellar wallet they already have.
-2. Passkeys, with a contract that checks them.
+2. Passkeys, with a contract of their own that checks them.
 3. An email and a code, with the key kept by a specialist (Privy).
 
 ## Decision
@@ -30,7 +30,7 @@ Options 1 and 3, next to the demo and not instead of it. Whoever has a wallet us
 
 - **Good**: The owner's key is never in the page, and people can come back from any computer.
 - **Bad**: With an email, Privy is one more company to trust with the owner's key, and to be available. A treasury has one agent at a time, so two computers cannot work at once. An account can note up to 10 treasuries.
-- Option 2 depends on nobody and needs a new version of the contract. It is the next step before real money.
+- Option 2 depends on nobody. The treasury only asks its owner's address to approve, so a standard smart account with a passkey could be the owner without changing the contract. We have not tried it: it is the next step before real money.
 
 ## How we know it still holds
 

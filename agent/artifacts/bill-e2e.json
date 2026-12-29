@@ -1,93 +1,108 @@
 {
-  "at": "2026-12-29T03:50:33.930Z",
+  "at": "2026-12-29T14:37:09.324Z",
   "wasmHash": "f76011e90917459fb93de80d09ee5be50836f129fb55852feb2d125f826521b9",
   "billGate": "179b788fcb35e9221b18711bee6a0f690f1bf15ad854d984b492a67cf690a2e8",
-  "treasury": "CDORN5WWKSHE2APMSJXBWEON63COPLKVBVWTPDMAYPOOERMURY6OGRXW",
-  "gate": "CD2QKMNRLLC3IN3FU5FCT3YFJMA7V5LNUVHWMPY2S7QRY4V5K6GYE3PU",
+  "treasury": "CCQXIGZGCYVIXFQG22PPNUT7R7PA7AWQCCXQHFEKD35I5JPDVO5N52QI",
+  "gate": "CBUIUQ3FZSUPXKAT52VCEEWVTLDQYUSDU5LEOKAD2LLFY7LD3GQRVOVA",
   "log": [
     {
       "step": "Create the treasury",
       "ok": true,
-      "result": "CDORN5WWKSHE2APMSJXBWEON63COPLKVBVWTPDMAYPOOERMURY6OGRXW",
-      "tx": "63d45b8b5835fd4304f1c5ae18ab76df52bc8d3e60cd5dbeb82491274e02d0a7"
+      "result": "CCQXIGZGCYVIXFQG22PPNUT7R7PA7AWQCCXQHFEKD35I5JPDVO5N52QI",
+      "tx": "0fee256ee5c453b369d1df52ef53cff1892b2b0af0878ae365f4f11c71020ec4"
+    },
+    {
+      "step": "Before, a thief could send out",
+      "ok": true,
+      "result": "up to 450, to that supplier"
     },
     {
       "step": "Create its gate",
       "ok": true,
-      "result": "CD2QKMNRLLC3IN3FU5FCT3YFJMA7V5LNUVHWMPY2S7QRY4V5K6GYE3PU",
-      "tx": "d7e4168fe008152991b70374baa02aebaa20e9be2d2de77556304340ab31f9b8"
+      "result": "CBUIUQ3FZSUPXKAT52VCEEWVTLDQYUSDU5LEOKAD2LLFY7LD3GQRVOVA",
+      "tx": "073a3986bf249e0469845362669262277c3e90432258f0f07a20583392646b10"
     },
     {
       "step": "The owner names the gate as the agent",
       "ok": true,
       "result": "",
-      "tx": "d91ae82f3f144f40dcc167a9773759ce58b4c19182b933e337be836ef06f8a40"
+      "tx": "769c459c7bd096aaeeebb7d278e6d8b7af728eb41b13f9148f77417fa9978477"
+    },
+    {
+      "step": "Now, with the agent's key alone",
+      "ok": true,
+      "result": "0"
     },
     {
       "step": "The agent still puts idle money to work",
       "ok": true,
-      "result": "100 in Blend v2.1",
-      "tx": "275bd8beb08abc9f4d52b42278c4d6d37ba908b836ebc6106d63d2a5dc2de953"
+      "result": "400 in Blend v2.1",
+      "tx": "b7c821f88333da373a49f037c16e0aa5a702087a350193d6292f9e7526e4f280"
     },
     {
-      "step": "And brings it back",
+      "step": "Without a signature the agent does not even try",
       "ok": true,
-      "result": "50 to the treasury",
-      "tx": "1b714df49741298038126e739aeb262d530088b53ed65145da66e923128db71d"
+      "result": "The supplier has not signed that bill"
     },
     {
-      "step": "The supplier signs a bill of 40 and the agent pays it",
+      "step": "It brings back what the bill needs",
       "ok": true,
-      "result": "0x491F1Be0d78D1eC4dddeb49A38E4A0bFCC0055eb",
-      "tx": "a9f68a84a2a144df016548aa2bb9a0f22aaa0a1b81d0b3f84bc27bdb1b83f16e"
+      "result": "10 from Blend v2.1",
+      "tx": "e8aacd3476dd6903a4ea88efff5f3bfe2e147a20b4754ce9b92a8fb4efca4f58"
+    },
+    {
+      "step": "The supplier signs a bill of 60 and the agent pays it",
+      "ok": true,
+      "result": "0x3cb325FC131F628589dA9FdF5f8fCa47E696a2B0",
+      "tx": "da914c76530ba301c6fcb943d48a3526f9422a1a5ee01a01e3fd9f0c7359d6d5"
     },
     {
       "step": "Go around the gate, straight to the treasury",
       "ok": true,
       "result": "refused, NotOwner",
-      "tx": "2926d0dc35a93eeb9a99bddbed34bb4d63fc49a53496376fca9086d4110e2ce2"
+      "tx": "cfdaa0b1c77b321628a518b785354d37cf5ab3d282246037cd62bd7d474417dd"
     },
     {
       "step": "Invent a bill and sign it themselves",
       "ok": true,
       "result": "refused, PayeeNotApproved",
-      "tx": "981003c7426a4b2820c87879f25dea3946aec8b129b39f53358d24e30ced76a2"
+      "tx": "2f2f9560998e69fd8d2ff6df54ff9991b20c06addb08bd53fac3fe37c448e196"
     },
     {
-      "step": "Raise a real bill from 40 to 100",
+      "step": "Raise a real bill from 60 to 100",
       "ok": true,
       "result": "refused, PayeeNotApproved",
-      "tx": "6f765aeb5ad97d7fea92c09067b120c19fb8f0c4f4bd69682246c6edae8fa004"
+      "tx": "fc208eeaa2a827200670aa182f22263a5a559f342355fb5c5a9850cc68b86b44"
     },
     {
       "step": "Collect the same bill twice",
       "ok": true,
       "result": "refused, AlreadyPaid",
-      "tx": "ddcf95583cd650753b8c6e62073414e3ad958a0c53ff42671a292293c00b7949"
+      "tx": "89102b2913458f1b2cf1887a6ec499a8eeff7aef4240ee7fbe503281025aa710"
     },
     {
       "step": "Use a bill whose last day went by",
       "ok": true,
       "result": "refused, BillExpired",
-      "tx": "dc7f55f3cbd008dbfc8c97f0af96f3264bff1ff8e5a597b63247b3862d1c7a80"
+      "tx": "53b8e23fe364309f983304d982b6efc00ca858c6d2e1d2ba977f6166074fd2f0"
     },
     {
       "step": "Use a bill that the supplier signed for another treasury",
       "ok": true,
       "result": "refused, PayeeNotApproved",
-      "tx": "e1f7d59866e2c26b494b7fdc6e6b478cf1c5dd036ac0a41bd50e24194bd70b1b"
+      "tx": "40ef7a0a3cf1cb716d672c92e231231190310e86b8762c89a4c277420d88e853"
     },
     {
       "step": "What left is the one bill that the supplier signed",
       "ok": true,
-      "result": "40.00 of 500"
+      "result": "60.00 of 500"
     },
     {
       "step": "It arrived on Base",
       "ok": true,
-      "result": "0x491F1Be0d78D1eC4dddeb49A38E4A0bFCC0055eb",
-      "tx": "a9f68a84a2a144df016548aa2bb9a0f22aaa0a1b81d0b3f84bc27bdb1b83f16e",
-      "arrival": "https://sepolia.basescan.org/tx/0xadc96e0fb62c26f07e504a3805c2dc0dba203ecec2a058c93f5696d79418e01d"
+      "result": "0x3cb325FC131F628589dA9FdF5f8fCa47E696a2B0",
+      "tx": "da914c76530ba301c6fcb943d48a3526f9422a1a5ee01a01e3fd9f0c7359d6d5",
+      "arrival": "https://sepolia.basescan.org/tx/0x96af78d83d1355a2ec99bd4b3a12c2dcaa03ffafa833dbf7d23686535bb246ad"
     }
   ]
 }

@@ -469,11 +469,16 @@ test("whoever reads in Spanish gets every no in Spanish", () => {
     lostAt: now - 90_000_000,
   };
   said.push(refusal({ ...p, spends: [lost] }, null, "pay", now, { ...b, network: "stellar" })!.reason);
-  for (const over of [{ to: "x" }, { amount: -1 }, { reference: "" }, { amount: 1.0000001 }])
+  for (const over of [{ to: "x" }, { amount: -1 }, { reference: "" }, { amount: 1.0000001 }, { due: 5 }])
     assert.throws(
       () => billOf({ ...b, ...over }),
       (e: Error) => !!said.push(e.message),
     );
+  said.push(
+    "The supplier has not signed that bill",
+    "The last day to pay that bill went by",
+    "This treasury only pays signed bills. Turn that off in its rules first",
+  );
   for (const r of said) {
     assert.notEqual(reasonIn("es", r), r, `Still in English: ${r}`);
     assert.equal(reasonIn("en", r), r);

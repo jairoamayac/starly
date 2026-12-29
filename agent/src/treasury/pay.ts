@@ -8,6 +8,7 @@
  */
 import { Contract, Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { Refused, fromHex, toUnits, type Noted, type Sent, type Signer, type Treasury } from "./core.ts";
+import { createGate } from "./bill.ts";
 import { REPLACED, decidePay, gather, payeeKey, type Bill, type PayPlan, type TreasuryState } from "./rules.ts";
 import {
   STELLAR,
@@ -22,6 +23,7 @@ import {
 export { decidePay, held, type Bill, type PayPlan } from "./rules.ts";
 
 export function createPayer(t: Treasury, x: Crosschain) {
+  const gates = createGate(t, x);
   const u32 = (v: number) => xdr.ScVal.scvU32(v);
   const bytes = (b: Uint8Array) => xdr.ScVal.scvBytes(b as any);
   const i128 = (n: number) => nativeToScVal(toUnits(n), { type: "i128" });
@@ -70,6 +72,18 @@ export function createPayer(t: Treasury, x: Crosschain) {
     const [s, fee] = await Promise.all([t.state(id), feeFor(b)]);
     const plan = s.agent === agent.publicKey() ? await planOf(s, b, fee) : REPLACED;
     if (plan.do === "wait") return { plan, done: false };
+    if (plan.do === "pay" && s.gate) {
+      const { amount, reference: number, signature, due } = b as Required<Bill>,
+        sentAt = Date.now();
+      const { hash } = await gates.pay(agent, s.gate, {
+        network: networkByDomain(b.domain)!,
+        amount,
+        number,
+        signature,
+        due,
+      });
+      return { plan, hash, sentAt, done: true };
+    }
     if (plan.do === "pay") {
       const home = b.domain === STELLAR.domain;
       if (!home && t.cfg.cctp.exchange) await x.stock(agent, b.amount); // testnet only
@@ -79,7 +93,7 @@ export function createPayer(t: Treasury, x: Crosschain) {
         : t.call(agent, id, "pay", ...args(b, plan.fee, plan.reason)));
       return { plan, hash, sentAt, done: true };
     }
-    return { plan, hash: (await t.agentMove(agent, id, plan)).hash, done: false };
+    return { plan, hash: (await t.agentMove(agent, s.gate ?? id, plan)).hash, done: false };
   }
 
   /** Bring back what is missing, place by place, and pay. Stops at the first reason to wait. */

@@ -2,7 +2,8 @@
  * Walks the app as a person would, in a real Chrome and on testnet: npm run walk
  *
  * It builds the page, opens it on a phone in Spanish and on a computer in English, and presses
- * the buttons. The treasury, the ways in and the signed bills are walked at the same time, each in its own Chrome.
+ * the buttons. The treasury, the ways in and the signed bills (inside a treasury, and the page to cheat them)
+ * are walked at the same time, each in its own Chrome.
  * One line per check; it exits with 1 if any fails. Needs Chrome (CHROME_PATH if it is somewhere
  * unusual). About a minute. With SHOTS=folder it leaves pictures of what it saw.
  */
@@ -217,7 +218,7 @@ async function walk(device, { lang, width, height, theme }, part) {
       source:
         `if (location.protocol !== "about:") { localStorage.lang ??= "${lang}"; localStorage.theme ??= "${theme}"; }` +
         'addEventListener("message", (e) => { if (e.data?.source === "FREIGHTER_EXTERNAL_MSG_REQUEST") toExtension(JSON.stringify(e.data)); })' +
-        (part === "bills" && device === "computer"
+        (/bills|signed/.test(part) && device === "computer"
           ? ";window.ethereum = { n: 0, answers: {}, request(q) { return new Promise((r) => { this.answers[++this.n] = r; toExtension(JSON.stringify({ ...q, ethereum: this.n })); }); } };"
           : ""),
     });
@@ -259,6 +260,12 @@ async function walk(device, { lang, width, height, theme }, part) {
         "document.querySelector('.ub-balance dd').innerText.match(/[1-9]/) && !document.querySelector('.ub-spin')",
         90,
       );
+      await press(".ub-guide .gold", T("Give it the bill", "Darle la factura"));
+      await until(
+        "the guided payment reaches Base",
+        "JSON.parse(localStorage.getItem('upbeat_demo')).transfers?.[0]?.stage === 'arrived' && document.querySelector('.ub-guide li p a') && !document.querySelector('.ub-spin')",
+        180,
+      );
       await press(".ub-tabs button", T("Send", "Enviar"));
       const bill = async (amount) => {
         await type(".ub-send .ub-fields input", amount);
@@ -267,7 +274,7 @@ async function walk(device, { lang, width, height, theme }, part) {
       await bill("80");
       await until(
         "a bill on Base is paid, and its dollars arrive",
-        "document.querySelector('.ub-took') && !document.querySelector('.ub-spin')",
+        "document.querySelector('.ub-took') && JSON.parse(localStorage.getItem('upbeat_demo')).transfers?.some((x) => x.amount === 80 && x.stage === 'arrived') && !document.querySelector('.ub-spin')",
         180,
       );
       await bill("120");
@@ -417,6 +424,123 @@ async function walk(device, { lang, width, height, theme }, part) {
       );
       await press(".ub-try .gold");
       await until("and says the answer in words", "document.querySelector('.ub-said')?.innerText.length > 10", 30);
+    } else if (part === "signed") {
+      // The lock in the app: the owner turns it on, and the supplier signs from a link.
+      const saved = "JSON.parse(localStorage.getItem('upbeat_demo'))",
+        tab = (en, es) => press(".ub-tabs button", T(en, es));
+      await press(".on-story main .ub-btn");
+      await until("a demo opens", TREASURY, 120);
+      await tab("Rules", "Reglas");
+      await until(
+        "before, a thief could send money to the supplier",
+        "document.querySelector('.ub-worst div:nth-child(2) dd').innerText.match(/[1-9]/)",
+      );
+      await shot("lock-off");
+      await press(".ub-lock .ub-btn.gold");
+      await until(
+        "with the lock on, the stolen key takes out nothing",
+        "document.querySelector('.ub-lock.lilac') && !document.querySelector('.ub-worst div:nth-child(2) dd').innerText.match(/[1-9]/) && !document.querySelector('.ub-spin')",
+        60,
+      );
+      await shot("lock-on");
+      await fits("in the rules");
+      for (const [what, en, es, code] of [
+        [
+          "a stranger's bill, signed by the thief",
+          "Pay someone you never approved",
+          "Pagarle a alguien que nunca aprobaste",
+          "PayeeNotApproved",
+        ],
+        ["more than the limit", "Go over the limit", "Pasarse del límite", "OverCap"],
+      ]) {
+        await press(".ub-tries button", T(en, es));
+        await until(
+          `the network refuses ${what}`,
+          `${saved}.refusals[0]?.rule === "${code}" && !document.querySelector('.ub-spin')`,
+          60,
+        );
+      }
+      await tab("Overview", "Resumen");
+      await press(".ub-guide .gold");
+      await until(
+        "the same agent still puts money to work",
+        "document.querySelector('.ub-balance dd').innerText.match(/[1-9]/) && !document.querySelector('.ub-spin')",
+        90,
+      );
+      await tab("Send", "Enviar");
+      say(!(await see("!!document.querySelector('.ub-send .ub-fields')")), "nobody can type a bill by hand now");
+      await type(".ub-asked input", "Walk & Co");
+      await shot("ask");
+      await fits("where it asks for a bill");
+      const ask = await see("document.querySelector('.ub-asked a.ub-btn').href");
+      await see(`location.href = ${JSON.stringify(ask)}`);
+      await until(
+        "the link opens a page for the supplier",
+        "document.querySelector('.ub-sign') && document.querySelector('h1').innerText.includes('Walk & Co')",
+      );
+      await type(".ub-sign label:nth-of-type(1) input", "Studio Norte");
+      await type(".ub-sign .ub-fields label:nth-child(1) input", "45");
+      await type(".ub-sign .ub-fields label:nth-child(2) input", "sn - 7");
+      await shot("sign");
+      await fits("on the supplier's page");
+      await press(".ub-sign .ub-btn.gold");
+      await until(
+        "they sign it",
+        "document.querySelector('.ub-bill.signed') && document.querySelector('a.ub-btn[href^=\"#signed\"]')",
+        20,
+      );
+      await shot("signed");
+      const back = await see("document.querySelector('a.ub-btn[href^=\"#signed\"]').href");
+      if (device === "computer")
+        say(
+          (await see("document.querySelector('.ub-bill small').innerText"))
+            .toLowerCase()
+            .includes(supplier.address.slice(-4).toLowerCase()),
+          "with a wallet of their own",
+        );
+      const who = "document.querySelector('.ub-asked .ub-bill small')?.innerText";
+      await see(`location.href = ${JSON.stringify(back.replace("amount=45", "amount=95"))}`);
+      await until("the company can open it", who, 30);
+      const forged = await see(who);
+      await see(`location.href = ${JSON.stringify(back)}`);
+      await until(
+        "a bill that was changed on the way shows another signer",
+        `${who} && ${who} !== ${JSON.stringify(forged)}`,
+      );
+      await shot("came");
+      await fits("with the signed bill");
+      await press(".ub-asked .ub-btn.gold");
+      await until(
+        "the owner approves them once, and the agent pays",
+        `${saved}.transfers?.[0]?.agent?.reference === "SN-7" && !document.querySelector('.ub-spin')`,
+        120,
+      );
+      await until("and it reaches the supplier on Base", `${saved}.transfers[0].stage === "arrived"`, 180);
+      say((await see("location.hash")) === "#treasury", "the signed link is gone from the address");
+      await type(".ub-asked label:nth-of-type(2) input", back);
+      await until("the same bill does not go twice", "document.querySelector('.ub-asked .ub-err')", 10);
+      await tab("Rules", "Reglas");
+      await press(".ub-lock .ub-btn");
+      await until(
+        "the owner can turn it off",
+        "!document.querySelector('.ub-lock.lilac') && !document.querySelector('.ub-spin')",
+        60,
+      );
+      await tab("Overview", "Resumen");
+      await press("main button", T("Pause", "Pausar"));
+      await until(
+        "the agent can be paused",
+        `[...document.querySelectorAll('main button')].some((x) => x.innerText.includes(${JSON.stringify(T("Resume", "Reanudar"))}))`,
+        60,
+      );
+      await tab("Send", "Enviar");
+      await shot("paused");
+      await press(".ub-note .ub-btn.gold", T("Resume", "Reanudar"));
+      await until(
+        "and wakes up from the page that pays",
+        "!document.querySelector('.ub-note') && document.querySelector('.ub-send')",
+        60,
+      );
     } else if (part === "bills") {
       const lab = "JSON.parse(localStorage.getItem('upbeat_bills'))";
       await press(".ub-signed a.ub-btn");
@@ -509,7 +633,7 @@ const phone = { lang: "es", width: 390, height: 844, theme: "dark" },
   computer = { lang: "en", width: 1280, height: 860, theme: "light" };
 // One part alone: npm run walk -- bills
 const only = process.argv.slice(2);
-const parts = ["treasury", "email", "wallet", "bills"].filter((x) => !only.length || only.includes(x));
+const parts = ["treasury", "email", "wallet", "signed", "bills"].filter((x) => !only.length || only.includes(x));
 const walks = parts.flatMap((part) => [() => walk("phone", phone, part), () => walk("computer", computer, part)]);
 // Six browsers drown a small machine and eight drown a big one, and wallets give up on a page that takes 2 seconds to answer.
 const lane = async () => {

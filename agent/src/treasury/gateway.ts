@@ -414,7 +414,14 @@ export type Gateway = ReturnType<typeof createGateway>;
 
 /** Checked by the kit itself, and with the network always written. */
 function paymentOf(body: any): Payment & { network: NetworkId } {
-  const p = { to: body.to, amount: body.amount, reference: body.reference, network: body.network ?? "stellar" };
+  const p = {
+    to: body.to,
+    amount: body.amount,
+    reference: body.reference,
+    network: body.network ?? "stellar",
+    signature: body.signature,
+    due: body.due,
+  };
   const { reference } = billOf(p);
   // One way to write each address and each number, so that upper and lower case are the same bill.
   return { ...p, reference, to: /^0x/i.test(p.to) ? p.to.toLowerCase() : p.to };

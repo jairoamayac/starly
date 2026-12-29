@@ -15,6 +15,13 @@ export function reasonIn(lang: "en" | "es", r: string): string {
     [/^Bill (.+) from (.+) needs it$/, "Lo necesita la factura $1 de $2"],
     [/^Bill (.+) from (.+)$/, "Factura $1 de $2"],
     [/^The owner never approved that recipient$/, "El dueño nunca aprobó a ese destinatario"],
+    [/^The supplier has not signed that bill$/, "El proveedor no ha firmado esa factura"],
+    [/^The last day to pay that bill went by$/, "Ya pasó el último día para pagar esa factura"],
+    [
+      /^This treasury only pays signed bills\. Turn that off in its rules first$/,
+      "Esta tesorería solo paga facturas firmadas. Primero apágalo en sus reglas",
+    ],
+    [/^A signed bill needs .+$/, "A la factura firmada le falta la firma o su último día"],
     [/^The owner switched (.+) off$/, "El dueño apagó a $1"],
     [/^(\S+) is over the limit of (\S+) for one payment$/, "$1 supera el límite de $2 por pago"],
     [/^(\S+) is over the whole daily limit of (\S+)$/, "$1 supera todo el límite diario de $2"],

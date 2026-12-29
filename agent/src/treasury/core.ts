@@ -462,6 +462,22 @@ export function createTreasury(cfg: TreasuryConfig) {
       () => null,
     );
 
+  /**
+   * If a treasury's agent is our bill gate, the key that the gate listens to. The network says
+   * what code a contract runs and what it was made with, and neither can change.
+   */
+  const gates = new Map<string, string | null>();
+  async function behindGate(agent: string, id: string): Promise<string | null> {
+    if (!StrKey.isValidContract(agent)) return null;
+    if (!gates.has(agent)) {
+      const { entries } = await again(() => server.getLedgerEntries(new Contract(agent).getFootprint())),
+        made = (entries[0]?.val as any)?.contractData.val.instance,
+        with_ = new Map((made?.storage ?? []).map((e: any) => [String(scValToNative(e.key)), scValToNative(e.val)]));
+      const ours = made?.executable.wasmHash && toHex(made.executable.wasmHash.value) === cfg.billGate;
+      gates.set(agent, ours && with_.get("Treasury") === id ? String(with_.get("Agent")) : null);
+    }
+    return gates.get(agent)!;
+  }
   async function state(id: string): Promise<TreasuryState> {
     const s = await read(id, "state");
     const onchain = s.venues as Record<string, { kind: [VenueKind]; address: string; allowed: boolean }>;
@@ -483,7 +499,7 @@ export function createTreasury(cfg: TreasuryConfig) {
       }),
     );
     const pays = !!s.cctp;
-    const price = pays ? await priceOf(s.oracle) : null;
+    const [price, behind] = await Promise.all([pays ? priceOf(s.oracle) : null, behindGate(s.agent, id)]);
     const idle = fromUnits(s.idle);
     const total = idle + venues.reduce((a, v) => a + v.value, 0);
     const cap = fromUnits(s.policy.cap);
@@ -491,7 +507,8 @@ export function createTreasury(cfg: TreasuryConfig) {
     return {
       id,
       owner: s.owner,
-      agent: s.agent,
+      agent: behind ?? s.agent,
+      ...(behind && { gate: s.agent as string }),
       cap,
       used,
       left: Math.max(0, cap - used),
@@ -602,11 +619,11 @@ export function createTreasury(cfg: TreasuryConfig) {
   const ownerRecall = (owner: Signer, id: string, venue: string, amount: number, reason: string) =>
     call(owner, id, "owner_recall", sym(venue), i128(toUnits(amount)), str(reason));
 
-  /** The agent reviews the treasury once and makes at most one move. */
+  /** The agent reviews the treasury once and makes at most one move, through its gate if there is one. */
   async function step(agent: Keypair, id: string, hold = 0): Promise<{ plan: Plan; hash?: string }> {
     const s = await state(id),
       plan = s.agent === agent.publicKey() ? decide(s, hold) : REPLACED;
-    return plan.do === "wait" ? { plan } : { plan, hash: (await agentMove(agent, id, plan)).hash };
+    return plan.do === "wait" ? { plan } : { plan, hash: (await agentMove(agent, s.gate ?? id, plan)).hash };
   }
 
   /**
@@ -867,7 +884,6 @@ export function createTreasury(cfg: TreasuryConfig) {
     return { ...r, id: String(r.result) };
   }
 
-  /** Any other contract of ours, whose constructor only takes addresses. */
   /**
    * The treasuries of an account, written on the account itself: the contract and the ledger
    * where it began. That is how a person finds them from another computer, with no server of ours.
@@ -900,6 +916,7 @@ export function createTreasury(cfg: TreasuryConfig) {
     new DataView(value.buffer).setUint32(32, fromLedger);
     await send(owner, Operation.changeTrust({ asset: usdc }), Operation.manageData({ name, value: value as any }));
   }
+  /** Any other contract of ours, whose constructor only takes addresses. */
   async function deployContract(kp: Keypair, wasmHash: string, addresses: string[]): Promise<Sent & { id: string }> {
     const r = await send(
       kp,

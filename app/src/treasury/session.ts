@@ -7,6 +7,7 @@
  */
 import { Asset, Keypair, Operation } from "@stellar/stellar-sdk";
 import { createTreasury, signatureOf, type Signer } from "../../../agent/src/treasury/core";
+import { createGate, lock } from "../../../agent/src/treasury/bill";
 import { createCrosschain } from "../../../agent/src/treasury/crosschain";
 import { comeBack as back, openDemo as open, takeOver as take } from "../../../agent/src/treasury/demo";
 import { createPayer } from "../../../agent/src/treasury/pay";
@@ -17,6 +18,7 @@ export * from "./store";
 export const t = createTreasury(cfg);
 export const cross = createCrosschain(t);
 export const payer = createPayer(t, cross);
+export const gates = createGate(t, cross);
 
 const signedIn = (address: string): Signer => ({
   publicKey: () => address,
@@ -39,6 +41,12 @@ export const comeBack = async (who: string): Promise<Demo[]> =>
   (await back(t, signedIn(who), projects.all())).map((d) => ({ refusals: [], ...d }));
 /** This browser's agent takes the place of the one that was working somewhere else. */
 export const takeOver = (d: Demo) => take(t, ownerOf(d), d.id);
+
+/** Only signed bills, or any bill inside the rules. Either way the same agent keeps working. */
+export const setLock = (d: Demo, on: boolean): Promise<unknown> => {
+  const agent = Keypair.fromSecret(d.agent);
+  return on ? lock(t, ownerOf(d), agent, d.id) : t.setAgent(ownerOf(d), d.id, agent.publicKey());
+};
 
 /** An account on Stellar that accepts the treasury's dollar, for trying a payment. */
 export async function testAccount(): Promise<string> {

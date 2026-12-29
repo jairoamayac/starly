@@ -272,6 +272,15 @@
                     "minLength": 1,
                     "maxLength": 64,
                     "description": "Your invoice number. Capitals and spaces around it do not matter. Once it is paid from here, the same one is not paid again"
+                  },
+                  "signature": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{130}$",
+                    "description": "Only for a treasury with signedOnly: the supplier's signature, from the link they sent. The contract pays whoever signed, so `to` has to be that address"
+                  },
+                  "due": {
+                    "type": "integer",
+                    "description": "With a signature: the last second it can be paid, as the supplier signed it"
                   }
                 },
                 "required": [
@@ -410,6 +419,15 @@
                     "minLength": 1,
                     "maxLength": 64,
                     "description": "Your invoice number. Capitals and spaces around it do not matter. Once it is paid from here, the same one is not paid again"
+                  },
+                  "signature": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{130}$",
+                    "description": "Only for a treasury with signedOnly: the supplier's signature, from the link they sent. The contract pays whoever signed, so `to` has to be that address"
+                  },
+                  "due": {
+                    "type": "integer",
+                    "description": "With a signature: the last second it can be paid, as the supplier signed it"
                   }
                 },
                 "required": [
@@ -2280,6 +2298,10 @@
                 "type": "string"
               }
             }
+          },
+          "signedOnly": {
+            "type": "boolean",
+            "description": "The agent only pays bills that the supplier signed, so its key alone takes out nothing"
           }
         },
         "required": [
@@ -2291,7 +2313,8 @@
           "limits",
           "recipients",
           "places",
-          "ifAgentKeyIsStolen"
+          "ifAgentKeyIsStolen",
+          "signedOnly"
         ]
       },
       "Check": {

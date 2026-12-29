@@ -128,7 +128,7 @@ function Ready({ lang }: { lang: Lang }) {
   );
 }
 
-/** What we are testing next, on a page of its own. The app's treasury does not use it. */
+/** The lock that is off until the owner turns it on, with a page to try to cheat it. */
 function Signed({ lang }: { lang: Lang }) {
   const c = COPY[lang].signed;
   return (

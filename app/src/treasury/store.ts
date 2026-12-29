@@ -57,6 +57,8 @@ export type Demo = {
   refusals: Refusal[];
   transfers?: Transfer[];
   bills?: Waiting[];
+  /** The name that its suppliers read when they are asked for a signed bill. */
+  company?: string;
 };
 const KEY = "upbeat_demo";
 const OLD_KEY = "confluence_demo_treasury"; // demos opened before the product was renamed

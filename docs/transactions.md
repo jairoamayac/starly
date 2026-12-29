@@ -64,25 +64,25 @@ In the same run the service also misbehaved on purpose: it charged and answered 
 | The new agent puts money to work | [546ae570…](https://stellar.expert/explorer/testnet/tx/546ae570483a2ae5def09152383545bb35a1185ef0ce58ca9608995e1984f071) |
 | The owner pauses it, signing from outside | [15821baf…](https://stellar.expert/explorer/testnet/tx/15821baf763dd2535590def5694352bff6146dd2f6538c3dc143967b394a5e26) |
 
-**Only bills that the supplier signed** (experiment, `npm run bill:e2e`; treasury [`CDORN5WWKSHE2APMSJXBWEON63COPLKVBVWTPDMAYPOOERMURY6OGRXW`](https://stellar.expert/explorer/testnet/contract/CDORN5WWKSHE2APMSJXBWEON63COPLKVBVWTPDMAYPOOERMURY6OGRXW), gate [`CD2QKMNRLLC3IN3FU5FCT3YFJMA7V5LNUVHWMPY2S7QRY4V5K6GYE3PU`](https://stellar.expert/explorer/testnet/contract/CD2QKMNRLLC3IN3FU5FCT3YFJMA7V5LNUVHWMPY2S7QRY4V5K6GYE3PU), 29 December)
+**Only bills that the supplier signed** (`npm run bill:e2e`, with the same code that the app runs; treasury [`CCQXIGZGCYVIXFQG22PPNUT7R7PA7AWQCCXQHFEKD35I5JPDVO5N52QI`](https://stellar.expert/explorer/testnet/contract/CCQXIGZGCYVIXFQG22PPNUT7R7PA7AWQCCXQHFEKD35I5JPDVO5N52QI), gate [`CBUIUQ3FZSUPXKAT52VCEEWVTLDQYUSDU5LEOKAD2LLFY7LD3GQRVOVA`](https://stellar.expert/explorer/testnet/contract/CBUIUQ3FZSUPXKAT52VCEEWVTLDQYUSDU5LEOKAD2LLFY7LD3GQRVOVA))
 
 | Step | Transaction |
 |---|---|
-| The gate is created for that treasury | [d7e4168f…](https://stellar.expert/explorer/testnet/tx/d7e4168fe008152991b70374baa02aebaa20e9be2d2de77556304340ab31f9b8) |
-| The owner names it as the agent | [d91ae82f…](https://stellar.expert/explorer/testnet/tx/d91ae82f3f144f40dcc167a9773759ce58b4c19182b933e337be836ef06f8a40) |
-| The agent still puts idle money to work | [275bd8be…](https://stellar.expert/explorer/testnet/tx/275bd8beb08abc9f4d52b42278c4d6d37ba908b836ebc6106d63d2a5dc2de953) |
-| And brings it back | [1b714df4…](https://stellar.expert/explorer/testnet/tx/1b714df49741298038126e739aeb262d530088b53ed65145da66e923128db71d) |
-| The supplier signs a bill of 40 and the agent pays it | [a9f68a84…](https://stellar.expert/explorer/testnet/tx/a9f68a84a2a144df016548aa2bb9a0f22aaa0a1b81d0b3f84bc27bdb1b83f16e) |
-| It arrives on Base | [0xadc96e0f…](https://sepolia.basescan.org/tx/0xadc96e0fb62c26f07e504a3805c2dc0dba203ecec2a058c93f5696d79418e01d) |
+| The gate is created for that treasury | [073a3986…](https://stellar.expert/explorer/testnet/tx/073a3986bf249e0469845362669262277c3e90432258f0f07a20583392646b10) |
+| The owner names it as the agent | [769c459c…](https://stellar.expert/explorer/testnet/tx/769c459c7bd096aaeeebb7d278e6d8b7af728eb41b13f9148f77417fa9978477) |
+| The agent still puts idle money to work | [b7c821f8…](https://stellar.expert/explorer/testnet/tx/b7c821f88333da373a49f037c16e0aa5a702087a350193d6292f9e7526e4f280) |
+| It brings back what the bill needs | [e8aacd34…](https://stellar.expert/explorer/testnet/tx/e8aacd3476dd6903a4ea88efff5f3bfe2e147a20b4754ce9b92a8fb4efca4f58) |
+| The supplier signs a bill of 60 and the agent pays it | [da914c76…](https://stellar.expert/explorer/testnet/tx/da914c76530ba301c6fcb943d48a3526f9422a1a5ee01a01e3fd9f0c7359d6d5) |
+| It arrives on Base | [0x96af78d8…](https://sepolia.basescan.org/tx/0x96af78d83d1355a2ec99bd4b3a12c2dcaa03ffafa833dbf7d23686535bb246ad) |
 
 | With the agent's key, a thief tries to | Answer | Transaction |
 |---|---|---|
-| Invent a bill and sign it themselves | Error 20, `PayeeNotApproved`: the signature points to the thief | [981003c7…](https://stellar.expert/explorer/testnet/tx/981003c7426a4b2820c87879f25dea3946aec8b129b39f53358d24e30ced76a2) |
-| Raise a real bill from 40 to 100 | Error 20, `PayeeNotApproved`: the signature no longer points to the supplier | [6f765aeb…](https://stellar.expert/explorer/testnet/tx/6f765aeb5ad97d7fea92c09067b120c19fb8f0c4f4bd69682246c6edae8fa004) |
-| Use a bill that the supplier signed for another treasury | Error 20, `PayeeNotApproved` | [e1f7d598…](https://stellar.expert/explorer/testnet/tx/e1f7d59866e2c26b494b7fdc6e6b478cf1c5dd036ac0a41bd50e24194bd70b1b) |
-| Collect the same bill twice | Error 23, `AlreadyPaid` | [ddcf9558…](https://stellar.expert/explorer/testnet/tx/ddcf95583cd650753b8c6e62073414e3ad958a0c53ff42671a292293c00b7949) |
-| Use a bill whose last day went by | Error 101, `BillExpired` | [dc7f55f3…](https://stellar.expert/explorer/testnet/tx/dc7f55f3cbd008dbfc8c97f0af96f3264bff1ff8e5a597b63247b3862d1c7a80) |
-| Go around the gate, straight to the treasury | Refused: only the gate may give orders now | [2926d0dc…](https://stellar.expert/explorer/testnet/tx/2926d0dc35a93eeb9a99bddbed34bb4d63fc49a53496376fca9086d4110e2ce2) |
+| Invent a bill and sign it themselves | Error 20, `PayeeNotApproved`: the signature points to the thief | [2f2f9560…](https://stellar.expert/explorer/testnet/tx/2f2f9560998e69fd8d2ff6df54ff9991b20c06addb08bd53fac3fe37c448e196) |
+| Raise a real bill from 60 to 100 | Error 20, `PayeeNotApproved`: the signature no longer points to the supplier | [fc208eea…](https://stellar.expert/explorer/testnet/tx/fc208eeaa2a827200670aa182f22263a5a559f342355fb5c5a9850cc68b86b44) |
+| Use a bill that the supplier signed for another treasury | Error 20, `PayeeNotApproved` | [40ef7a0a…](https://stellar.expert/explorer/testnet/tx/40ef7a0a3cf1cb716d672c92e231231190310e86b8762c89a4c277420d88e853) |
+| Collect the same bill twice | Error 23, `AlreadyPaid` | [89102b29…](https://stellar.expert/explorer/testnet/tx/89102b2913458f1b2cf1887a6ec499a8eeff7aef4240ee7fbe503281025aa710) |
+| Use a bill whose last day went by | Error 101, `BillExpired` | [53b8e23f…](https://stellar.expert/explorer/testnet/tx/53b8e23fe364309f983304d982b6efc00ca858c6d2e1d2ba977f6166074fd2f0) |
+| Go around the gate, straight to the treasury | Refused: only the gate may give orders now | [cfdaa0b1…](https://stellar.expert/explorer/testnet/tx/cfdaa0b1c77b321628a518b785354d37cf5ab3d282246037cd62bd7d474417dd) |
 
 **The DeFindex vault that a new treasury may use** (made with DeFindex's own factory and strategy, 29 December)
 

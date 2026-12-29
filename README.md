@@ -25,9 +25,9 @@ Upbeat lets the agent do both jobs: it puts the idle dollars to work and pays th
 
 **Try it:** [the app](https://truway-xyz.github.io/upbeat/) opens your own demo treasury with test dollars in about half a minute. No wallet, no account.
 
-**Two companies have signed with our team, and both are willing to use this agent in their own treasuries.** One moves 5 million dollars a year and the other 400,000, by their own figures. [Who they are to us](#business-model-and-market).
+**Two companies have signed with our team, and both are willing to use this agent in their own treasuries.** One moves 5 million dollars a year and the other 400,000, by their own figures. Neither has bought Upbeat yet, because it still runs on test money. [What we can say about them](#business-model-and-market).
 
-**One more lock, still an experiment.** Those 250 went out with made-up bills, so we are testing [a contract that pays only what the supplier signed](#an-experiment-only-bills-that-the-supplier-signed). [Try to cheat it](https://truway-xyz.github.io/upbeat/#bills).
+**One more lock, if you want it.** Those 250 went out with made-up bills. Turn it on and the agent [pays only what the supplier signed](#one-more-lock-only-bills-that-the-supplier-signed): the company sends a link, the supplier signs, and the agent's key alone takes out nothing. [Try to cheat it](https://truway-xyz.github.io/upbeat/#bills).
 
 > Stellar testnet. Not audited. Do not use it with real funds. Built for Stellar Hacks: Full Orbit; not submitted to any other hackathon. Upbeat is independent and is not endorsed by Stellar.
 
@@ -39,8 +39,8 @@ Upbeat lets the agent do both jobs: it puts the idle dollars to work and pays th
 
 | | What you can check | What is still missing |
 |---|---|---|
-| **Working product**, 30 | [Open a demo](https://truway-xyz.github.io/upbeat/) and follow the [seven steps](#how-to-run). Or do not trust this page: [a clean machine on GitHub ran everything](https://github.com/truway-xyz/upbeat/actions/runs/52446025257), eight full runs on testnet and the whole app in a real browser, and `npm run proofs` asks each network about every transaction we link | An audit, mainnet and more than one owner |
-| **Innovation**, 25 | Many projects limit **how much** an agent can spend. So do we, with [one limit for yield, payments and purchases](#what-already-exists-and-what-we-add), and then we [attacked it](#we-stole-the-agents-key). The attack showed the next question, **was that bill real?**, and [an experiment](#an-experiment-only-bills-that-the-supplier-signed) answers it: [sign a bill and try to cheat](https://truway-xyz.github.io/upbeat/#bills). A signature that stops an agent is not new on Stellar either, and [we say who did it first](docs/prior-art.md#a-bill-that-only-the-supplier-can-sign). What we add is whose it is: **the supplier's**, on a company's bill, with the wallet where they get paid on another network | Signed bills are still apart from the main treasury, and no real supplier has signed one yet. The limits of an API key live in the API, a weaker place than the contract |
+| **Working product**, 30 | [Open a demo](https://truway-xyz.github.io/upbeat/) and follow the [steps](#how-to-run). Or do not trust this page: [a clean machine on GitHub ran everything](https://github.com/truway-xyz/upbeat/actions/runs/52446025257), eight full runs on testnet and the whole app in a real browser, and `npm run proofs` asks each network about every transaction we link | An audit, mainnet and more than one owner |
+| **Innovation**, 25 | Many projects limit **how much** an agent can spend. So do we, with [one limit for yield, payments and purchases](#what-already-exists-and-what-we-add), and then we [attacked it](#we-stole-the-agents-key). The attack showed the next question, **was that bill real?**, and [a lock the owner can turn on](#one-more-lock-only-bills-that-the-supplier-signed) answers it: [sign a bill and try to cheat](https://truway-xyz.github.io/upbeat/#bills). A signature that stops an agent is not new on Stellar either, and [we say who did it first](docs/prior-art.md#a-bill-that-only-the-supplier-can-sign). What we add is whose it is: **the supplier's**, on a company's bill, with the wallet where they get paid on another network | Signed bills are still apart from the main treasury, and no real supplier has signed one yet. The limits of an API key live in the API, a weaker place than the contract |
 | **Market fit**, 25 | [Two companies have signed with our team](#business-model-and-market) and are willing to use this agent in their own treasuries: one moves 5 million dollars a year and the other 400,000, by their own figures. [The problem](#the-problem) with its sources, [a price compared with the closest product](#business-model-and-market), and [the numbers](docs/market.md) with the evidence against us | Real use. It runs on testnet, so nobody has moved real money with it or paid for it yet |
 | **Code quality**, 20 | Every rule of the contract has a test that breaks it. A payment is [cut at every step](agent/src/treasury/trip.test.ts), the network [fails on purpose](agent/src/treasury/core.test.ts), and a test keeps the [design](docs/architecture.md) from drifting. `npm run walk` presses the buttons in a real Chrome, on a phone in Spanish and on a computer in English. An [SDK, an API and a console](#for-developers) to build on it | Unit tests of the screens. [We start the testnet runs by hand](.github/workflows/testnet.yml), because a slow network would turn every change red |
 
@@ -55,13 +55,14 @@ cd upbeat/app && npm install && npm run dev     # http://localhost:5173
 
 1. **Open a demo treasury.** In about half a minute your browser creates test accounts, deploys your own contract and deposits test dollars.
 2. **Put it to work.** The agent compares rates and moves money to the best place allowed. It leaves alone the one that pays most, because its reserve was drained: the console's Protocols page shows both.
-3. **Send → The agent pays.** Give it the bill. It brings back what is missing, pays on Base and you follow the trip.
-4. **Pay someone you never approved.** This signs an order with the agent's key, as a thief would. The network rejects it and gives you the link.
-5. **Give it a bill of 120 dollars.** It is over the limit for one payment, so the agent waits and says why. Pay that one yourself, and the rules stay the same.
-6. **Home** shows the most that could leave if the agent's key were stolen. Pause the agent and it drops to zero.
-7. **Activity** shows what moved, who signed it and why.
+3. **Let it pay a bill.** One press gives it a bill of 20 dollars. It pays on Base and you get the proof.
+4. **Try to break a rule.** Each button signs an order with the agent's key, as a thief would. The network rejects it and gives you the link.
+5. **Bring it all back.** The agent is paused and everything returns.
+6. **Rules** shows the most that could leave if the agent's key were stolen. Turn on **Only pay bills the supplier signed** and it drops to zero. Then, in **Send**, copy the link and open it as the supplier.
+7. **Send**, without that lock, takes any bill. It brings back from the yield what a bill needs. Give it one of 120 dollars: it is over the limit for one payment, so the agent waits and says why. Pay that one yourself, and the rules stay the same.
+8. **Activity** shows what moved, who signed it and why.
 
-**[Signed bills](https://truway-xyz.github.io/upbeat/#bills)** has its own page and its own treasury. Sign a bill as the supplier, let the agent pay it, and then try to steal with the agent's key in four ways. Every try is really sent, with its link. If you have a wallet like MetaMask, you can sign with it.
+**[Signed bills](https://truway-xyz.github.io/upbeat/#bills)** is a page apart, with its own treasury, to play both sides in one browser: sign a bill as the supplier, let the agent pay it, and then try to steal with the agent's key in four ways. Every try is really sent, with its link.
 
 "See one running" opens [this treasury](https://stellar.expert/explorer/testnet/contract/CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K) instead.
 
@@ -70,7 +71,7 @@ From a terminal, in `agent/` after `npm install`. The first one takes seconds. T
 ```bash
 npm run proofs          # asks each network about every transaction in this README
 npm run theft:e2e       # a thief with the agent's key against the rules
-npm run bill:e2e        # the same thief, when only bills signed by the supplier are paid (experiment)
+npm run bill:e2e        # the same thief, when only bills signed by the supplier are paid
 npm run pay:e2e         # pays on five networks, then tries to break each rule
 npm run x402:e2e        # buys from a paid service through the public x402.org facilitator, which is not always up
 npm run orbit:e2e       # pays on Arc, and brings dollars back from Arc
@@ -115,21 +116,22 @@ What we add is three questions, where each one starts from what the last one lef
 
 1. **How much can leave?** Yield, bills on six networks and x402 purchases share one daily limit, one minimum that stays ready and one price check. For payments abroad the contract burns the dollars through Circle itself, so the agent never holds them. There is no side door, and [that has a cost](#one-limit-and-what-it-costs).
 2. **Is that number true?** It is on the first screen, and we [stole our own agent's key](#we-stole-the-agents-key) to check it. It said 250, and 250 left.
-3. **Was the bill real?** A limit cannot know, and neither can an AI that only reads the bill, because a false one reads just as well. The supplier knows what they sent. So [our experiment](#an-experiment-only-bills-that-the-supplier-signed) does not judge the bill: it asks for the supplier's signature, inside the contract.
+3. **Was the bill real?** A limit cannot know, and neither can an AI that only reads the bill, because a false one reads just as well. The supplier knows what they sent. So [an optional lock](#one-more-lock-only-bills-that-the-supplier-signed) does not judge the bill: it asks for the supplier's signature, inside the contract.
 
-Asking for a signature is not our idea. The two closest contracts on Stellar:
+Asking for a signature is not our idea. The three closest contracts on Stellar:
 
 | | What an agent pays | Who has to sign |
 |---|---|---|
 | [Beaver402](https://github.com/emirykl/Beaver402), on mainnet and ahead of us in that | Purchases from a paid service, on Stellar | The seller |
 | [Pakta](https://github.com/devmondoss/pakta), which also compares the bill with the order and the receipt | A company's bills, on Stellar | Its own checker, not the supplier |
-| **Our experiment** | A company's bills, on four other networks | **The supplier**, with the wallet that gets paid |
+| [CounterSign](https://github.com/OlsOls4/countersign), in this same event, which also asks the buyer to approve each invoice first | A company's invoices, on Stellar | The supplier, with a new key made for this, resistant to quantum computers |
+| **Upbeat, with the lock on** | A company's bills, on four other networks | **The supplier**, with the wallet they already have and where they get paid |
 
-So nobody at the company, no AI and no software of ours has to guess if the supplier really sent the bill. The signature does not prove that the work was done. In [our search of 29 December 2026](docs/prior-art.md#a-bill-that-only-the-supplier-can-sign) we did not find another one that asks the supplier for it. It is a search, not a proof.
+So nobody at the company, no AI and no software of ours has to guess if the supplier really sent the bill. The signature does not prove that the work was done. What we did not find in [our search of 29 December 2026](docs/prior-art.md#a-bill-that-only-the-supplier-can-sign) is the rest of it: the supplier signs with the wallet they already use on another network, that signature alone says who gets paid, and the money that waits is earning. It is a search, not a proof.
 
 ## Business model and market
 
-**Two companies have signed with our team, and both are willing to use this agent in their own treasuries.** One moves **5 million dollars a year** and the other **400,000**, by their own figures. Who they are and what they signed stays private, and no real money has moved with Upbeat yet.
+**Two companies have signed with our team, and both are willing to use this agent in their own treasuries.** One moves **5 million dollars a year** and the other **400,000**, by their own figures. Who they are and what they signed stays private. Being willing is not buying: neither has paid for Upbeat, and no real money has moved with it yet.
 
 We also build [Truway](https://truway.xyz), where every payment has its receipt and a second person approves it. More than 40 organizations have talked with us about it. We are also in conversations with cattle ranchers and oil palm growers in Colombia and Venezuela, whose money, as we understand it, waits between a sale and the next purchase.
 
@@ -228,15 +230,21 @@ So set the limit for **what you pay in a day, not for what you have**. The team 
 
 **The honest limits of the idea.** A stolen key can still pay the wrong bill to the right person, and spend the little XLM that the agent holds for network fees. And the number is for one period. When the daily limit starts again, the whole limit can leave again, even minutes later if the thief waits for that moment, and so on each period until the owner pauses the agent. The app shows that second figure next to the first. This treasury had a daily limit of 250. The app starts with 500, so there a new demo says "up to $450".
 
-### An experiment: only bills that the supplier signed
+### One more lock: only bills that the supplier signed
 
-In that test 250 dollars still left with made-up bills. [`contracts/bill-gate`](contracts/bill-gate/src/lib.rs) is a small contract that takes the agent's place in a treasury and asks for one more thing: the supplier signs the bill with the wallet that gets paid. The gate never says who to pay. It reads from the signature who made it, and that is the only address it asks to pay. A bill that was invented or changed points to a stranger, and the treasury refuses it.
+In that test 250 dollars still left with made-up bills. So the owner can turn on one more lock, in Rules: from then on the agent only pays a bill that its supplier signed, with the wallet that gets paid.
 
-`npm run bill:e2e` gives the agent's key to the same thief. The supplier's bill of 40 dollars [was paid](https://stellar.expert/explorer/testnet/tx/a9f68a84a2a144df016548aa2bb9a0f22aaa0a1b81d0b3f84bc27bdb1b83f16e) and arrived on Base. A bill that the thief invented [was refused](https://stellar.expert/explorer/testnet/tx/981003c7426a4b2820c87879f25dea3946aec8b129b39f53358d24e30ced76a2), and so were five other tricks. **What left was the 40 dollars that the supplier had signed, and nothing else.** [All of them](docs/transactions.md).
+1. The company copies a link and sends it to the supplier, the way they usually write to each other.
+2. The supplier opens it, writes the bill, signs it with a wallet like MetaMask and sends a link back. No account, and no server of ours in between.
+3. The company opens that link, sees who signed, and gives the bill to the agent. A new supplier is approved once.
 
-**You can do the same without a terminal**, on [its page](https://truway-xyz.github.io/upbeat/#bills), with a test wallet or your own.
+[`contracts/bill-gate`](contracts/bill-gate/src/lib.rs) is what checks it: a small contract that takes the agent's place in the treasury. It never says who to pay. It reads from the signature who made it, and that is the only address it asks to pay. A bill that was invented or changed points to a stranger, and the treasury refuses it. The treasury's own contract did not change.
 
-**This is experimental**: ten tests and a treasury of its own. The app's treasury does not use it, and the main contract did not change. It only works for suppliers with their own wallet on Base, Arbitrum, Arc or Avalanche, and one who helps the thief can still sign false bills, up to the limits ([decision](docs/adr/0010-bills-signed-by-the-supplier.md)).
+`npm run bill:e2e` gives the agent's key to the same thief. Before the lock, up to 450 dollars could leave. With it, the supplier's bill of 60 dollars [was paid](https://stellar.expert/explorer/testnet/tx/da914c76530ba301c6fcb943d48a3526f9422a1a5ee01a01e3fd9f0c7359d6d5) and arrived on Base, a bill that the thief invented [was refused](https://stellar.expert/explorer/testnet/tx/2f2f9560998e69fd8d2ff6df54ff9991b20c06addb08bd53fac3fe37c448e196), and so were five other tricks. **What left was the 60 dollars that the supplier had signed, and nothing else.** [All of them](docs/transactions.md).
+
+[A page apart](https://truway-xyz.github.io/upbeat/#bills) lets you play both sides in one browser, and be the thief.
+
+**What it does not do.** It is off until the owner turns it on, it has ten tests and no audit. It only works for suppliers with their own wallet on Base, Arbitrum, Arc or Avalanche: the owner pays the rest personally. And a supplier who helps the thief can still sign false bills, up to the limits ([decision](docs/adr/0010-bills-signed-by-the-supplier.md)).
 
 ## For developers
 
@@ -325,7 +333,7 @@ A demo treasury belongs to one browser: close it and it is gone. For people who 
 | Reflector price feed | [`CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63`](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63) |
 | Blend v2.1 pool | [`CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q`](https://stellar.expert/explorer/testnet/contract/CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q) |
 | DeFindex vault, [made with its own factory](docs/limits.md) | [`CAMXGOFQKT6GDDGZHJTSOETWZA5QMNPIHQIQSDQOGS2UFNLR7DWY72B4`](https://stellar.expert/explorer/testnet/contract/CAMXGOFQKT6GDDGZHJTSOETWZA5QMNPIHQIQSDQOGS2UFNLR7DWY72B4) |
-| Signed bills (WASM hash, experimental) | `179b788fcb35e9221b18711bee6a0f690f1bf15ad854d984b492a67cf690a2e8` |
+| The lock of signed bills (WASM hash) | `179b788fcb35e9221b18711bee6a0f690f1bf15ad854d984b492a67cf690a2e8` |
 
 [Every transaction](docs/transactions.md): the agent pays on Base, Solana, Arc, Arbitrum and Avalanche, eleven orders that the contract refuses, payments with x402, dollars that come back from Arc, an owner who signs in, and the signed bills. They come from full runs on 28 and 29 December 2026 with that exact code, and `npm run proofs` asks each network about all of them. For example, [the agent pays a supplier on Base](https://stellar.expert/explorer/testnet/tx/00ad40b6c2232325504b434e04506df1209e70cec3cf5ec76e6911a3b045cd04).
 

@@ -291,6 +291,40 @@
   gap: 4px 22px;
 }
 
+.ub-sign {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+}
+.ub-bills-top .ub-sign p {
+  font-size: 15px;
+}
+.ub-asked.first {
+  order: -1;
+}
+.ub-asked .ub-bill-at {
+  margin-block: 6px 12px;
+}
+.ub-asked > :is(.ub-inline, .ub-row) {
+  justify-self: start;
+}
+.ub-lock em {
+  flex: none;
+  padding: 4px 12px;
+  border-radius: 99px;
+  background: var(--sink);
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+.ub-lock.lilac em {
+  background: #0f0f0f;
+  color: #fff;
+}
+.ub-lock .ub-btn {
+  justify-self: start;
+}
+
 @media (max-width: 819px) {
   .ub-bills-top,
   .ub-bills-who {

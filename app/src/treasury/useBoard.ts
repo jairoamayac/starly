@@ -10,25 +10,21 @@ import {
   type Move,
   type TreasuryState,
 } from "../../../agent/src/treasury/core";
-import {
-  addressOf,
-  networkByDomain,
-  networkOf,
-  payeeKey,
-  throwaway,
-  walletBytes,
-} from "../../../agent/src/treasury/crosschain";
+import { addressOf, networkByDomain, networkOf, payeeKey, walletBytes } from "../../../agent/src/treasury/crosschain";
 import { decidePay, held } from "../../../agent/src/treasury/pay";
 import { sameBill, type Bill, type Payee } from "../../../agent/src/treasury/rules";
 import { travel } from "../../../agent/src/treasury/trip";
 import { COPY, money, planText, reasonIn, type Lang } from "./copy";
+import { signWithKey, testSupplier } from "../bills/signer";
 import type { NewPayee } from "./Pay";
 import { isHalfway, type Order } from "./Send";
 import {
   cross,
   demoStore,
+  gates,
   ownerOf,
   payer,
+  setLock,
   t as net,
   takeOver,
   type Demo,
@@ -43,6 +39,7 @@ export type Busy =
   | null
   | "agent"
   | "bring"
+  | "lock"
   | "back"
   | "pause"
   | "limit"
@@ -69,6 +66,9 @@ export type Props = {
   onLeave?: () => void;
   onTab?: (t: Tab) => void;
   onOpen?: () => void;
+  /** The link that opened the page, when it brings a signed bill, and what to do once it was read. */
+  incoming?: string;
+  onTaken?: () => void;
 };
 
 export function useBoard({ lang, tab, id, fromLedger, refusals, transfers = [], demo, save }: Props) {
@@ -230,20 +230,27 @@ export function useBoard({ lang, tab, id, fromLedger, refusals, transfers = [], 
     run(rule, async () => {
       const target = s!.venues.find((v) => v.allowed);
       const blocked = s!.venues.find((v) => !v.allowed);
-      const stranger = networkOf("base");
-      const a =
-        rule === "payee"
-          ? await payer.attemptPay(agent(), id, {
-              domain: stranger.domain,
-              wallet: toHex(walletBytes(stranger, throwaway(stranger))),
-              amount: 5,
-              reference: `TEST-${Date.now()}`,
-            })
-          : rule === "take"
-            ? await net.attemptTake(agent(), id, 10)
-            : rule === "cap"
-              ? await net.attemptAllocate(agent(), id, target!.id, s!.left + 1)
-              : await net.attemptAllocate(agent(), id, blocked!.id, 1);
+      const stranger = networkOf("base"),
+        reference = `TEST-${Date.now()}`,
+        gate = s!.gate;
+      // With the lock on, orders go through it, and a thief needs a signature: here, their own.
+      const steal = () => {
+        const thief = testSupplier(),
+          b = { network: stranger, amount: 5, number: reference, due: Math.floor(Date.now() / 1000) + 3600 },
+          wallet = walletBytes(stranger, thief.address);
+        return gate
+          ? gates.attemptPay(agent(), gate, id, { ...b, signature: signWithKey(thief.key!, id, b) }, wallet)
+          : payer.attemptPay(agent(), id, { domain: stranger.domain, wallet: toHex(wallet), amount: 5, reference });
+      };
+      const put = (place: string, n: number) =>
+        gate ? gates.attemptAllocate(agent(), gate, id, place, n) : net.attemptAllocate(agent(), id, place, n);
+      const a = await (rule === "payee"
+        ? steal()
+        : rule === "take"
+          ? net.attemptTake(agent(), id, 10)
+          : rule === "cap"
+            ? put(target!.id, s!.left + 1)
+            : put(blocked!.id, 1));
       if (!a.refused) throw new Error(c.notDone);
       setLast({ code: a.code, pay: rule === "payee" });
       patch((d) => ({
@@ -467,6 +474,8 @@ export function useBoard({ lang, tab, id, fromLedger, refusals, transfers = [], 
       run("cash", () =>
         to === "out" ? net.withdraw(owner(), id, owner().publicKey(), n) : net.deposit(owner(), id, n),
       ),
+    lockBills: (on: boolean) => run("lock", () => setLock(demo!, on)),
+    setCompany: (company: string) => patch(() => ({ company })),
     pause: () => run("pause", () => net.setPaused(owner(), id, !s!.paused)),
     setPlace: (v: Holding, on: boolean) => run("place_set", () => net.setVenue(owner(), id, v, on)),
     setPayee: (p: Payee, on: boolean) => run("payee_set", () => payer.setPayee(owner(), id, p, on)),

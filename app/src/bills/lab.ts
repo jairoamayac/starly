@@ -4,11 +4,11 @@
  * a payment with a bill that the supplier signed (docs/adr/0010).
  */
 import { Keypair } from "@stellar/stellar-sdk";
-import { createGate, type BillToPay, type SignedBill } from "../../../agent/src/treasury/bill";
+import { lock, type BillToPay, type SignedBill } from "../../../agent/src/treasury/bill";
 import { toHex } from "../../../agent/src/treasury/core";
 import { networkOf, walletBytes } from "../../../agent/src/treasury/crosschain";
 import { openDemo, type SetupStep } from "../../../agent/src/treasury/demo";
-import { cross, payer, t } from "../treasury/session";
+import { cross, gates, payer, t } from "../treasury/session";
 import { askWallet, connect, signWithKey, testSupplier, type Supplier } from "./signer";
 
 export { hasWallet } from "./signer";
@@ -34,7 +34,6 @@ export const base = networkOf("base");
 /** The most that a bill of this test can ask for, and what the thief tries to turn it into. */
 export const MOST = 90;
 const RAISED = 100;
-const gates = createGate(t, cross);
 const KEY = "upbeat_bills";
 export const saved = {
   get(): Lab | null {
@@ -55,15 +54,14 @@ export async function open(done: (s: Step) => void): Promise<Lab> {
   const supplier = testSupplier(),
     d = await openDemo(t, payer, done, undefined, undefined, supplier.address),
     agent = Keypair.fromSecret(d.agent);
-  const gate = await gates.deploy(agent, d.id);
-  await t.setAgent(Keypair.fromSecret(d.owner), d.id, gate.id);
+  const { gate } = await lock(t, Keypair.fromSecret(d.owner), agent, d.id);
   done("gate");
   const { id, owner } = d;
   return {
     id,
     owner,
     agent: d.agent,
-    gate: gate.id,
+    gate,
     supplier,
     began: (await t.state(id)).total,
     paid: [],
@@ -81,7 +79,7 @@ export async function useWallet(l: Lab): Promise<Supplier> {
 }
 const signBill = async (l: Lab, who: Supplier, b: BillToPay): Promise<SignedBill> => ({
   ...b,
-  signature: who.key ? signWithKey(who.key, await gates.message(l.gate, b)) : await askWallet(who.address, l.id, b),
+  signature: who.key ? signWithKey(who.key, l.id, b) : await askWallet(who.address, l.id, b),
 });
 export const week = () => Math.floor(Date.now() / 1000) + 7 * 86_400;
 export const sign = (l: Lab, amount: number) =>

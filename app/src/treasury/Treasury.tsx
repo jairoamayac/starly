@@ -23,6 +23,9 @@ const Board = lazy(() => import("./Board").then((m) => ({ default: m.Board })));
 
 const Console = lazy(() => import("../console/Console"));
 const Bills = lazy(() => import("../bills/Bills"));
+const Sign = lazy(() => import("../bills/Sign"));
+/** A signed bill, back from the supplier: the treasury it was signed for. */
+const signedFor = (hash: string) => (hash.startsWith("#signed?") ? new URLSearchParams(hash.slice(8)).get("t") : null);
 /** What to open: with some rules, with a name (from the console), or whatever that account has. */
 type Wanted = { rules?: Rules; name?: string; who?: string; console?: boolean; again?: boolean };
 /** Google takes the page away: where whoever signs in was going. */
@@ -74,6 +77,15 @@ export default function Treasury() {
     addEventListener("hashchange", on);
     return () => removeEventListener("hashchange", on);
   }, []);
+  // A signed bill opens the treasury it is for, if this browser has it.
+  const billFor = signedFor(address);
+  useEffect(() => {
+    const d = billFor && projects.all().find((x) => x.id === billFor);
+    if (!d) return;
+    projects.use(d);
+    setDemo(d);
+    setTab("send");
+  }, [address]);
   // The same treasury open in two tabs: what one saves, the other shows.
   useEffect(() => {
     const on = () => setDemo(demoStore.get());
@@ -170,9 +182,11 @@ export default function Treasury() {
   const credits = address === "#credits",
     bills = address === "#bills",
     inConsole = isConsole(address),
-    app = address === "#treasury";
+    delivered = !!billFor && projects.all().some((x) => x.id === billFor),
+    signing = !delivered && (billFor !== null || address.startsWith("#sign?")),
+    app = address === "#treasury" || delivered;
   const board = !!shared || (app && !making && !!demo);
-  const welcome = !shared && !credits && !bills && !inConsole && !(app && (making || demo));
+  const welcome = !shared && !credits && !bills && !signing && !inConsole && !(app && (making || demo));
   // Sending needs the owner's key, so a view-only link does not offer it.
   const tabs = shared ? TABS.filter((t) => t !== "send") : TABS;
   const nav = (where: string) => (
@@ -281,6 +295,8 @@ export default function Treasury() {
           </main>
         ) : bills ? (
           <Bills lang={lang} />
+        ) : signing ? (
+          <Sign key={address} lang={lang} link={address} />
         ) : inConsole ? (
           <Console
             lang={lang}
@@ -371,6 +387,12 @@ export default function Treasury() {
                 scrollTo(0, 0);
               }}
               onLeave={leave}
+              incoming={delivered ? address : undefined}
+              onTaken={() => {
+                if (!delivered) return;
+                history.replaceState(null, "", "#treasury"); // so that a reload does not bring it again
+                setAddress("#treasury");
+              }}
             />
           )
         )}

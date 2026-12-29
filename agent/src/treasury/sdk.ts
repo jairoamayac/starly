@@ -30,6 +30,7 @@ import {
   type Arrival,
   type NetworkId,
 } from "./crosschain.ts";
+import { SIGNATURE } from "./bill.ts";
 import { openDemo, type SetupStep } from "./demo.ts";
 import { createPayer } from "./pay.ts";
 import { outlook, type Change, type Outlook } from "./risk.ts";
@@ -53,6 +54,9 @@ export type Payment = {
   /** Your invoice number, in capitals or not. It is what stops the same bill being paid twice. */
   reference: string;
   network?: NetworkId;
+  /** For a treasury that only pays signed bills: what the supplier's wallet signed, and until when it is good, in seconds. */
+  signature?: string;
+  due?: number;
 };
 export type Check = { allowed: boolean; code: string; reason: string; fee: number };
 export type Result =
@@ -114,11 +118,11 @@ export function billOf(p: Payment): Bill {
     amount = dollars(p.amount);
   if (net.kind !== "stellar" && Math.abs(amount * 1e6 - Math.round(amount * 1e6)) > 1e-3)
     throw new BadRequest(`${net.name} takes up to 6 decimals`);
-  return {
-    ...key,
-    amount,
-    reference: label("reference", typeof p.reference === "string" ? billNumber(p.reference) : p.reference),
-  };
+  const reference = label("reference", typeof p.reference === "string" ? billNumber(p.reference) : p.reference);
+  if (p.signature === undefined && p.due === undefined) return { ...key, amount, reference };
+  if (typeof p.signature !== "string" || !SIGNATURE.test(p.signature) || !Number.isSafeInteger(p.due))
+    throw new BadRequest("A signed bill needs its signature (0x and 130 more) and due, in seconds");
+  return { ...key, amount, reference, signature: p.signature, due: p.due! };
 }
 const LIMITS = ["cap", "periodSeconds", "minIdle", "maxPayment", "maxFee", "minPrice"];
 /** A misspelt limit must not pass in silence: the owner would sign believing it is there. */
@@ -202,6 +206,8 @@ export function viewOf(s: TreasuryState) {
     owner: s.owner,
     agent: s.agent,
     paused: s.paused,
+    /** The agent only pays bills that the supplier signed, so its key alone takes out nothing. */
+    signedOnly: !!s.gate,
     balance: { total: s.total, ready: s.idle, working: s.total - s.idle, earned: s.earned },
     limits: { ...rulesOf(s), used: s.used, left: s.left, resetsAt: new Date(s.periodEndsAt).toISOString() },
     recipients: s.payees.map((p) => ({
@@ -327,6 +333,9 @@ export function createUpbeat(config: Partial<TreasuryConfig> = {}) {
               return call("set_paused", nativeToScVal(a.paused));
             case "agent":
               if (a.to === owner) throw new BadRequest("The owner and the agent must be two different accounts");
+              // The lock lives where the agent goes, so naming another one would take it off in silence.
+              if ((await t.state(id)).gate)
+                throw new BadRequest("This treasury only pays signed bills. Turn that off in its rules first");
               return call("set_agent", address(a.to));
             case "deposit":
               return call("deposit", address(owner), amount(a.amount));

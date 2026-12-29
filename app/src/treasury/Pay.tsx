@@ -40,6 +40,7 @@ export function Pay({
   onMine,
   onDrop,
   onTry,
+  signed,
 }: {
   c: Copy;
   lang: Lang;
@@ -62,6 +63,8 @@ export function Pay({
   onMine: (b: Waiting) => void;
   onDrop: (b: Waiting) => void;
   onTry: () => void;
+  /** Bills that come signed by the supplier. */
+  signed: ReactNode;
 }) {
   const l = c.pay;
   const [who, setWho] = useState("");
@@ -104,150 +107,158 @@ export function Pay({
 
   return (
     <div className="ub-cols wide ub-send">
-      <section className="ub-card">
-        <div className="ub-between">
-          <h2>{l.who}</h2>
-          <button className="ub-btn small" disabled={busy} onClick={() => setAdding(!adding)}>
-            {adding ? c.cancel : l.add}
-          </button>
-        </div>
-        {adding && (
-          <Approve
-            c={c}
-            saving={working === "approve"}
-            busy={busy}
-            onSave={async (p) => {
-              if (await onApprove(p)) setAdding(false);
-            }}
-          />
-        )}
-        {!s.payees.length ? (
-          <p className="ub-muted">{l.nobody}</p>
-        ) : (
-          <ul className="ub-payees" role="radiogroup" aria-label={l.who}>
-            {s.payees.map((p) => {
-              const n = networkByDomain(p.domain);
-              return (
-                n && (
-                  <li key={payeeKey(p)} className={p.allowed ? "" : "off"}>
-                    <button
-                      role="radio"
-                      aria-checked={p === chosen}
-                      disabled={!p.allowed || working === "pay"}
-                      onClick={() => setWho(payeeKey(p))}
-                    >
-                      <NetworkLogo id={n.id} size={40} />
-                      <span>
-                        <b>{p.name}</b>
-                        <small>
-                          {n.name} · <code>{short(addressOf(p))}</code>
-                        </small>
-                      </span>
-                    </button>
-                    <button className="ub-btn small" disabled={busy} onClick={() => onSet(p, !p.allowed)}>
-                      {p.allowed ? l.off : l.on}
-                    </button>
-                  </li>
-                )
-              );
-            })}
-          </ul>
-        )}
-        {chosen && net && !adding && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              submit();
-            }}
-          >
-            <div className="ub-fields">
-              <label className="ub-field">
-                <span>{c.amount}</span>
-                <div>
-                  <i>$</i>
-                  <input
-                    inputMode="decimal"
-                    placeholder="0"
-                    value={text}
-                    disabled={working === "pay"}
-                    onChange={(e) => setText(e.target.value)}
-                  />
-                </div>
-              </label>
-              <label className="ub-field">
-                <span>{l.reference}</span>
-                <div>
-                  <input
-                    value={reference}
-                    maxLength={64}
-                    disabled={working === "pay"}
-                    onChange={(e) => setRef(e.target.value)}
-                  />
-                </div>
-              </label>
-            </div>
-            <dl className="ub-sum">
-              <div>
-                <dt>{l.each}</dt>
-                <dd>{usd(s.maxPayment)}</dd>
-              </div>
-              <div>
-                <dt>{l.left}</dt>
-                <dd>{usd(s.left)}</dd>
-              </div>
-              <div>
-                <dt>{l.feeNow}</dt>
-                <dd>
-                  {fee === undefined ? c.send.quoting : fee === null ? c.send.noFee : `${usd(fee)} / ${usd(s.maxFee)}`}
-                </dd>
-              </div>
-            </dl>
-            <button className="ub-btn gold full" disabled={busy}>
-              {working === "pay" ? (
-                <>
-                  <i className="ub-spin" />
-                  {now || l.going}
-                </>
-              ) : (
-                l.go
-              )}
+      <div className="ub-stack">
+        <section className="ub-card">
+          <div className="ub-between">
+            <h2>{l.who}</h2>
+            <button className="ub-btn small" disabled={busy} onClick={() => setAdding(!adding)}>
+              {adding ? c.cancel : l.add}
             </button>
-          </form>
-        )}
-        {bad && (
-          <p className="ub-err" role="alert">
-            {bad}
-          </p>
-        )}
-        {error}
-        {bills.map((b) => {
-          const p = s.payees.find((x) => payeeKey(x) === payeeKey(b));
-          return (
-            <div key={`${payeeKey(b)}${b.reference}`} className="ub-ask" role="status">
-              <p>
-                <b>{l.waits(usd(b.amount), p?.name ?? short(addressOf(b)), b.reference)}</b>
-                {b.why && (
+          </div>
+          {adding && (
+            <Approve
+              c={c}
+              saving={working === "approve"}
+              busy={busy}
+              onSave={async (p) => {
+                if (await onApprove(p)) setAdding(false);
+              }}
+            />
+          )}
+          {!s.payees.length ? (
+            <p className="ub-muted">{l.nobody}</p>
+          ) : (
+            <ul className="ub-payees" role="radiogroup" aria-label={l.who}>
+              {s.payees.map((p) => {
+                const n = networkByDomain(p.domain);
+                return (
+                  n && (
+                    <li key={payeeKey(p)} className={p.allowed ? "" : "off"}>
+                      <button
+                        role="radio"
+                        aria-checked={p === chosen}
+                        disabled={!p.allowed || working === "pay"}
+                        onClick={() => setWho(payeeKey(p))}
+                      >
+                        <NetworkLogo id={n.id} size={40} />
+                        <span>
+                          <b>{p.name}</b>
+                          <small>
+                            {n.name} · <code>{short(addressOf(p))}</code>
+                          </small>
+                        </span>
+                      </button>
+                      <button className="ub-btn small" disabled={busy} onClick={() => onSet(p, !p.allowed)}>
+                        {p.allowed ? l.off : l.on}
+                      </button>
+                    </li>
+                  )
+                );
+              })}
+            </ul>
+          )}
+          {s.gate && <p className="ub-muted">{c.lock.form}</p>}
+          {chosen && net && !adding && !s.gate && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                submit();
+              }}
+            >
+              <div className="ub-fields">
+                <label className="ub-field">
+                  <span>{c.amount}</span>
+                  <div>
+                    <i>$</i>
+                    <input
+                      inputMode="decimal"
+                      placeholder="0"
+                      value={text}
+                      disabled={working === "pay"}
+                      onChange={(e) => setText(e.target.value)}
+                    />
+                  </div>
+                </label>
+                <label className="ub-field">
+                  <span>{l.reference}</span>
+                  <div>
+                    <input
+                      value={reference}
+                      maxLength={64}
+                      disabled={working === "pay"}
+                      onChange={(e) => setRef(e.target.value)}
+                    />
+                  </div>
+                </label>
+              </div>
+              <dl className="ub-sum">
+                <div>
+                  <dt>{l.each}</dt>
+                  <dd>{usd(s.maxPayment)}</dd>
+                </div>
+                <div>
+                  <dt>{l.left}</dt>
+                  <dd>{usd(s.left)}</dd>
+                </div>
+                <div>
+                  <dt>{l.feeNow}</dt>
+                  <dd>
+                    {fee === undefined
+                      ? c.send.quoting
+                      : fee === null
+                        ? c.send.noFee
+                        : `${usd(fee)} / ${usd(s.maxFee)}`}
+                  </dd>
+                </div>
+              </dl>
+              <button className="ub-btn gold full" disabled={busy}>
+                {working === "pay" ? (
                   <>
-                    <br />
-                    {reasonIn(lang, b.why)}. {l.mineNote}
+                    <i className="ub-spin" />
+                    {now || l.going}
                   </>
+                ) : (
+                  l.go
                 )}
-              </p>
-              {b.why && (
-                <button className="ub-btn small ink" disabled={busy} onClick={() => onMine(b)}>
-                  {l.mine}
+              </button>
+            </form>
+          )}
+          {bad && (
+            <p className="ub-err" role="alert">
+              {bad}
+            </p>
+          )}
+          {error}
+          {bills.map((b) => {
+            const p = s.payees.find((x) => payeeKey(x) === payeeKey(b));
+            return (
+              <div key={`${payeeKey(b)}${b.reference}`} className="ub-ask" role="status">
+                <p>
+                  <b>{l.waits(usd(b.amount), p?.name ?? short(addressOf(b)), b.reference)}</b>
+                  {b.why && (
+                    <>
+                      <br />
+                      {reasonIn(lang, b.why)}. {l.mineNote}
+                    </>
+                  )}
+                </p>
+                {b.why && (
+                  <button className="ub-btn small ink" disabled={busy} onClick={() => onMine(b)}>
+                    {l.mine}
+                  </button>
+                )}
+                <button className="ub-btn small" disabled={busy} onClick={() => onPay(b)}>
+                  {c.retry}
                 </button>
-              )}
-              <button className="ub-btn small" disabled={busy} onClick={() => onPay(b)}>
-                {c.retry}
-              </button>
-              <button className="ub-btn small" disabled={busy} onClick={() => onDrop(b)}>
-                {l.drop}
-              </button>
-            </div>
-          );
-        })}
-      </section>
+                <button className="ub-btn small" disabled={busy} onClick={() => onDrop(b)}>
+                  {l.drop}
+                </button>
+              </div>
+            );
+          })}
+        </section>
+        {signed}
+      </div>
       <div className="ub-stack">
         <Trip c={c} usd={usd} x={last} busy={busy} working={working === "pay"} onRetry={() => {}} idle={l.idle} />
         <section className="ub-card">

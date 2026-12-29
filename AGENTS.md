@@ -50,7 +50,7 @@ Over HTTP: `npm run api` starts the API for that treasury and saves two keys in 
 |---|---|
 | `contracts/policy-treasury/src/lib.rs` | The contract: rules, payments and `__check_auth`. Its tests are in `test.rs` |
 | `contracts/policy-treasury/src/cctp.rs`, `oracle.rs` | Interfaces of Circle and Reflector |
-| `contracts/bill-gate`, `agent/src/treasury/bill.ts` | Experiment: only bills that the supplier signed ([decision](docs/adr/0010-bills-signed-by-the-supplier.md)). Only its own page uses it, `app/src/bills`, with a treasury apart from the app's |
+| `contracts/bill-gate`, `agent/src/treasury/bill.ts` | The lock of signed bills, off until the owner turns it on ([decision](docs/adr/0010-bills-signed-by-the-supplier.md)). `state().gate` says if it is on. In `app/src/bills`: `Sign.tsx` is the supplier's page, `Signed.tsx` the company's side, and `Bills.tsx` the page to try to cheat it |
 | `contracts/test-exchange`, `contracts/test-dollars` | Only for testnet |
 | `agent/src/treasury/rules.ts` | What to do and why. Pure functions, imports nothing |
 | `agent/src/treasury/core.ts` | Reads, signatures and sending. `Signer` is whoever can sign: a key, or a person who signed in |

@@ -2196,6 +2196,9 @@ html:has(.ub) {
 .ub-nets.six {
   grid-template-columns: repeat(3, 1fr);
 }
+.ub-nets.four {
+  grid-template-columns: repeat(4, 1fr);
+}
 .ub-nets b {
   font-weight: 600;
 }

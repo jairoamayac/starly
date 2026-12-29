@@ -42,7 +42,13 @@ export type Holding = VenueInfo & { value: number; rate: Rate | null };
 export type TreasuryState = {
   id: string;
   owner: string;
+  /** Whose key gives the orders. */
   agent: string;
+  /**
+   * Our contract that only passes on a payment with a bill the supplier signed
+   * (contracts/bill-gate), when the owner put it between the agent and the treasury.
+   */
+  gate?: string;
   cap: number;
   used: number;
   left: number;
@@ -67,7 +73,7 @@ export type TreasuryState = {
 /** What `worstCase` looks at. */
 export type Exposed = Pick<
   TreasuryState,
-  "paused" | "pays" | "maxPayment" | "minIdle" | "cap" | "left" | "idle" | "total"
+  "paused" | "pays" | "gate" | "maxPayment" | "minIdle" | "cap" | "left" | "idle" | "total"
 > & {
   payees: { allowed: boolean }[];
   venues: { value: number; rate: { available: number } | null }[];
@@ -76,14 +82,15 @@ export type Exposed = Pick<
  * The most that could leave right now if someone stole the agent's key. It follows from the
  * contract's rules: a stranger gets nothing, and approved people get at most what is left of
  * the limit, counting what can be brought back and never the part that must stay ready. The
- * price and the delivery fee can only lower it. theft-e2e.ts tries it for real.
+ * price and the delivery fee can only lower it. theft-e2e.ts tries it for real. If the treasury
+ * only pays signed bills, the key alone takes out nothing: bill-e2e.ts tries that one.
  * `next` is what could follow when the limit starts again, if nobody pauses the agent.
  */
 export function worstCase(s: Exposed): { out: number; next: number; stays: number; people: number } {
   const people = s.payees.filter((p) => p.allowed).length;
   const reach = s.idle + s.venues.reduce((n, v) => n + Math.min(v.value, v.rate?.available ?? v.value), 0);
   const most = (limit: number, money: number) =>
-    s.paused || !s.pays || !people || s.maxPayment <= 0 ? 0 : Math.max(0, Math.min(limit, money - s.minIdle));
+    s.paused || !s.pays || s.gate || !people || s.maxPayment <= 0 ? 0 : Math.max(0, Math.min(limit, money - s.minIdle));
   const out = most(s.left, reach),
     next = most(s.cap, reach - out);
   return { out, next, stays: s.total - out, people };
@@ -202,7 +209,9 @@ export const billNumber = (s: string) =>
     .trim()
     .toUpperCase();
 /** Something to pay. The reference (an invoice number) is what stops it being paid twice. */
-export type Bill = { domain: number; wallet: string; amount: number; reference: string };
+export type Bill = { domain: number; wallet: string; amount: number; reference: string } & Partial<Signature>;
+/** What whoever gets paid adds when they sign it. `due` is the last moment it can be paid, in seconds. */
+export type Signature = { signature: string; due: number };
 export const sameBill = (a: Bill, b: Bill) =>
   payeeKey(a) === payeeKey(b) && billNumber(a.reference) === billNumber(b.reference);
 export type PayPlan =
@@ -216,6 +225,8 @@ const clean = (n: number) => Math.round(n * 1e7) / 1e7;
 export function decidePay(s: TreasuryState, b: Bill, fee: number): PayPlan {
   const wait = (code: string, reason: string): PayPlan => ({ do: "wait", code, reason });
   if (s.paused) return wait("paused", "Paused by the owner");
+  if (s.gate && !b.signature) return wait("not_signed", "The supplier has not signed that bill");
+  if (s.gate && b.due! * 1000 <= Date.now()) return wait("expired", "The last day to pay that bill went by");
   const payee = s.payees.find((p) => payeeKey(p) === payeeKey(b));
   if (!payee) return wait("not_approved", "The owner never approved that recipient");
   if (!payee.allowed) return wait("switched_off", `The owner switched ${payee.name} off`);
@@ -302,7 +313,9 @@ export function held(s: TreasuryState, bills: Bill[]): number {
   return bills
     .filter(
       (b) =>
-        b.amount <= Math.min(s.maxPayment, s.cap) && s.payees.some((p) => p.allowed && payeeKey(p) === payeeKey(b)),
+        (!s.gate || !!b.signature) && // without it the agent cannot pay it, so there is nothing to wait for
+        b.amount <= Math.min(s.maxPayment, s.cap) &&
+        s.payees.some((p) => p.allowed && payeeKey(p) === payeeKey(b)),
     )
     .reduce((n, b) => n + b.amount, 0);
 }

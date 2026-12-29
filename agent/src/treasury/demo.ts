@@ -1,5 +1,6 @@
 /** A treasury to try things with: throwaway keys, test dollars and one approved supplier. */
 import { Keypair } from "@stellar/stellar-sdk";
+import { lock } from "./bill.ts";
 import { again, type Policy, type Signer, type Treasury } from "./core.ts";
 import { networkOf, throwaway } from "./crosschain.ts";
 import type { Payer } from "./pay.ts";
@@ -50,11 +51,12 @@ export async function openDemo(
   };
 }
 
-/** A new agent, made here, takes the place of the one there was, which stops working. */
+/** A new agent, made here, takes the place of the one there was, which stops working. The lock stays if it was on. */
 export async function takeOver(t: Treasury, owner: Signer, id: string): Promise<string> {
   const next = Keypair.random();
   await t.fund(next.publicKey());
-  await t.setAgent(owner, id, next.publicKey());
+  if ((await t.state(id)).gate) await lock(t, owner, next, id);
+  else await t.setAgent(owner, id, next.publicKey());
   return next.secret();
 }
 /**

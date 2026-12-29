@@ -2,7 +2,8 @@
 import { useState, type ReactNode } from "react";
 import { worstCase, type Holding, type TreasuryState } from "../../../agent/src/treasury/core";
 import { pct, type Copy, type Lang } from "./copy";
-import { file, type Demo } from "./session";
+import { networkOf } from "../../../agent/src/treasury/crosschain";
+import { file, t as net, type Demo } from "./session";
 import { noteOf } from "./store";
 import type { Busy } from "./useBoard";
 
@@ -18,13 +19,25 @@ export function Guide({
   busy,
   attempts,
   canStart,
+  canPay,
   canReturn,
+  doing,
+  waits,
+  usd,
   onStart,
+  onPay,
   onBack,
   next,
   error,
 }: {
   c: Copy;
+  usd: (n: number) => string;
+  /** What the agent is doing this second. */
+  doing: string;
+  /** Why the bill has not been paid yet. */
+  waits?: string;
+  canPay: boolean;
+  onPay: () => void;
   demo: Demo;
   started: boolean;
   busy: Busy;
@@ -36,7 +49,14 @@ export function Guide({
   next: ReactNode;
   error: ReactNode;
 }) {
-  const ok = [started, demo.refusals.length > 0, !!demo.returned];
+  const [skip, setSkip] = useState(false);
+  const first = demo.transfers?.find((x) => x.agent),
+    ok = [
+      started,
+      !!first || skip || demo.refusals.length > 0 || !!demo.returned,
+      demo.refusals.length > 0,
+      !!demo.returned,
+    ];
   const now = ok.indexOf(false);
   if (now === -1)
     return (
@@ -48,8 +68,11 @@ export function Guide({
         {next}
       </section>
     );
+  const can = [canStart, canPay, true, canReturn],
+    act = [onStart, onPay, undefined, onBack];
   const steps = [
     ["work", c.g1, c.g1b],
+    ["send", c.gPay, c.gPayB],
     ["stop", c.g2, c.g2b],
     ["back", c.g3, c.g3b],
   ];
@@ -70,32 +93,46 @@ export function Guide({
               <small>{c.stepN(i + 1)}</small>
               <b>{h}</b>
               {i === now && <p>{p}</p>}
+              {i === 1 && first && (
+                <p>
+                  {c.gPaid(usd(first.amount), networkOf(first.net).name, first.stage === "arrived", first.seconds)}{" "}
+                  <a
+                    href={first.landed ? networkOf(first.net).tx(first.landed) : net.link(first.id)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {c.proof}
+                  </a>
+                </p>
+              )}
             </div>
             {ok[i] && <span aria-hidden>✓</span>}
           </li>
         ))}
       </ol>
-      {now === 1 ? (
+      {now === 2 ? (
         attempts
       ) : (
-        <button
-          className="ub-btn gold full"
-          disabled={!!busy || (now === 0 ? !canStart : !canReturn)}
-          onClick={now === 0 ? onStart : onBack}
-        >
-          {busy === "agent" || busy === "back" ? (
+        <button className="ub-btn gold full" disabled={!!busy || !can[now]} onClick={act[now]}>
+          {busy === "agent" || busy === "back" || busy === "pay" ? (
             <>
               <i className="ub-spin" />
-              {busy === "agent" ? c.startBusy : c.bringBusy}
+              {busy === "agent" ? c.startBusy : busy === "pay" ? doing || c.pay.going : c.bringBusy}
             </>
-          ) : now === 0 ? (
-            c.start
           ) : (
-            c.bring
+            [c.start, c.gPayGo, "", c.bring][now]
           )}
         </button>
       )}
       {error}
+      {now === 1 && (
+        <>
+          {waits && <p className="ub-err">{waits}</p>}
+          <button className="ub-inline" disabled={!!busy} onClick={() => setSkip(true)}>
+            {c.gSkip}
+          </button>
+        </>
+      )}
     </section>
   );
 }
@@ -174,7 +211,36 @@ export function Worst({ c, usd, s }: { c: Copy; usd: (n: number) => string; s: T
       <div className="ub-share" aria-hidden>
         <i style={{ width: `${s.total > 0 ? (w.stays / s.total) * 100 : 100}%` }} />
       </div>
-      <p className="ub-muted">{s.paused ? l.paused : l.note}</p>
+      <p className="ub-muted">{s.paused ? l.paused : s.gate ? l.signed : l.note}</p>
+    </section>
+  );
+}
+
+/** The lock of signed bills: the owner turns it on and off, and the number above says what it is worth. */
+export function Lock({ c, on, busy, onSet }: { c: Copy; on: boolean; busy: Busy; onSet?: (on: boolean) => void }) {
+  const l = c.lock;
+  return (
+    <section className={`ub-card ub-lock ${on ? "lilac" : ""}`}>
+      <div className="ub-between">
+        <h2>{l.h}</h2>
+        <em>{on ? l.isOn : l.tag}</em>
+      </div>
+      <p>{on ? l.on : l.off}</p>
+      <p className="ub-muted">{l.needs}</p>
+      {onSet && (
+        <button className={`ub-btn ${on ? "" : "gold"}`} disabled={!!busy} onClick={() => onSet(!on)}>
+          {busy === "lock" ? (
+            <>
+              <i className="ub-spin" />
+              {c.saving}
+            </>
+          ) : on ? (
+            l.turnOff
+          ) : (
+            l.turnOn
+          )}
+        </button>
+      )}
     </section>
   );
 }
@@ -407,7 +473,7 @@ export function Cash({
   );
 }
 
-export function Share({ c, url }: { c: Copy; url: string }) {
+export function Share({ c, url, gold }: { c: Copy; url: string; gold?: boolean }) {
   const [state, setState] = useState<"" | "ok" | "manual">("");
   const copy = () =>
     navigator.clipboard?.writeText(url).then(
@@ -425,7 +491,7 @@ export function Share({ c, url }: { c: Copy; url: string }) {
       </label>
     );
   return (
-    <button className={"ub-btn"} onClick={copy}>
+    <button type="button" className={`ub-btn ${gold ? "gold" : ""}`} onClick={copy}>
       {state === "ok" ? `✓ ${c.copied}` : c.share}
     </button>
   );

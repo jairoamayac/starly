@@ -7,6 +7,7 @@ import { NetworkLogo } from "../treasury/networks";
 import { BILLS } from "./copy";
 import * as lab from "./lab";
 import type { Lab, Step, Trick } from "./lab";
+import { Paper } from "./Paper";
 import "./bills.css";
 
 const REPO = "https://github.com/truway-xyz/upbeat/blob/main/";
@@ -20,7 +21,6 @@ const MEETS: Record<Trick, string> = {
   twice: "AlreadyPaid",
 };
 type Busy = null | "open" | "sign" | "pay" | "own" | Trick;
-const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 export default function Bills({ lang }: { lang: Lang }) {
   const c = BILLS[lang],
@@ -142,44 +142,17 @@ export default function Bills({ lang }: { lang: Lang }) {
     gone = l && has !== null ? Math.max(0, Math.round((l.began - has - sum) * 100) / 100) : 0,
     tried = last && l?.refused[last];
   const paper = (
-    <figure className="ub-bill-at">
-      <article className={`ub-bill ${bill || !l ? "signed" : ""}`}>
-        <header>
-          <b>{c.bill.title}</b>
-          <span>{bill?.number ?? (l ? `INV-${301 + l.paid.length}` : "INV-301")}</span>
-        </header>
-        <strong>{usd(bill?.amount ?? (l && fine ? n : 40))}</strong>
-        <dl>
-          <div>
-            <dt>{c.bill.from}</dt>
-            <dd>{l && !l.supplier.key ? c.bill.own : c.bill.studio}</dd>
-          </div>
-          <div>
-            <dt>{c.bill.to}</dt>
-            <dd>{c.bill.company}</dd>
-          </div>
-          <div>
-            <dt>{c.bill.until}</dt>
-            <dd>{new Date((bill?.due ?? lab.week()) * 1000).toLocaleDateString(lang)}</dd>
-          </div>
-        </dl>
-        <footer>
-          {bill || !l ? (
-            <>
-              <svg viewBox="0 0 150 44" aria-hidden>
-                <path d="M4 32C16 6 26 2 27 14S14 40 24 36 42 10 48 14s-8 22 0 20 12-16 18-16-4 16 4 15 10-14 16-13-2 12 6 11 12-9 20-9 12 6 34-3" />
-              </svg>
-              <small>
-                {c.bill.signed} {short(l?.supplier.address ?? "0x3f1c0000000000000000000000000000000090ab")}
-              </small>
-            </>
-          ) : (
-            <small>{c.bill.not}</small>
-          )}
-        </footer>
-        {paid && <em>{c.bill.stamp}</em>}
-      </article>
-    </figure>
+    <Paper
+      c={c}
+      lang={lang}
+      number={bill?.number ?? (l ? `INV-${301 + l.paid.length}` : "INV-301")}
+      amount={usd(bill?.amount ?? (l && fine ? n : 40))}
+      from={l && !l.supplier.key ? c.bill.own : c.bill.studio}
+      to={c.bill.company}
+      due={bill?.due ?? lab.week()}
+      signer={bill || !l ? (l?.supplier.address ?? "0x3f1c0000000000000000000000000000000090ab") : undefined}
+      paid={!!paid}
+    />
   );
 
   return (

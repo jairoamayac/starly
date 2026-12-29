@@ -1,19 +1,34 @@
 /** A treasury's screen, in four tabs. What it knows and does is in useBoard.ts. */
 import { useState } from "react";
 import { decide } from "../../../agent/src/treasury/core";
+import { networkOf } from "../../../agent/src/treasury/crosschain";
 import { held } from "../../../agent/src/treasury/pay";
 import { signsIn } from "./account";
 import { Activity, record } from "./Activity";
 import { Hop } from "./brand";
-import { Cash, Checks, Guide, Limit, Place, Share, Worst, resets } from "./Cards";
-import { planText } from "./copy";
+import { Signed } from "../bills/Signed";
+import { Cash, Checks, Guide, Limit, Lock, Place, Share, Worst, resets } from "./Cards";
+import { planText, reasonIn } from "./copy";
 import { Pay } from "./Pay";
 import { Send } from "./Send";
 import { shareLink, t as net } from "./session";
 import { useBoard, type Busy, type Props } from "./useBoard";
 
 export function Board(props: Props) {
-  const { lang, tab, id, fromLedger, refusals, transfers = [], demo, onLeave, onTab, onOpen } = props;
+  const {
+    lang,
+    tab,
+    id,
+    fromLedger,
+    refusals,
+    transfers = [],
+    demo,
+    onLeave,
+    onTab,
+    onOpen,
+    incoming,
+    onTaken,
+  } = props;
   const b = useBoard(props);
   const { c, usd, s, mine, moves, busy, down, away, last, way, setWay, now, moving, ownTrips, error } = b;
   const [leaving, setLeaving] = useState(false);
@@ -26,6 +41,8 @@ export function Board(props: Props) {
       </main>
     );
 
+  const payee = s.payees.find((p) => p.allowed && p.domain === networkOf("base").domain),
+    waits = demo?.bills?.find((x) => x.why)?.why;
   const plan = decide(s, held(s, demo?.bills ?? [])),
     bye = demo && signsIn(demo.owner) ? c.signin : c;
   const working = s.total - s.idle >= 0.005 ? s.total - s.idle : 0; // ignore dust
@@ -121,17 +138,24 @@ export function Board(props: Props) {
               <div className="ub-stack">
                 <Guide
                   c={c}
+                  usd={usd}
                   demo={demo}
                   started={demo.started || working > 0.01}
                   busy={busy}
                   attempts={attempts}
                   canStart={plan.do !== "wait" || s.paused}
+                  canPay={!!payee && !s.paused && !s.gate}
                   canReturn={working >= 0.01}
+                  doing={b.now}
+                  waits={waits && reasonIn(lang, waits)}
                   onStart={b.start}
+                  onPay={() =>
+                    b.pay({ domain: payee!.domain, wallet: payee!.wallet, amount: 20, reference: "INV-001" })
+                  }
                   onBack={b.back}
-                  error={err("agent", "back", "cap", "place", "take", "payee")}
+                  error={err("agent", "pay", "back", "cap", "place", "take", "payee")}
                   next={
-                    <button className="ub-btn ink" onClick={() => onTab!("send")}>
+                    <button className="ub-btn ink" onClick={() => onTab!("rules")}>
                       {c.next}
                     </button>
                   }
@@ -193,7 +217,15 @@ export function Board(props: Props) {
             <h1>{c.rules}</h1>
             {demo && <p className="ub-muted">{c.rulesLead}</p>}
           </div>
-          {s.pays && <Worst c={c} usd={usd} s={s} />}
+          {s.pays && (
+            <div className="ub-cols">
+              <Worst c={c} usd={usd} s={s} />
+              <div className="ub-stack">
+                <Lock c={c} on={!!s.gate} busy={busy} onSet={demo && b.lockBills} />
+                {err("lock")}
+              </div>
+            </div>
+          )}
           <div className="ub-cols">
             <section className="ub-card gold">
               <Limit
@@ -320,6 +352,15 @@ export function Board(props: Props) {
               </div>
             )}
           </div>
+          {way === "agent" && s.pays && s.paused && (
+            <div className="ub-note">
+              <span>{c.pausedPay}</span>
+              <button className="ub-btn gold" disabled={!!busy} onClick={b.pause}>
+                {busy === "pause" ? c.saving : c.resume}
+              </button>
+              {err("pause")}
+            </div>
+          )}
           {way === "agent" && s.pays ? (
             <Pay
               c={c}
@@ -341,6 +382,22 @@ export function Board(props: Props) {
               onMine={b.payMine}
               onDrop={b.drop}
               onTry={() => b.attempt("payee")}
+              signed={
+                <Signed
+                  lang={lang}
+                  s={s}
+                  company={demo.company}
+                  incoming={incoming}
+                  busy={!!busy}
+                  approving={busy === "approve"}
+                  wasPaid={b.wasPaid}
+                  onCompany={b.setCompany}
+                  onApprove={b.approve}
+                  onPay={b.pay}
+                  onDone={() => onTaken?.()}
+                  onRules={() => onTab!("rules")}
+                />
+              }
             />
           ) : (
             <Send

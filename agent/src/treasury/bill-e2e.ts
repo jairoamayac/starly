@@ -9,8 +9,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { Keypair } from "@stellar/stellar-sdk";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import { GATE_REFUSALS, createGate, typedBill, type BillToPay, type SignedBill } from "./bill.ts";
-import { createTreasury, toHex } from "./core.ts";
+import { GATE_REFUSALS, createGate, lock, signedBy, typedBill, type BillToPay, type SignedBill } from "./bill.ts";
+import { createTreasury, toHex, worstCase } from "./core.ts";
 import { createCrosschain, networkOf, walletBytes } from "./crosschain.ts";
 import { createPayer } from "./pay.ts";
 
@@ -40,25 +40,24 @@ const [cash, { id, hash }] = await Promise.all([
   t.deploy(agent, owner.publicKey(), agent.publicKey(), { ...cfg.policy, cap: 500 }),
 ]);
 note("Create the treasury", true, id, hash);
-const gate = await gates.deploy(agent, id);
-note("Create its gate", true, gate.id, gate.hash);
-note("The owner names the gate as the agent", true, "", (await t.setAgent(owner, id, gate.id)).hash);
 await t.deposit(owner, id, cash.amount);
 await payer.approve(owner, id, base, supplier.address, "Design studio");
 const wallet = walletBytes(base, supplier.address);
 
 const start = await t.state(id);
+note("Before, a thief could send out", worstCase(start).out > 0, `up to ${worstCase(start).out}, to that supplier`);
+const gate = await lock(t, owner, agent, id);
+note("Create its gate", true, gate.gate, gate.made);
+note("The owner names the gate as the agent", true, "", gate.hash);
+const locked = await t.state(id);
+note("Now, with the agent's key alone", worstCase(locked).out === 0 && locked.gate === gate.gate, "0");
+
+const work = await t.step(agent, id);
 note(
   "The agent still puts idle money to work",
-  true,
-  "100 in Blend v2.1",
-  (await gates.move(agent, gate.id, "allocate", "blend_v21", 100, "Best allowed rate")).hash,
-);
-note(
-  "And brings it back",
-  true,
-  "50 to the treasury",
-  (await gates.move(agent, gate.id, "recall", "blend_v21", 50, "A bill needs it")).hash,
+  work.plan.do === "allocate" && !!work.hash,
+  work.plan.do === "allocate" ? `${work.plan.amount} in ${work.plan.name}` : work.plan.reason,
+  work.hash,
 );
 
 const hour = Math.floor(Date.now() / 1000) + 3600;
@@ -66,9 +65,23 @@ const sign = async (who: typeof supplier, b: BillToPay, treasury = id): Promise<
   ...b,
   signature: await who.signTypedData(typedBill(treasury, b)),
 });
-const real = await sign(supplier, { network: base, amount: 40, number: "INV-301", due: hour });
-const paid = await gates.pay(agent, gate.id, real);
-note("The supplier signs a bill of 40 and the agent pays it", true, supplier.address, paid.hash);
+const real = await sign(supplier, { network: base, amount: 60, number: "INV-301", due: hour });
+const typed = await payer.settle(agent, id, { ...signedBy(supplier.address, real), signature: undefined });
+note("Without a signature the agent does not even try", typed.plan.code === "not_signed", typed.plan.reason);
+const paid = await payer.settle(agent, id, signedBy(supplier.address, real), (plan, hash) => {
+  if (plan.do === "recall") note("It brings back what the bill needs", true, `${plan.amount} from ${plan.name}`, hash);
+});
+if (!paid.hash) throw new Error(paid.plan.reason);
+note("The supplier signs a bill of 60 and the agent pays it", true, supplier.address, paid.hash);
+/** Its dollars travel while the thief tries. */
+const arrives = (async () => {
+  for (let n = 0; n < 40; n++) {
+    const a = await x.arrival(paid.hash!).catch(() => null);
+    if (a?.state === "arrived") return a.tx;
+    if (a?.state === "failed") return;
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+})();
 
 /** Sent to the network on purpose. The code is read back from what the network recorded. */
 const refused = async (step: string, code: string, run: () => Promise<{ hash: string; refused: boolean }>) => {
@@ -77,7 +90,7 @@ const refused = async (step: string, code: string, run: () => Promise<{ hash: st
     name = GATE_REFUSALS[seen] ?? seen;
   note(step, r.refused && name === code, `refused, ${name}`, r.hash);
 };
-const hands = (b: SignedBill) => () => gates.attemptPay(agent, gate.id, id, b, wallet);
+const hands = (b: SignedBill) => () => gates.attemptPay(agent, gate.gate, id, b, wallet);
 const next = { ...real, number: "INV-302" };
 await refused("Go around the gate, straight to the treasury", "NotOwner", () =>
   payer.attemptPay(agent, id, { domain: base.domain, wallet: toHex(wallet), amount: 100, reference: "FAKE-1" }),
@@ -87,7 +100,7 @@ await refused(
   "PayeeNotApproved",
   hands(await sign(thief, { ...next, amount: 100 })),
 );
-await refused("Raise a real bill from 40 to 100", "PayeeNotApproved", hands({ ...real, amount: 100 }));
+await refused("Raise a real bill from 60 to 100", "PayeeNotApproved", hands({ ...real, amount: 100 }));
 await refused("Collect the same bill twice", "AlreadyPaid", hands(real));
 await refused("Use a bill whose last day went by", "BillExpired", hands(await sign(supplier, { ...next, due: 1 })));
 await refused(
@@ -99,22 +112,16 @@ await refused(
 const end = await t.state(id);
 note(
   "What left is the one bill that the supplier signed",
-  near(start.total - end.total, 40) && end.used === 140,
+  near(start.total - end.total, 60),
   `${(start.total - end.total).toFixed(2)} of ${start.total}`,
 );
-for (let n = 0, there = false; n < 40 && !there; n++) {
-  const a = await x.arrival(paid.hash).catch(() => null);
-  there = a?.state === "arrived";
-  if (there || a?.state === "failed" || n === 39)
-    note("It arrived on Base", there, supplier.address, paid.hash, a?.tx && base.tx(a.tx));
-  if (a?.state === "failed") break;
-  if (!there) await new Promise((r) => setTimeout(r, 3000));
-}
+const landed = await arrives;
+note("It arrived on Base", !!landed, supplier.address, paid.hash, landed && base.tx(landed));
 
 mkdirSync("artifacts", { recursive: true });
 writeFileSync(
   "artifacts/bill-e2e.json",
-  `${JSON.stringify({ at: new Date().toISOString(), wasmHash: cfg.wasmHash, billGate: cfg.billGate, treasury: id, gate: gate.id, log }, null, 2)}\n`,
+  `${JSON.stringify({ at: new Date().toISOString(), wasmHash: cfg.wasmHash, billGate: cfg.billGate, treasury: id, gate: gate.gate, log }, null, 2)}\n`,
 );
 console.log(
   `${failed ? `${failed} checks failed` : "all checks passed"} in ${Math.round((Date.now() - began) / 1000)} s`,
