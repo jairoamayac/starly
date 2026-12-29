@@ -49,6 +49,9 @@ jobs:
       - run: npm ci
       - run: npx tsc
       - run: npm test
+      - name: One format for all the code
+        run: npx --yes prettier@3.9.6 --check .
+        working-directory: .
 
   app:
     name: App build

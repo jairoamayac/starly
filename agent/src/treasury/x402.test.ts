@@ -16,17 +16,49 @@ test("finds what the treasury signed in a payment from the official x402 client"
   assert.equal(last, 6490713);
 });
 test("and nothing when somebody else signed it", () => {
-  assert.throws(() => signedBy("CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K", PAYMENT, Networks.TESTNET), /does not carry/);
+  assert.throws(
+    () => signedBy("CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K", PAYMENT, Networks.TESTNET),
+    /does not carry/,
+  );
 });
 test("signs only the offer it reviewed, however many the service lists", () => {
-  const offer = (scheme: string, amount: string, more = {}) => ({ scheme, network: "stellar:testnet", asset: "DOLLAR", amount, payTo: "G", maxTimeoutSeconds: 60, extra: {}, ...more });
-  const asked = (...accepts: object[]) => ({ x402Version: 2, resource: { url: "http://x" }, accepts }) as unknown as Parameters<typeof onlyOffer>[0];
+  const offer = (scheme: string, amount: string, more = {}) => ({
+    scheme,
+    network: "stellar:testnet",
+    asset: "DOLLAR",
+    amount,
+    payTo: "G",
+    maxTimeoutSeconds: 60,
+    extra: {},
+    ...more,
+  });
+  const asked = (...accepts: object[]) =>
+    ({ x402Version: 2, resource: { url: "http://x" }, accepts }) as unknown as Parameters<typeof onlyOffer>[0];
   // A cheap offer that the client cannot sign comes first: the real one is the second.
   const got = onlyOffer(asked(offer("upto", "1000"), offer("exact", "10000000"), offer("exact", "5")), "DOLLAR");
-  assert.deepEqual(got?.accepts.map((o) => [o.scheme, o.amount]), [["exact", "10000000"]]);
-  const odd = onlyOffer(asked(offer("exact", "1000", { extra: { paymentFlow: "weird" } }), offer("exact", "7", { extra: { paymentFlow: "authorization" } })), "DOLLAR");
+  assert.deepEqual(
+    got?.accepts.map((o) => [o.scheme, o.amount]),
+    [["exact", "10000000"]],
+  );
+  const odd = onlyOffer(
+    asked(
+      offer("exact", "1000", { extra: { paymentFlow: "weird" } }),
+      offer("exact", "7", { extra: { paymentFlow: "authorization" } }),
+    ),
+    "DOLLAR",
+  );
   assert.equal(odd?.accepts[0].amount, "7");
-  assert.equal(onlyOffer(asked(offer("upto", "1"), offer("exact", "1", { asset: "OTHER" }), offer("exact", "1", { network: "stellar:pubnet" })), "DOLLAR"), null);
+  assert.equal(
+    onlyOffer(
+      asked(
+        offer("upto", "1"),
+        offer("exact", "1", { asset: "OTHER" }),
+        offer("exact", "1", { network: "stellar:pubnet" }),
+      ),
+      "DOLLAR",
+    ),
+    null,
+  );
 });
 test("refuses signatures that live for hours, or for no time", () => {
   assert.deepEqual([60, 300, 301, 86_400, 0, -1, NaN].map(liveTooLong), [false, false, true, true, true, true, true]);

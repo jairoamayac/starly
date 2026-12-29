@@ -11,11 +11,20 @@ const isBridge = () => HAS_BRIDGE && /^#(bridge|docs)/.test(location.hash);
 function Root() {
   const [bridge, setBridge] = useState(isBridge);
   useEffect(() => {
-    const on = () => { setBridge(isBridge()); scrollTo(0, 0); };
+    const on = () => {
+      setBridge(isBridge());
+      scrollTo(0, 0);
+    };
     addEventListener("hashchange", on);
     return () => removeEventListener("hashchange", on);
   }, []);
-  return bridge ? <Suspense fallback={null}><Bridge /></Suspense> : <Treasury />;
+  return bridge ? (
+    <Suspense fallback={null}>
+      <Bridge />
+    </Suspense>
+  ) : (
+    <Treasury />
+  );
 }
 
 // After a new version is published, a page left open asks for files that are gone. Reload it, once.

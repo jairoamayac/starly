@@ -65,8 +65,12 @@ export type TreasuryState = {
   venues: Holding[];
 };
 /** What `worstCase` looks at. */
-export type Exposed = Pick<TreasuryState, "paused" | "pays" | "maxPayment" | "minIdle" | "cap" | "left" | "idle" | "total"> & {
-  payees: { allowed: boolean }[]; venues: { value: number; rate: { available: number } | null }[];
+export type Exposed = Pick<
+  TreasuryState,
+  "paused" | "pays" | "maxPayment" | "minIdle" | "cap" | "left" | "idle" | "total"
+> & {
+  payees: { allowed: boolean }[];
+  venues: { value: number; rate: { available: number } | null }[];
 };
 /**
  * The most that could leave right now if someone stole the agent's key. It follows from the
@@ -78,18 +82,27 @@ export type Exposed = Pick<TreasuryState, "paused" | "pays" | "maxPayment" | "mi
 export function worstCase(s: Exposed): { out: number; next: number; stays: number; people: number } {
   const people = s.payees.filter((p) => p.allowed).length;
   const reach = s.idle + s.venues.reduce((n, v) => n + Math.min(v.value, v.rate?.available ?? v.value), 0);
-  const most = (limit: number, money: number) => (s.paused || !s.pays || !people || s.maxPayment <= 0 ? 0 : Math.max(0, Math.min(limit, money - s.minIdle)));
-  const out = most(s.left, reach), next = most(s.cap, reach - out);
+  const most = (limit: number, money: number) =>
+    s.paused || !s.pays || !people || s.maxPayment <= 0 ? 0 : Math.max(0, Math.min(limit, money - s.minIdle));
+  const out = most(s.left, reach),
+    next = most(s.cap, reach - out);
   return { out, next, stays: s.total - out, people };
 }
 export type Plan =
   | { do: "allocate" | "recall"; venue: string; name: string; amount: number; reason: string; code: string }
   | { do: "wait"; reason: string; code: string };
 /** The owner gave this work to another agent, so what this one signs would be refused. */
-export const REPLACED = { do: "wait", code: "agent_replaced", reason: "Another agent works for this treasury now" } as const;
+export const REPLACED = {
+  do: "wait",
+  code: "agent_replaced",
+  reason: "Another agent works for this treasury now",
+} as const;
 /** The rules of a treasury, ready to change one of them. */
 export const rulesOf = (s: TreasuryState): Rules => ({
-  cap: s.cap, periodSeconds: s.periodSeconds, minIdle: s.minIdle, ...(s.pays && { maxPayment: s.maxPayment, maxFee: s.maxFee, minPrice: s.minPrice }),
+  cap: s.cap,
+  periodSeconds: s.periodSeconds,
+  minIdle: s.minIdle,
+  ...(s.pays && { maxPayment: s.maxPayment, maxFee: s.maxFee, minPrice: s.minPrice }),
 });
 export const payeeKey = (p: { domain: number; wallet: string }) => `${p.domain}:${p.wallet}`;
 
@@ -98,8 +111,13 @@ const PRICE_AGE = 3_600_000;
 /** The contract refuses to send money out in these cases, so the agent does not even try. */
 export function priceProblem(s: TreasuryState): { code: string; reason: string } | null {
   if (s.minPrice === 0) return null;
-  if (!s.price || Date.now() - s.price.at > PRICE_AGE) return { code: "no_price", reason: "There is no fresh price for the dollar" };
-  if (s.price.usd < s.minPrice) return { code: "low_price", reason: `The dollar is worth $${s.price.usd.toFixed(4)}, below the floor of $${s.minPrice}` };
+  if (!s.price || Date.now() - s.price.at > PRICE_AGE)
+    return { code: "no_price", reason: "There is no fresh price for the dollar" };
+  if (s.price.usd < s.minPrice)
+    return {
+      code: "low_price",
+      reason: `The dollar is worth $${s.price.usd.toFixed(4)}, below the floor of $${s.minPrice}`,
+    };
   return null;
 }
 
@@ -118,13 +136,32 @@ export function decide(s: TreasuryState, hold = 0): Plan {
   for (const v of s.venues.filter((x) => x.value >= 0.01)) {
     const out = Math.min(v.value, v.rate?.available ?? v.value);
     if (out < 0.01) continue;
-    if (!v.allowed) return { do: "recall", venue: v.id, name: v.name, amount: out, code: "not_allowed", reason: `${v.name} is no longer allowed` };
+    if (!v.allowed)
+      return {
+        do: "recall",
+        venue: v.id,
+        name: v.name,
+        amount: out,
+        code: "not_allowed",
+        reason: `${v.name} is no longer allowed`,
+      };
     if (v.rate && (!v.rate.open || v.rate.utilizationPct >= 95))
-      return { do: "recall", venue: v.id, name: v.name, amount: out, code: "risk", reason: `${v.name} is closed or nearly out of cash` };
+      return {
+        do: "recall",
+        venue: v.id,
+        name: v.name,
+        amount: out,
+        code: "risk",
+        reason: `${v.name} is closed or nearly out of cash`,
+      };
     // Only move for a clear gain, and only if this period's limit lets the money go back out.
     if (best && best.id !== v.id && v.rate && best.rate!.aprPct - v.rate.aprPct >= 1 && s.left >= 1)
       return {
-        do: "recall", venue: v.id, name: v.name, amount: Math.min(out, s.left), code: "better_rate",
+        do: "recall",
+        venue: v.id,
+        name: v.name,
+        amount: Math.min(out, s.left),
+        code: "better_rate",
         reason: `${best.name} pays ${best.rate!.aprPct.toFixed(2)}% and ${v.name} ${v.rate.aprPct.toFixed(2)}%`,
       };
   }
@@ -132,20 +169,28 @@ export function decide(s: TreasuryState, hold = 0): Plan {
   const price = priceProblem(s);
   if (price) return { do: "wait", ...price };
   const room = s.payees.some((p) => p.allowed) ? Math.min(s.maxPayment, s.cap / 2) : 0;
-  const free = s.idle - s.minIdle - hold, left = s.left - Math.max(hold, room);
+  const free = s.idle - s.minIdle - hold,
+    left = s.left - Math.max(hold, room);
   if (free < 1) return { do: "wait", code: "all_working", reason: `Only the ${s.minIdle} kept available is left` };
-  if (left < 1 && s.left >= 1) return { do: "wait", code: "held", reason: "What is left of the daily limit is kept for payments" };
+  if (left < 1 && s.left >= 1)
+    return { do: "wait", code: "held", reason: "What is left of the daily limit is kept for payments" };
   if (left < 1) return { do: "wait", code: "cap_used", reason: `The limit of ${s.cap} for this period is used up` };
   const amount = Math.floor(Math.min(free, left) * 100) / 100;
   return {
-    do: "allocate", venue: best.id, name: best.name, amount, code: "best_rate",
+    do: "allocate",
+    venue: best.id,
+    name: best.name,
+    amount,
+    code: "best_rate",
     reason: `Best allowed rate: ${best.name} at ${best.rate!.aprPct.toFixed(2)}%`,
   };
 }
 
 /** Something to pay. The reference (an invoice number) is what stops it being paid twice. */
 export type Bill = { domain: number; wallet: string; amount: number; reference: string };
-export type PayPlan = Extract<Plan, { do: "wait" | "allocate" | "recall" }> | { do: "pay"; code: "pay"; name: string; amount: number; fee: number; reason: string };
+export type PayPlan =
+  | Extract<Plan, { do: "wait" | "allocate" | "recall" }>
+  | { do: "pay"; code: "pay"; name: string; amount: number; fee: number; reason: string };
 
 const cents = (n: number) => (Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`);
 const clean = (n: number) => Math.round(n * 1e7) / 1e7;
@@ -157,18 +202,32 @@ export function decidePay(s: TreasuryState, b: Bill, fee: number): PayPlan {
   const payee = s.payees.find((p) => payeeKey(p) === payeeKey(b));
   if (!payee) return wait("not_approved", "The owner never approved that recipient");
   if (!payee.allowed) return wait("switched_off", `The owner switched ${payee.name} off`);
-  if (b.amount > s.maxPayment) return wait("over_payment", `${cents(b.amount)} is over the limit of ${cents(s.maxPayment)} for one payment`);
+  if (b.amount > s.maxPayment)
+    return wait("over_payment", `${cents(b.amount)} is over the limit of ${cents(s.maxPayment)} for one payment`);
   if (b.amount > s.cap) return wait("over_cap", `${cents(b.amount)} is over the whole daily limit of ${cents(s.cap)}`);
   if (fee > s.maxFee) return wait("fee", `Delivery costs ${cents(fee)} now and the limit is ${cents(s.maxFee)}`);
   if (fee >= b.amount) return wait("small", `Delivery costs ${cents(fee)}, more than the payment itself`);
-  if (b.amount > s.left) return wait("cap_used", `Only ${cents(s.left)} of the daily limit is left. It goes out when the limit resets`);
+  if (b.amount > s.left)
+    return wait("cap_used", `Only ${cents(s.left)} of the daily limit is left. It goes out when the limit resets`);
   const price = priceProblem(s);
   if (price) return { do: "wait", ...price };
 
   const missing = clean(b.amount + s.minIdle - s.idle);
-  if (missing <= 0) return { do: "pay", code: "pay", name: payee.name, amount: b.amount, fee, reason: `Bill ${b.reference} from ${payee.name}` };
+  if (missing <= 0)
+    return {
+      do: "pay",
+      code: "pay",
+      name: payee.name,
+      amount: b.amount,
+      fee,
+      reason: `Bill ${b.reference} from ${payee.name}`,
+    };
   const { from, short } = gather(s, missing);
-  if (short > 0) return wait("short", `${cents(Math.ceil(missing * 100) / 100)} is missing, counting the ${cents(s.minIdle)} that must stay ready`);
+  if (short > 0)
+    return wait(
+      "short",
+      `${cents(Math.ceil(missing * 100) / 100)} is missing, counting the ${cents(s.minIdle)} that must stay ready`,
+    );
   return { do: "recall", code: "for_payment", ...from[0], reason: `Bill ${b.reference} from ${payee.name} needs it` };
 }
 
@@ -177,8 +236,13 @@ export function decidePay(s: TreasuryState, b: Bill, fee: number): PayPlan {
  * are no longer allowed, then from where it earns least, and only what is needed. The agent
  * and the owner both use this, so there is one answer to the question.
  */
-export function gather(s: TreasuryState, missing: number): { from: { venue: string; name: string; amount: number }[]; short: number } {
-  const places = s.venues.map((v) => ({ v, out: Math.min(v.value, v.rate?.available ?? v.value) })).filter((x) => x.out >= 0.01)
+export function gather(
+  s: TreasuryState,
+  missing: number,
+): { from: { venue: string; name: string; amount: number }[]; short: number } {
+  const places = s.venues
+    .map((v) => ({ v, out: Math.min(v.value, v.rate?.available ?? v.value) }))
+    .filter((x) => x.out >= 0.01)
     .sort((a, b) => Number(a.v.allowed) - Number(b.v.allowed) || (a.v.rate?.aprPct ?? 0) - (b.v.rate?.aprPct ?? 0));
   const from = [];
   let short = Math.max(0, clean(missing));
@@ -196,7 +260,10 @@ export function gather(s: TreasuryState, missing: number): { from: { venue: stri
  * for began. Silence after that minute means it never happened, as long as the network still
  * remembers that moment. Paying again is only safe when the answer is "never".
  */
-export function verdict(r: { status: string; latestLedgerCloseTime: number; oldestLedgerCloseTime: number }, since: number): "done" | "never" | "wait" | "unknown" {
+export function verdict(
+  r: { status: string; latestLedgerCloseTime: number; oldestLedgerCloseTime: number },
+  since: number,
+): "done" | "never" | "wait" | "unknown" {
   if (r.status === "SUCCESS") return "done";
   if (r.status === "FAILED") return "never";
   if (Number(r.oldestLedgerCloseTime) * 1000 > since) return "unknown";
@@ -215,6 +282,10 @@ export function signature(used: boolean, ledger: number, last: number): "done" |
 
 /** Money to keep aside for bills that will go out once the limit, the fee or the price allows. */
 export function held(s: TreasuryState, bills: Bill[]): number {
-  return bills.filter((b) => b.amount <= Math.min(s.maxPayment, s.cap) && s.payees.some((p) => p.allowed && payeeKey(p) === payeeKey(b))).reduce((n, b) => n + b.amount, 0);
+  return bills
+    .filter(
+      (b) =>
+        b.amount <= Math.min(s.maxPayment, s.cap) && s.payees.some((p) => p.allowed && payeeKey(p) === payeeKey(b)),
+    )
+    .reduce((n, b) => n + b.amount, 0);
 }
-

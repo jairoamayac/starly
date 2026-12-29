@@ -21,8 +21,11 @@ export const payer = createPayer(t, cross);
 const signedIn = (address: string): Signer => ({
   publicKey: () => address,
   ready: () => present(address),
-  sign: (hash, transaction) => signFor(address, hash, transaction, cfg.passphrase, (signed) => signatureOf(address, signed, cfg.passphrase)),
-  get reads() { return wallet.get()?.address === address; },
+  sign: (hash, transaction) =>
+    signFor(address, hash, transaction, cfg.passphrase, (signed) => signatureOf(address, signed, cfg.passphrase)),
+  get reads() {
+    return wallet.get()?.address === address;
+  },
 });
 export const ownerOf = (d: Demo): Signer => (signsIn(d.owner) ? signedIn(d.owner) : Keypair.fromSecret(d.owner));
 
@@ -32,7 +35,8 @@ export async function openDemo(done: (s: SetupStep) => void, rules?: Rules, who?
   return { ...d, started: false, refusals: [] };
 }
 /** The treasuries of whoever just signed in, newest first, ready to work from this browser. */
-export const comeBack = async (who: string): Promise<Demo[]> => (await back(t, signedIn(who), projects.all())).map((d) => ({ refusals: [], ...d }));
+export const comeBack = async (who: string): Promise<Demo[]> =>
+  (await back(t, signedIn(who), projects.all())).map((d) => ({ refusals: [], ...d }));
 /** This browser's agent takes the place of the one that was working somewhere else. */
 export const takeOver = (d: Demo) => take(t, ownerOf(d), d.id);
 

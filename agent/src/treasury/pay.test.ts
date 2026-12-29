@@ -4,17 +4,55 @@ import { test } from "node:test";
 import { StrKey } from "@stellar/stellar-sdk";
 import { toHex } from "./core.ts";
 import { NETWORKS, addressOf, networkOf, throwaway, validAddress, walletBytes } from "./crosschain.ts";
-import { decide, decidePay, gather, held, signature, verdict, worstCase, type Bill, type Holding, type TreasuryState } from "./rules.ts";
+import {
+  decide,
+  decidePay,
+  gather,
+  held,
+  signature,
+  verdict,
+  worstCase,
+  type Bill,
+  type Holding,
+  type TreasuryState,
+} from "./rules.ts";
 
 const base = networkOf("base");
 const wallet = toHex(walletBytes(base, "0x00000000000000000000000000000000000000Aa"));
 const bill: Bill = { domain: 6, wallet, amount: 80, reference: "INV-1" };
-const place = (id: string, value: number, aprPct: number, more: Partial<Holding> = {}): Holding =>
-  ({ id, name: id, kind: "Blend", address: id, allowed: true, value, rate: { aprPct, utilizationPct: 50, available: 1e6, open: true }, ...more });
+const place = (id: string, value: number, aprPct: number, more: Partial<Holding> = {}): Holding => ({
+  id,
+  name: id,
+  kind: "Blend",
+  address: id,
+  allowed: true,
+  value,
+  rate: { aprPct, utilizationPct: 50, available: 1e6, open: true },
+  ...more,
+});
 const state = (more: Partial<TreasuryState> = {}): TreasuryState => ({
-  id: "T", owner: "O", agent: "A", cap: 250, used: 0, left: 250, periodSeconds: 86400, periodEndsAt: 0, minIdle: 50, maxPayment: 100, maxFee: 0.5, minPrice: 0.98,
-  price: { usd: 0.9996, at: Date.now() }, payees: [{ domain: 6, wallet, name: "Studio", allowed: true }], pays: true, paused: false,
-  idle: 500, principal: 500, total: 500, earned: 0, venues: [place("a", 0, 5)], ...more,
+  id: "T",
+  owner: "O",
+  agent: "A",
+  cap: 250,
+  used: 0,
+  left: 250,
+  periodSeconds: 86400,
+  periodEndsAt: 0,
+  minIdle: 50,
+  maxPayment: 100,
+  maxFee: 0.5,
+  minPrice: 0.98,
+  price: { usd: 0.9996, at: Date.now() },
+  payees: [{ domain: 6, wallet, name: "Studio", allowed: true }],
+  pays: true,
+  paused: false,
+  idle: 500,
+  principal: 500,
+  total: 500,
+  earned: 0,
+  venues: [place("a", 0, 5)],
+  ...more,
 });
 const code = (s: TreasuryState, b = bill, fee = 0.06) => decidePay(s, b, fee).code;
 
@@ -44,7 +82,13 @@ test("knows the most a stolen key could move", () => {
   assert.equal(out({ left: 30 }), 30);
   assert.equal(out({ idle: 120, total: 120 }), 70); // never the part that must stay ready
   assert.equal(out({ idle: 60, venues: [place("a", 100, 5)] }), 110); // it could bring money back first
-  assert.equal(out({ idle: 60, venues: [place("a", 100, 5, { rate: { aprPct: 5, utilizationPct: 99, available: 20, open: true } })] }), 30);
+  assert.equal(
+    out({
+      idle: 60,
+      venues: [place("a", 100, 5, { rate: { aprPct: 5, utilizationPct: 99, available: 20, open: true } })],
+    }),
+    30,
+  );
   assert.equal(out({ idle: 20 }), 0);
   assert.equal(out({ paused: true }), 0);
   assert.equal(out({ maxPayment: 0 }), 0);
@@ -53,12 +97,18 @@ test("knows the most a stolen key could move", () => {
 });
 test("brings back only what is missing, from where it earns least", () => {
   const s = state({ idle: 100, venues: [place("best", 200, 6), place("worst", 200, 2)] });
-  assert.deepEqual([decidePay(s, bill, 0.06)].map((p) => p.do === "recall" && [p.venue, p.amount]), [["worst", 30]]);
+  assert.deepEqual(
+    [decidePay(s, bill, 0.06)].map((p) => p.do === "recall" && [p.venue, p.amount]),
+    [["worst", 30]],
+  );
   const off = state({ idle: 100, venues: [place("best", 200, 6, { allowed: false }), place("worst", 200, 2)] });
   assert.equal((decidePay(off, bill, 0.06) as any).venue, "best");
   // One place is not enough: it takes all of it, then goes to the next one.
   const two = state({ idle: 100, venues: [place("best", 200, 6), place("worst", 10, 2)] });
-  assert.deepEqual([(decidePay(two, bill, 0.06) as any).venue, (decidePay(two, bill, 0.06) as any).amount], ["worst", 10]);
+  assert.deepEqual(
+    [(decidePay(two, bill, 0.06) as any).venue, (decidePay(two, bill, 0.06) as any).amount],
+    ["worst", 10],
+  );
 });
 test("money promised to a payment is not put to work", () => {
   const s = state({ idle: 200 });
@@ -79,7 +129,9 @@ test("addresses survive the trip to the contract and back", () => {
   assert.ok(!validAddress(networkOf("solana"), StrKey.encodeContract(new Uint8Array(32).fill(1) as any)));
 });
 test("a Stellar account is paid directly, with no delivery fee", () => {
-  const net = networkOf("stellar"), to = throwaway(net), b = { ...bill, domain: 27, wallet: toHex(walletBytes(net, to)) };
+  const net = networkOf("stellar"),
+    to = throwaway(net),
+    b = { ...bill, domain: 27, wallet: toHex(walletBytes(net, to)) };
   assert.equal(addressOf(b), to);
   assert.equal(validAddress(net, to), true);
   assert.equal(validAddress(net, to.slice(0, -1) + (to.endsWith("A") ? "B" : "A")), false); // a typo
@@ -87,18 +139,32 @@ test("a Stellar account is paid directly, with no delivery fee", () => {
   const p = decidePay(state({ payees: [{ domain: 27, wallet: b.wallet, name: "Accountant", allowed: true }] }), b, 0);
   assert.deepEqual([p.do, p.do === "pay" && p.fee], ["pay", 0]);
   // The same key on another network is someone else.
-  assert.equal(code(state({ payees: [{ domain: 5, wallet: b.wallet, name: "Accountant", allowed: true }] }), b, 0), "not_approved");
+  assert.equal(
+    code(state({ payees: [{ domain: 5, wallet: b.wallet, name: "Accountant", allowed: true }] }), b, 0),
+    "not_approved",
+  );
 });
 test("brings money back in one order for the agent and the owner", () => {
-  const s = state({ venues: [place("good", 100, 9), place("low", 30, 2), place("blocked", 10, 20, { allowed: false })] });
-  assert.deepEqual(gather(s, 55).from.map((f) => [f.venue, f.amount]), [["blocked", 10], ["low", 30], ["good", 15]]);
+  const s = state({
+    venues: [place("good", 100, 9), place("low", 30, 2), place("blocked", 10, 20, { allowed: false })],
+  });
+  assert.deepEqual(
+    gather(s, 55).from.map((f) => [f.venue, f.amount]),
+    [
+      ["blocked", 10],
+      ["low", 30],
+      ["good", 15],
+    ],
+  );
   assert.equal(gather(s, 55).short, 0);
   assert.equal(gather(s, 200).short, 60);
   assert.deepEqual(gather(s, -5), { from: [], short: 0 });
 });
 test("only says a payment never happened when there is no doubt", () => {
-  const at = 1_000_000_000_000, s = at / 1000;
-  const seen = (status: string, latest: number, oldest = s - 86_400) => verdict({ status, latestLedgerCloseTime: latest, oldestLedgerCloseTime: oldest }, at);
+  const at = 1_000_000_000_000,
+    s = at / 1000;
+  const seen = (status: string, latest: number, oldest = s - 86_400) =>
+    verdict({ status, latestLedgerCloseTime: latest, oldestLedgerCloseTime: oldest }, at);
   assert.equal(seen("SUCCESS", s), "done");
   assert.equal(seen("FAILED", s), "never");
   assert.equal(seen("NOT_FOUND", s + 30), "wait"); // it can still enter

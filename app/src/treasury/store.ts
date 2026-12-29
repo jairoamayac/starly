@@ -24,9 +24,13 @@ export const cfg: TreasuryConfig = config;
  * never loses track of it and trying again never sends it twice.
  */
 export type Transfer = Trip & {
-  net: NetworkId; to: string; amount: number; fee: number;
+  net: NetworkId;
+  to: string;
+  amount: number;
+  fee: number;
   /** The arrival on the other network. */
-  landed?: string; seconds?: number;
+  landed?: string;
+  seconds?: number;
   /** It stopped and was finished later, so how long it took says nothing. */
   resumed?: boolean;
   /** Set when the agent paid it: who, and the invoice. */
@@ -40,7 +44,17 @@ export type Transfer = Trip & {
  */
 export type Waiting = Bill & { why?: string; sent?: { tx: string; at: number } };
 /** `owner` is the key of a demo, which is born and dies here, or the address of someone who signs in. */
-export type Demo = { id: string; owner: string; agent: string; fromLedger: number; started: boolean; returned?: boolean; refusals: Refusal[]; transfers?: Transfer[]; bills?: Waiting[] };
+export type Demo = {
+  id: string;
+  owner: string;
+  agent: string;
+  fromLedger: number;
+  started: boolean;
+  returned?: boolean;
+  refusals: Refusal[];
+  transfers?: Transfer[];
+  bills?: Waiting[];
+};
 const KEY = "upbeat_demo";
 const OLD_KEY = "confluence_demo_treasury"; // demos opened before the product was renamed
 export const demoStore = {
@@ -68,7 +82,11 @@ const REST = "upbeat_projects";
 export const projects = {
   all(): Demo[] {
     let rest: Demo[] = [];
-    try { rest = JSON.parse(localStorage.getItem(REST) ?? "[]"); } catch { /* nothing readable */ }
+    try {
+      rest = JSON.parse(localStorage.getItem(REST) ?? "[]");
+    } catch {
+      /* nothing readable */
+    }
     const active = demoStore.get();
     return [...(active ? [active] : []), ...rest.filter((d) => d?.id && d.owner && d.agent && d.id !== active?.id)];
   },
@@ -91,15 +109,28 @@ export const projects = {
 export function isContract(id: string) {
   if (!/^C[A-Z2-7]{55}$/.test(id)) return false;
   const bytes: number[] = [];
-  let bits = 0, n = 0;
-  for (const ch of id) { bits = (bits << 5) | "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(ch); n += 5; if (n >= 8) { n -= 8; bytes.push((bits >> n) & 255); bits &= (1 << n) - 1; } }
+  let bits = 0,
+    n = 0;
+  for (const ch of id) {
+    bits = (bits << 5) | "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(ch);
+    n += 5;
+    if (n >= 8) {
+      n -= 8;
+      bytes.push((bits >> n) & 255);
+      bits &= (1 << n) - 1;
+    }
+  }
   let crc = 0;
-  for (const x of bytes.slice(0, 33)) { crc ^= x << 8; for (let i = 0; i < 8; i++) crc = ((crc & 0x8000 ? (crc << 1) ^ 0x1021 : crc << 1) & 0xffff); }
+  for (const x of bytes.slice(0, 33)) {
+    crc ^= x << 8;
+    for (let i = 0; i < 8; i++) crc = (crc & 0x8000 ? (crc << 1) ^ 0x1021 : crc << 1) & 0xffff;
+  }
   return bytes[0] === 16 && (bytes[33] | (bytes[34] << 8)) === crc;
 }
 
 /** A read-only link: anyone can open the treasury, nobody can move it. */
-export const shareLink = (id: string, fromLedger: number) => `${location.origin}${location.pathname}#t=${id}.${fromLedger}`;
+export const shareLink = (id: string, fromLedger: number) =>
+  `${location.origin}${location.pathname}#t=${id}.${fromLedger}`;
 export function sharedFrom(hash: string): Showcase | null {
   const m = hash.match(/^#t=(C[A-Z2-7]{55})\.(\d{1,10})$/);
   if (!m || !isContract(m[1])) return null;

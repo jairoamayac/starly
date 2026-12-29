@@ -1,0 +1,13 @@
+# Made by a program, or older code that is not touched
+node_modules
+dist
+target
+artifacts
+package-lock.json
+openapi.json
+app/public
+**/src/bridge
+*.md
+*.yml
+*.json
+contracts

@@ -25,7 +25,10 @@ import { PAY_NETWORKS, addressOf, createCrosschain, networkByDomain, payeeKey, v
 import { OWNER_ENV, SERVER_ENV, holdsOwner, readCall, shown, splitOwner } from "./owner.ts";
 import { createPayer, held, type Bill } from "./pay.ts";
 
-const save = (file: string, text: string) => { appendFileSync(file, text, { mode: 0o600 }); chmodSync(file, 0o600); };
+const save = (file: string, text: string) => {
+  appendFileSync(file, text, { mode: 0o600 });
+  chmodSync(file, 0o600);
+};
 if (existsSync(SERVER_ENV) && holdsOwner(readFileSync(SERVER_ENV, "utf8"))) {
   const { server, owner } = splitOwner(readFileSync(SERVER_ENV, "utf8"));
   save(OWNER_ENV, owner); // first, so that a crash in between never loses it
@@ -54,7 +57,10 @@ const key = (name: string) => {
 async function create() {
   const [owner, agent] = [Keypair.random(), Keypair.random()];
   await Promise.all([t.fund(owner.publicKey()), t.fund(agent.publicKey())]);
-  const [cash, d] = await Promise.all([t.getTestDollars(owner, 5000), t.deploy(agent, owner.publicKey(), agent.publicKey())]);
+  const [cash, d] = await Promise.all([
+    t.getTestDollars(owner, 5000),
+    t.deploy(agent, owner.publicKey(), agent.publicKey()),
+  ]);
   const dep = await t.deposit(owner, d.id, cash.amount);
   return { owner, agent, id: d.id, amount: cash.amount, hashes: { deploy: d.hash, deposit: dep.hash } };
 }
@@ -75,7 +81,11 @@ async function refill(times: number) {
   };
   // The faucet signs from one account, so its transactions go one after another.
   let ok = 0;
-  for (let i = 0; i < times; i++) await one().then(() => ok++, (e) => console.error(`skipped: ${e.message}`));
+  for (let i = 0; i < times; i++)
+    await one().then(
+      () => ok++,
+      (e) => console.error(`skipped: ${e.message}`),
+    );
   console.log(`added ${ok * 1000}; the dispenser holds ${await t.dollarsOf(cfg.testDollars)}`);
   // The exchange too, so that payments to other networks do not have to buy first.
   const kp = Keypair.random();
@@ -129,8 +139,16 @@ async function e2e() {
   const held = s1.venues.find((v) => v.value > 0)!;
 
   for (const [name, code, run] of [
-    ["over the limit is refused on the network", "OverCap", () => t.attemptAllocate(c.agent, c.id, held.id, s1.left + 1)],
-    ["a place not allowed is refused on the network", "VenueNotAllowed", () => t.attemptAllocate(c.agent, c.id, "blend_v2", 1)],
+    [
+      "over the limit is refused on the network",
+      "OverCap",
+      () => t.attemptAllocate(c.agent, c.id, held.id, s1.left + 1),
+    ],
+    [
+      "a place not allowed is refused on the network",
+      "VenueNotAllowed",
+      () => t.attemptAllocate(c.agent, c.id, "blend_v2", 1),
+    ],
     ["the agent cannot take the money", "NotOwner", () => t.attemptTake(c.agent, c.id, 10)],
   ] as const) {
     const a = await run();
@@ -139,13 +157,37 @@ async function e2e() {
 
   // Both kinds of place, there and back, in a fresh allowance.
   await t.setPolicy(c.owner, c.id, { ...cfg.policy, cap: 10_000, minIdle: 0 });
-  const go = { do: "allocate", code: "test", reason: "End to end check", name: "DeFindex", venue: "defindex", amount: 20 } as const;
-  await t.setVenue(c.owner, c.id, cfg.venues.find((v: { id: string }) => v.id === "defindex")!, true); // off until the owner allows it
+  const go = {
+    do: "allocate",
+    code: "test",
+    reason: "End to end check",
+    name: "DeFindex",
+    venue: "defindex",
+    amount: 20,
+  } as const;
+  await t.setVenue(
+    c.owner,
+    c.id,
+    cfg.venues.find((v: { id: string }) => v.id === "defindex")!,
+    true,
+  ); // off until the owner allows it
   const put = await t.agentMove(c.agent, c.id, go);
   const s2 = await t.state(c.id);
-  check("DeFindex holds the money", near(s2.venues.find((v) => v.id === "defindex")!.value, 20, 0.05), t.link(put.hash));
-  const back = await t.agentMove(c.agent, c.id, { ...go, do: "recall", amount: s2.venues.find((v) => v.id === "defindex")!.value });
-  check("DeFindex gives it back", near(back.result === undefined ? 0 : Number(back.result) / 1e7, 20, 0.05), t.link(back.hash));
+  check(
+    "DeFindex holds the money",
+    near(s2.venues.find((v) => v.id === "defindex")!.value, 20, 0.05),
+    t.link(put.hash),
+  );
+  const back = await t.agentMove(c.agent, c.id, {
+    ...go,
+    do: "recall",
+    amount: s2.venues.find((v) => v.id === "defindex")!.value,
+  });
+  check(
+    "DeFindex gives it back",
+    near(back.result === undefined ? 0 : Number(back.result) / 1e7, 20, 0.05),
+    t.link(back.hash),
+  );
 
   // Interest accrues between simulation and execution; taking out everything must still work.
   await t.setPaused(c.owner, c.id, true);
@@ -161,19 +203,28 @@ async function e2e() {
   const w = await t.withdraw(c.owner, c.id, c.owner.publicKey(), s4.idle);
   check("the owner withdraws it all", near((await t.state(c.id)).total, 0, 0.001), t.link(w.hash));
   const h = await t.history(c.id, (await t.server.getLatestLedger()).sequence - 200);
-  check("history explains every agent move", h.filter((m) => m.kind === "allocated" || m.kind === "recalled").every((m) => !!m.reason) && h.length >= 8, `${h.length} entries`);
+  check(
+    "history explains every agent move",
+    h.filter((m) => m.kind === "allocated" || m.kind === "recalled").every((m) => !!m.reason) && h.length >= 8,
+    `${h.length} entries`,
+  );
   console.log(failed ? `${failed} checks failed` : "all checks passed");
   process.exit(failed ? 1 : 0);
 }
 
 if (cmd === "sign") {
-  const owner = key("TREASURY_OWNER_SECRET"), { method, args } = readCall(arg ?? "", cfg.passphrase, process.env.TREASURY_OWNED ?? "", owner.publicKey());
+  const owner = key("TREASURY_OWNER_SECRET"),
+    { method, args } = readCall(arg ?? "", cfg.passphrase, process.env.TREASURY_OWNED ?? "", owner.publicKey());
   // The signature goes to the output and everything else apart, so that it can be piped.
   console.error(`Treasury ${process.env.TREASURY_OWNED}\nThe owner signs: ${method}(${args.map(shown).join(", ")})`);
   if (rest[0] !== "--yes") {
-    const ask = createInterface({ input: process.stdin, output: process.stderr }), said = await ask.question("Sign it? (y/N) ");
+    const ask = createInterface({ input: process.stdin, output: process.stderr }),
+      said = await ask.question("Sign it? (y/N) ");
     ask.close();
-    if (!/^(y|yes|s|si|sí)$/i.test(said.trim())) { console.error("Not signed."); process.exit(1); }
+    if (!/^(y|yes|s|si|sí)$/i.test(said.trim())) {
+      console.error("Not signed.");
+      process.exit(1);
+    }
   }
   const tx = TransactionBuilder.fromXDR(arg!, cfg.passphrase);
   tx.sign(owner);
@@ -182,15 +233,20 @@ if (cmd === "sign") {
   const c = await create();
   save(OWNER_ENV, `TREASURY_OWNED=${c.id}\nTREASURY_OWNER_SECRET=${c.owner.secret()}\n`);
   save(SERVER_ENV, `TREASURY_ID=${c.id}\nTREASURY_AGENT_SECRET=${c.agent.secret()}\n`);
-  console.log(`treasury ${c.id} with ${c.amount} test dollars.\nThe agent's key is in agent/${SERVER_ENV}, for the server. The owner's is in agent/${OWNER_ENV}: do not copy that one to a server. Git ignores both.`);
+  console.log(
+    `treasury ${c.id} with ${c.amount} test dollars.\nThe agent's key is in agent/${SERVER_ENV}, for the server. The owner's is in agent/${OWNER_ENV}: do not copy that one to a server. Git ignores both.`,
+  );
 } else if (cmd === "join") {
   if (!arg || !StrKey.isValidContract(arg)) throw new Error("usage: join ID, the address of your treasury (C...)");
   // The same agent if it was asked before and the owner has not answered yet.
-  const mine = process.env.TREASURY_ID === arg && process.env.TREASURY_AGENT_SECRET, agent = mine ? Keypair.fromSecret(mine) : Keypair.random();
+  const mine = process.env.TREASURY_ID === arg && process.env.TREASURY_AGENT_SECRET,
+    agent = mine ? Keypair.fromSecret(mine) : Keypair.random();
   if ((await t.state(arg)).agent !== agent.publicKey()) {
     await t.fund(agent.publicKey());
     if (!mine) save(SERVER_ENV, `TREASURY_ID=${arg}\nTREASURY_AGENT_SECRET=${agent.secret()}\n`);
-    console.log(`This server's agent is\n\n  ${agent.publicKey()}\n\nPaste it in the console, in "Connect an AI", and approve it as the owner. Waiting...`);
+    console.log(
+      `This server's agent is\n\n  ${agent.publicKey()}\n\nPaste it in the console, in "Connect an AI", and approve it as the owner. Waiting...`,
+    );
     while ((await again(() => t.state(arg))).agent !== agent.publicKey()) await new Promise((r) => setTimeout(r, 4000));
   }
   console.log("Approved: this server moves that treasury now. Start it with: npm run api");
@@ -205,20 +261,41 @@ if (cmd === "sign") {
   if (!id) throw new Error('no treasury yet: run "npm run treasury -- create"');
   if (cmd === "status") {
     const s = await t.state(id);
-    console.log(`${id}${s.paused ? "  PAUSED" : ""}\n  total  ${usd(s.total)}   earned ${s.earned.toFixed(7)}\n  ready  ${usd(s.idle)}   limit ${s.used} of ${s.cap} used`);
-    for (const v of s.venues) console.log(`  ${v.name.padEnd(11)}${usd(v.value)}   ${v.rate ? `${v.rate.aprPct.toFixed(2)}%`.padStart(7) : "no rate"}  ${v.allowed ? "allowed" : "not allowed"}`);
-    console.log(`  dollar ${s.price ? `$${s.price.usd.toFixed(4)} (floor $${s.minPrice})` : "no price"}   up to ${s.maxPayment} per payment, delivery up to ${s.maxFee}`);
-    for (const p of s.payees) console.log(`  pays ${p.name}: ${networkByDomain(p.domain)?.name ?? p.domain} ${addressOf(p)}${p.allowed ? "" : "  OFF"}`);
+    console.log(
+      `${id}${s.paused ? "  PAUSED" : ""}\n  total  ${usd(s.total)}   earned ${s.earned.toFixed(7)}\n  ready  ${usd(s.idle)}   limit ${s.used} of ${s.cap} used`,
+    );
+    for (const v of s.venues)
+      console.log(
+        `  ${v.name.padEnd(11)}${usd(v.value)}   ${v.rate ? `${v.rate.aprPct.toFixed(2)}%`.padStart(7) : "no rate"}  ${v.allowed ? "allowed" : "not allowed"}`,
+      );
+    console.log(
+      `  dollar ${s.price ? `$${s.price.usd.toFixed(4)} (floor $${s.minPrice})` : "no price"}   up to ${s.maxPayment} per payment, delivery up to ${s.maxFee}`,
+    );
+    for (const p of s.payees)
+      console.log(
+        `  pays ${p.name}: ${networkByDomain(p.domain)?.name ?? p.domain} ${addressOf(p)}${p.allowed ? "" : "  OFF"}`,
+      );
     const w = worstCase(s);
-    console.log(`  if the agent's key were stolen now: 0 to a stranger, up to ${w.out.toFixed(2)} to ${w.people} approved, ${w.stays.toFixed(2)} stays; ${w.next.toFixed(2)} more when the limit starts again`);
+    console.log(
+      `  if the agent's key were stolen now: 0 to a stranger, up to ${w.out.toFixed(2)} to ${w.people} approved, ${w.stays.toFixed(2)} stays; ${w.next.toFixed(2)} more when the limit starts again`,
+    );
     for (const b of bills()) console.log(`  bill ${b.reference}: ${b.amount}`);
     console.log("  next: ", decide(s, held(s, bills())));
   } else if (cmd === "history") {
-    for (const m of await t.history(id)) console.log(m.at, m.kind.padEnd(11), (m.venue ?? "").padEnd(10), usd(m.amount ?? 0), m.reason ?? "", t.link(m.tx));
+    for (const m of await t.history(id))
+      console.log(
+        m.at,
+        m.kind.padEnd(11),
+        (m.venue ?? "").padEnd(10),
+        usd(m.amount ?? 0),
+        m.reason ?? "",
+        t.link(m.tx),
+      );
   } else if (cmd === "approve") {
     const [address = "", name = ""] = rest;
     const net = PAY_NETWORKS.find((n) => n.id === arg);
-    if (!net || !validAddress(net, address) || !name) throw new Error(`usage: approve ${PAY_NETWORKS.map((n) => n.id).join("|")} ADDRESS "NAME"`);
+    if (!net || !validAddress(net, address) || !name)
+      throw new Error(`usage: approve ${PAY_NETWORKS.map((n) => n.id).join("|")} ADDRESS "NAME"`);
     console.log(t.link((await payer.approve(key("TREASURY_OWNER_SECRET"), id, net, address, name)).hash));
   } else if (cmd === "bill") {
     const [amount, reference] = [Number(rest[0]), rest[1]];
@@ -232,11 +309,25 @@ if (cmd === "sign") {
       try {
         // Bills go first, and what they need is not put to work.
         for (const b of bills()) {
-          const r = await payer.settle(agent, id, b, (p, h) => console.log(new Date().toISOString(), p.do, "amount" in p ? `${p.amount} ${p.name}` : "", p.reason, h ? t.link(h) : ""));
+          const r = await payer.settle(agent, id, b, (p, h) =>
+            console.log(
+              new Date().toISOString(),
+              p.do,
+              "amount" in p ? `${p.amount} ${p.name}` : "",
+              p.reason,
+              h ? t.link(h) : "",
+            ),
+          );
           if (r.done) keepBills(bills().filter((q) => q.reference !== b.reference || payeeKey(q) !== payeeKey(b)));
         }
         const { plan, hash } = await t.step(agent, id, held(await t.state(id), bills()));
-        console.log(new Date().toISOString(), plan.do, "venue" in plan ? `${plan.amount} ${plan.name}` : "", plan.reason, hash ? t.link(hash) : "");
+        console.log(
+          new Date().toISOString(),
+          plan.do,
+          "venue" in plan ? `${plan.amount} ${plan.name}` : "",
+          plan.reason,
+          hash ? t.link(hash) : "",
+        );
       } catch (e) {
         console.error(new Date().toISOString(), (e as Error).message);
       }

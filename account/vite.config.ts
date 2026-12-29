@@ -7,7 +7,14 @@ export default defineConfig({
   define: { global: "globalThis" },
   publicDir: false,
   build: {
-    outDir: "../app/public/account", emptyOutDir: true, assetsDir: "", chunkSizeWarningLimit: 4000,
-    rolldownOptions: { input: "src/index.tsx", preserveEntrySignatures: "strict", output: { entryFileNames: "index.js", chunkFileNames: "[name]-[hash].js" } },
+    outDir: "../app/public/account",
+    emptyOutDir: true,
+    assetsDir: "",
+    chunkSizeWarningLimit: 4000,
+    rolldownOptions: {
+      input: "src/index.tsx",
+      preserveEntrySignatures: "strict",
+      output: { entryFileNames: "index.js", chunkFileNames: "[name]-[hash].js" },
+    },
   },
 });

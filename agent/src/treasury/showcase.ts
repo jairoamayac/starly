@@ -12,11 +12,17 @@ import { createCrosschain, networkOf, throwaway, walletBytes, type NetworkId } f
 import { createPayer, type Bill } from "./pay.ts";
 
 const cfg = JSON.parse(readFileSync("treasury.json", "utf8"));
-const t = createTreasury(cfg), x = createCrosschain(t), payer = createPayer(t, x);
-const owner = Keypair.random(), agent = Keypair.random();
+const t = createTreasury(cfg),
+  x = createCrosschain(t),
+  payer = createPayer(t, x);
+const owner = Keypair.random(),
+  agent = Keypair.random();
 await Promise.all([t.fund(owner.publicKey()), t.fund(agent.publicKey())]);
 const fromLedger = (await t.server.getLatestLedger()).sequence;
-const [cash, { id }] = await Promise.all([t.getTestDollars(owner, 5000), t.deploy(agent, owner.publicKey(), agent.publicKey())]);
+const [cash, { id }] = await Promise.all([
+  t.getTestDollars(owner, 5000),
+  t.deploy(agent, owner.publicKey(), agent.publicKey()),
+]);
 await t.deposit(owner, id, cash.amount);
 console.log(`treasury ${id}`);
 
@@ -36,19 +42,42 @@ console.log(first.plan.reason, first.hash);
 
 const transfers: object[] = [];
 for (const p of people) {
-  const bill: Bill = { domain: p.net.domain, wallet: toHex(walletBytes(p.net, p.to)), amount: p.amount, reference: p.reference };
+  const bill: Bill = {
+    domain: p.net.domain,
+    wallet: toHex(walletBytes(p.net, p.to)),
+    amount: p.amount,
+    reference: p.reference,
+  };
   const r = await payer.settle(agent, id, bill, (plan, hash) => console.log(plan.reason, hash));
   if (!r.hash || r.plan.do !== "pay") throw new Error(r.plan.reason);
   const sentAt = Date.now();
-  let a = p.net.kind === "stellar" ? { state: "arrived" as const, tx: r.hash } : await x.arrival(r.hash).catch(() => null);
-  for (let i = 0; i < 40 && a?.state !== "arrived"; i++) { await new Promise((f) => setTimeout(f, 2000)); a = await x.arrival(r.hash).catch(() => null); }
+  let a =
+    p.net.kind === "stellar" ? { state: "arrived" as const, tx: r.hash } : await x.arrival(r.hash).catch(() => null);
+  for (let i = 0; i < 40 && a?.state !== "arrived"; i++) {
+    await new Promise((f) => setTimeout(f, 2000));
+    a = await x.arrival(r.hash).catch(() => null);
+  }
   if (a?.state !== "arrived") throw new Error("it did not land in time");
-  transfers.unshift({ id: r.hash, at: new Date(sentAt).toISOString(), net: p.net.id as NetworkId, to: p.to, amount: p.amount, fee: r.plan.fee, stage: "arrived", outTx: r.hash, tx: r.hash, landed: p.net.kind === "stellar" ? undefined : a.tx, seconds: Math.round((Date.now() - sentAt) / 1000), agent: { name: p.name, reference: p.reference } });
+  transfers.unshift({
+    id: r.hash,
+    at: new Date(sentAt).toISOString(),
+    net: p.net.id as NetworkId,
+    to: p.to,
+    amount: p.amount,
+    fee: r.plan.fee,
+    stage: "arrived",
+    outTx: r.hash,
+    tx: r.hash,
+    landed: p.net.kind === "stellar" ? undefined : a.tx,
+    seconds: Math.round((Date.now() - sentAt) / 1000),
+    agent: { name: p.name, reference: p.reference },
+  });
   console.log("arrived", a.tx);
 }
 
 const refusals: { rule: string; at: string; tx: string }[] = [];
-const base = people[0], stranger = toHex(walletBytes(base.net, throwaway(base.net)));
+const base = people[0],
+  stranger = toHex(walletBytes(base.net, throwaway(base.net)));
 const known = toHex(walletBytes(base.net, base.to));
 for (const order of [
   () => t.attemptAllocate(agent, id, "blend_v21", cfg.policy.cap),

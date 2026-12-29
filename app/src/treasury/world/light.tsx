@@ -11,6 +11,10 @@ export function useStudioLight(intensity = 0.55) {
     const env = p.fromScene(new RoomEnvironment(), 0.04);
     scene.environment = env.texture;
     scene.environmentIntensity = intensity;
-    return () => { scene.environment = null; env.dispose(); p.dispose(); };
+    return () => {
+      scene.environment = null;
+      env.dispose();
+      p.dispose();
+    };
   }, [gl, scene, intensity]);
 }

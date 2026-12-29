@@ -1,22 +1,32 @@
 /** Upbeat's mark and the official Stellar logo, side by side. */
 
 /** Beat, flat: a "u" whose right arm goes up. The 3D one in world/clay.tsx has the same outline. */
-const BODY = "M10 29Q10 24 15 24H19Q24 24 24 29V31a8 8 0 0 0 16 0V22Q40 18.6 42.6 16.5L50 10.6Q54 7.6 54 13V34a22 22 0 0 1-44 0Z";
+const BODY =
+  "M10 29Q10 24 15 24H19Q24 24 24 29V31a8 8 0 0 0 16 0V22Q40 18.6 42.6 16.5L50 10.6Q54 7.6 54 13V34a22 22 0 0 1-44 0Z";
 const Face = () => (
   <>
     <path d={BODY} fill="#fdda24" stroke="#fdda24" strokeWidth="4" strokeLinejoin="round" />
-    <ellipse cx="24" cy="44" rx="2.6" ry="3.5" fill="#0f0f0f" /><ellipse cx="40" cy="44" rx="2.6" ry="3.5" fill="#0f0f0f" />
+    <ellipse cx="24" cy="44" rx="2.6" ry="3.5" fill="#0f0f0f" />
+    <ellipse cx="40" cy="44" rx="2.6" ry="3.5" fill="#0f0f0f" />
     <path d="M28.2 47.6a4.4 4.4 0 0 0 7.6 0" fill="none" stroke="#0f0f0f" strokeWidth="2.4" strokeLinecap="round" />
   </>
 );
 export const Mark = ({ size = 40 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden><rect width="64" height="64" rx="19" fill="var(--mark)" /><g transform="translate(9.6 9.2) scale(0.7)"><Face /></g></svg>
+  <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden>
+    <rect width="64" height="64" rx="19" fill="var(--mark)" />
+    <g transform="translate(9.6 9.2) scale(0.7)">
+      <Face />
+    </g>
+  </svg>
 );
 /** Beat hopping while something loads. */
 export const Hop = ({ size = 96 }: { size?: number }) => (
   <svg className="ub-hop" width={size} height={size * 1.12} viewBox="0 0 64 72" aria-hidden>
     <ellipse className="shade" cx="32" cy="69" rx="16" ry="2.4" />
-    <g className="jump"><path d="M24 56v8M40 56v8" stroke="var(--ub-ink)" strokeWidth="4.6" strokeLinecap="round" /><Face /></g>
+    <g className="jump">
+      <path d="M24 56v8M40 56v8" stroke="var(--ub-ink)" strokeWidth="4.6" strokeLinecap="round" />
+      <Face />
+    </g>
   </svg>
 );
 

@@ -13,30 +13,62 @@ const OWNER = /^\s*(?:export\s+)?TREASURY_OWNER_SECRET\s*=/;
 export const holdsOwner = (env: string) => env.split("\n").some((l) => OWNER.test(l));
 /** Treasuries made before the files were apart: takes the owner's lines out, each with its treasury. */
 export function splitOwner(env: string): { server: string; owner: string } {
-  const server: string[] = [], owner: string[] = [];
+  const server: string[] = [],
+    owner: string[] = [];
   let id = "";
   for (const line of env.split("\n")) {
     id = line.match(/^TREASURY_ID=(\S+)/)?.[1] ?? id;
-    if (OWNER.test(line)) owner.push(`TREASURY_OWNED=${id}`, line); else server.push(line);
+    if (OWNER.test(line)) owner.push(`TREASURY_OWNED=${id}`, line);
+    else server.push(line);
   }
   return { server: server.join("\n"), owner: owner.length ? `${owner.join("\n")}\n` : "" };
 }
 
 /** What only the owner may ask of a treasury. */
-const CALLS = ["approve_payee", "set_payee", "set_policy", "set_venue", "set_paused", "set_agent", "deposit", "withdraw", "owner_recall"];
+const CALLS = [
+  "approve_payee",
+  "set_payee",
+  "set_policy",
+  "set_venue",
+  "set_paused",
+  "set_agent",
+  "deposit",
+  "withdraw",
+  "owner_recall",
+];
 /**
  * Reads a transaction before the owner signs it. Anything that is not one call of the owner to
  * their own treasury is refused: a signature on something else could move their whole account.
  */
-export function readCall(envelope: string, passphrase: string, id: string, owner: string): { method: string; args: unknown[] } {
-  const tx = TransactionBuilder.fromXDR(envelope, passphrase), op = tx.operations[0];
+export function readCall(
+  envelope: string,
+  passphrase: string,
+  id: string,
+  owner: string,
+): { method: string; args: unknown[] } {
+  const tx = TransactionBuilder.fromXDR(envelope, passphrase),
+    op = tx.operations[0];
   if (!("source" in tx) || tx.source !== owner) throw new Error("That transaction is not from this owner's account");
-  if (tx.operations.length !== 1 || op.type !== "invokeHostFunction" || op.func.type !== "hostFunctionTypeInvokeContract") throw new Error("That is not one call to a treasury");
+  if (
+    tx.operations.length !== 1 ||
+    op.type !== "invokeHostFunction" ||
+    op.func.type !== "hostFunctionTypeInvokeContract"
+  )
+    throw new Error("That is not one call to a treasury");
   if (op.source && op.source !== owner) throw new Error("That transaction is not from this owner's account");
-  const call = op.func.invokeContract, method = String(call.functionName);
-  if (Address.fromScAddress(call.contractAddress).toString() !== id) throw new Error("That transaction is for another contract, not for this owner's treasury");
+  const call = op.func.invokeContract,
+    method = String(call.functionName);
+  if (Address.fromScAddress(call.contractAddress).toString() !== id)
+    throw new Error("That transaction is for another contract, not for this owner's treasury");
   if (!CALLS.includes(method)) throw new Error(`${method} is not something the owner signs here`);
   return { method, args: call.args.map(scValToNative) };
 }
 /** Addresses and numbers as a person reads them. */
-export const shown = (v: unknown): string => JSON.stringify(v, (_, x) => (typeof x === "bigint" ? String(x) : x instanceof Uint8Array ? [...x].map((b) => b.toString(16).padStart(2, "0")).join("") : x));
+export const shown = (v: unknown): string =>
+  JSON.stringify(v, (_, x) =>
+    typeof x === "bigint"
+      ? String(x)
+      : x instanceof Uint8Array
+        ? [...x].map((b) => b.toString(16).padStart(2, "0")).join("")
+        : x,
+  );

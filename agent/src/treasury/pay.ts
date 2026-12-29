@@ -9,7 +9,15 @@
 import { Contract, Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { Refused, fromHex, toUnits, type Noted, type Sent, type Signer, type Treasury } from "./core.ts";
 import { REPLACED, decidePay, gather, payeeKey, type Bill, type PayPlan, type TreasuryState } from "./rules.ts";
-import { STELLAR, accountBytes, addressOf, networkByDomain, walletBytes, type Crosschain, type Network } from "./crosschain.ts";
+import {
+  STELLAR,
+  accountBytes,
+  addressOf,
+  networkByDomain,
+  walletBytes,
+  type Crosschain,
+  type Network,
+} from "./crosschain.ts";
 
 export { decidePay, held, type Bill, type PayPlan } from "./rules.ts";
 
@@ -19,27 +27,46 @@ export function createPayer(t: Treasury, x: Crosschain) {
   const i128 = (n: number) => nativeToScVal(toUnits(n), { type: "i128" });
   const str = (s: string) => nativeToScVal(s, { type: "string" });
   const to = (b: { domain: number; wallet: string }) => [u32(b.domain), bytes(fromHex(b.wallet))];
-  const args = (b: Bill, fee: number, reason: string) => [...to(b), i128(b.amount), i128(fee), str(b.reference), str(reason.slice(0, 200))];
+  const args = (b: Bill, fee: number, reason: string) => [
+    ...to(b),
+    i128(b.amount),
+    i128(fee),
+    str(b.reference),
+    str(reason.slice(0, 200)),
+  ];
 
-  const payeeArgs = async (net: Network, address: string, name: string) => [u32(net.domain), bytes(walletBytes(net, address)), bytes(await accountBytes(net, address)), str(name)];
+  const payeeArgs = async (net: Network, address: string, name: string) => [
+    u32(net.domain),
+    bytes(walletBytes(net, address)),
+    bytes(await accountBytes(net, address)),
+    str(name),
+  ];
   /** Owner only, once per payee: the contract never lets it be edited. */
   const approve = async (owner: Signer, id: string, net: Network, address: string, name: string): Promise<Sent> =>
-    t.call(owner, id, "approve_payee", ...await payeeArgs(net, address, name));
+    t.call(owner, id, "approve_payee", ...(await payeeArgs(net, address, name)));
   const setPayee = (owner: Signer, id: string, p: { domain: number; wallet: string }, allowed: boolean) =>
     t.call(owner, id, "set_payee", ...to(p), xdr.ScVal.scvBool(allowed));
-  const isPaid = (id: string, b: Bill): Promise<boolean> => b.domain === STELLAR.domain ? t.paidDirect(id, addressOf(b), b.reference) : t.read(id, "is_paid", ...to(b), str(b.reference));
+  const isPaid = (id: string, b: Bill): Promise<boolean> =>
+    b.domain === STELLAR.domain
+      ? t.paidDirect(id, addressOf(b), b.reference)
+      : t.read(id, "is_paid", ...to(b), str(b.reference));
   const feeFor = (b: Bill) => x.fee(networkByDomain(b.domain)!);
 
   /** What the rules say about a bill, and whether who gets it can take it. Used to ask and to pay. */
   async function planOf(s: TreasuryState, b: Bill, fee: number): Promise<PayPlan> {
     const plan = decidePay(s, b, fee);
-    if (plan.do === "wait" || b.domain !== STELLAR.domain || await t.accepts(addressOf(b))) return plan;
+    if (plan.do === "wait" || b.domain !== STELLAR.domain || (await t.accepts(addressOf(b)))) return plan;
     return { do: "wait", code: "cannot_receive", reason: "That account does not accept the treasury's dollar yet" };
   }
 
   /** One review of one bill: at most one move. */
-  async function step(agent: Keypair, id: string, b: Bill): Promise<{ plan: PayPlan; hash?: string; sentAt?: number; done: boolean }> {
-    if (await isPaid(id, b)) return { plan: { do: "wait", code: "paid", reason: `Bill ${b.reference} is already paid` }, done: true };
+  async function step(
+    agent: Keypair,
+    id: string,
+    b: Bill,
+  ): Promise<{ plan: PayPlan; hash?: string; sentAt?: number; done: boolean }> {
+    if (await isPaid(id, b))
+      return { plan: { do: "wait", code: "paid", reason: `Bill ${b.reference} is already paid` }, done: true };
     const [s, fee] = await Promise.all([t.state(id), feeFor(b)]);
     const plan = s.agent === agent.publicKey() ? await planOf(s, b, fee) : REPLACED;
     if (plan.do === "wait") return { plan, done: false };
@@ -47,7 +74,9 @@ export function createPayer(t: Treasury, x: Crosschain) {
       const home = b.domain === STELLAR.domain;
       if (!home && t.cfg.cctp.exchange) await x.stock(agent, b.amount); // testnet only
       const sentAt = Date.now();
-      const { hash } = await (home ? t.payDirect(agent, id, addressOf(b), b.amount, b.reference) : t.call(agent, id, "pay", ...args(b, plan.fee, plan.reason)));
+      const { hash } = await (home
+        ? t.payDirect(agent, id, addressOf(b), b.amount, b.reference)
+        : t.call(agent, id, "pay", ...args(b, plan.fee, plan.reason)));
       return { plan, hash, sentAt, done: true };
     }
     return { plan, hash: (await t.agentMove(agent, id, plan)).hash, done: false };
@@ -74,20 +103,37 @@ export function createPayer(t: Treasury, x: Crosschain) {
     // What the bill needs and, if there is enough, what must stay ready too.
     const { from, short } = gather(s, b.amount + s.minIdle - s.idle);
     if (short > s.minIdle) throw new Refused("NotEnough");
-    for (const f of from) await t.ownerRecall(owner, id, f.venue, f.amount, `Bill ${b.reference} from ${name} needs it`);
+    for (const f of from)
+      await t.ownerRecall(owner, id, f.venue, f.amount, `Bill ${b.reference} from ${name} needs it`);
     return t.withdraw(owner, id, b.domain === STELLAR.domain ? addressOf(b) : owner.publicKey(), b.amount, signed);
   }
 
   /** Orders a payment the rules forbid and really sends it, so the refusal is public. */
   async function attemptPay(agent: Keypair, id: string, b: Bill, fee = 0.2) {
     if (b.domain === STELLAR.domain) return t.attemptDirect(agent, id, addressOf(b), b.amount);
-    return t.attempt(agent, id, "pay", args(b, fee, "Attempt outside the rules"), [new Contract(id).call("is_paid", ...to(b), str(b.reference)), t.readsPrice(t.cfg.oracle)]);
+    return t.attempt(agent, id, "pay", args(b, fee, "Attempt outside the rules"), [
+      new Contract(id).call("is_paid", ...to(b), str(b.reference)),
+      t.readsPrice(t.cfg.oracle),
+    ]);
   }
 
   /** The agent tries to approve someone by itself, which only the owner can do. */
   const attemptApprove = (agent: Keypair, id: string, b: { domain: number; wallet: string }) =>
     t.attempt(agent, id, "approve_payee", [...to(b), bytes(fromHex(b.wallet)), str("Approved by the agent")]);
 
-  return { to, payeeArgs, attemptApprove, approve, setPayee, isPaid, feeFor, planOf, step, settle, payAsOwner, attemptPay };
+  return {
+    to,
+    payeeArgs,
+    attemptApprove,
+    approve,
+    setPayee,
+    isPaid,
+    feeFor,
+    planOf,
+    step,
+    settle,
+    payAsOwner,
+    attemptPay,
+  };
 }
 export type Payer = ReturnType<typeof createPayer>;

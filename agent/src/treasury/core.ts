@@ -5,11 +5,35 @@
  * backend of ours: it reads the network and signs with the keys it is given.
  */
 import {
-  Account, Address, Asset, Contract, Keypair, Operation, StrKey, TransactionBuilder,
-  authorizeEntry, nativeToScVal, rpc, scValToNative, xdr,
+  Account,
+  Address,
+  Asset,
+  Contract,
+  Keypair,
+  Operation,
+  StrKey,
+  TransactionBuilder,
+  authorizeEntry,
+  nativeToScVal,
+  rpc,
+  scValToNative,
+  xdr,
 } from "@stellar/stellar-sdk";
 
-import { REPLACED, decide, signature, verdict, type Payee, type Plan, type Policy, type Rate, type Rules, type TreasuryState, type VenueInfo, type VenueKind } from "./rules.ts";
+import {
+  REPLACED,
+  decide,
+  signature,
+  verdict,
+  type Payee,
+  type Plan,
+  type Policy,
+  type Rate,
+  type Rules,
+  type TreasuryState,
+  type VenueInfo,
+  type VenueKind,
+} from "./rules.ts";
 
 export * from "./rules.ts";
 
@@ -36,7 +60,18 @@ export const toUnits = (n: number) => BigInt(Math.round(n * UNIT));
 export const fromUnits = (v: bigint | number) => Number(v) / UNIT;
 
 export type Move = {
-  kind: "deposited" | "withdrawn" | "allocated" | "recalled" | "collected" | "paid" | "payee_set" | "policy_set" | "venue_set" | "paused_set" | "agent_set";
+  kind:
+    | "deposited"
+    | "withdrawn"
+    | "allocated"
+    | "recalled"
+    | "collected"
+    | "paid"
+    | "payee_set"
+    | "policy_set"
+    | "venue_set"
+    | "paused_set"
+    | "agent_set";
   at: string;
   tx: string;
   venue?: string;
@@ -59,11 +94,32 @@ export type Sent = { hash: string; result: any };
 
 /** The contract's refusals, by error number (contracts/policy-treasury, enum Error). */
 export const REFUSALS: Record<number, string> = {
-  1: "BadAmount", 2: "BadPolicy", 3: "Paused", 4: "VenueNotAllowed", 5: "OverCap", 6: "BelowMinIdle",
-  7: "UnknownVenue", 8: "VenueAddressFixed", 9: "TooManyVenues", 10: "NotEnough", 11: "ReasonTooLong", 12: "VenueMismatch",
-  20: "PayeeNotApproved", 21: "OverMaxPayment", 22: "FeeTooHigh", 23: "AlreadyPaid", 24: "PayeeFixed", 25: "BadPayee",
-  26: "TooManyPayees", 27: "BurnMismatch", 28: "BadText", 29: "PriceTooLow", 30: "NoFreshPrice", 31: "NotAPayment",
-  202: "ExchangeEmpty", 203: "UnknownToken", // the testnet exchange (contracts/test-exchange)
+  1: "BadAmount",
+  2: "BadPolicy",
+  3: "Paused",
+  4: "VenueNotAllowed",
+  5: "OverCap",
+  6: "BelowMinIdle",
+  7: "UnknownVenue",
+  8: "VenueAddressFixed",
+  9: "TooManyVenues",
+  10: "NotEnough",
+  11: "ReasonTooLong",
+  12: "VenueMismatch",
+  20: "PayeeNotApproved",
+  21: "OverMaxPayment",
+  22: "FeeTooHigh",
+  23: "AlreadyPaid",
+  24: "PayeeFixed",
+  25: "BadPayee",
+  26: "TooManyPayees",
+  27: "BurnMismatch",
+  28: "BadText",
+  29: "PriceTooLow",
+  30: "NoFreshPrice",
+  31: "NotAPayment",
+  202: "ExchangeEmpty",
+  203: "UnknownToken", // the testnet exchange (contracts/test-exchange)
 };
 export class Refused extends Error {
   constructor(public code: string) {
@@ -78,7 +134,12 @@ export class Refused extends Error {
  * a minute and signing in again can take longer. `reads` is for a wallet that shows it to a
  * person first: that one is good for five.
  */
-export type Signer = { publicKey(): string; sign(hash: Uint8Array, transaction: string): Uint8Array | Promise<Uint8Array>; ready?(): Promise<unknown>; reads?: boolean };
+export type Signer = {
+  publicKey(): string;
+  sign(hash: Uint8Array, transaction: string): Uint8Array | Promise<Uint8Array>;
+  ready?(): Promise<unknown>;
+  reads?: boolean;
+};
 /** What to run with a hash before it is sent. `since` is when the last minute it is good for begins (see `outcome`). */
 export type Noted = (hash: string, since: number) => void;
 /** Adds the signature, and refuses one that is not from that account or not for this transaction. */
@@ -88,7 +149,8 @@ export async function signWith(who: Signer, tx: any): Promise<void> {
 }
 /** The signature that `account` put on a transaction. That it is for the right one, `signWith` checks. */
 export function signatureOf(account: string, signed: string, passphrase: string): Uint8Array {
-  const hint = toHex(StrKey.decodeEd25519PublicKey(account).slice(-4)), found = TransactionBuilder.fromXDR(signed, passphrase).signatures.find((x) => toHex(x.hint.value) === hint);
+  const hint = toHex(StrKey.decodeEd25519PublicKey(account).slice(-4)),
+    found = TransactionBuilder.fromXDR(signed, passphrase).signatures.find((x) => toHex(x.hint.value) === hint);
   if (!found) throw new Error("The signature is from another account");
   return found.signature.value;
 }
@@ -113,13 +175,24 @@ const u64 = (v: number) => nativeToScVal(v, { type: "u64" });
 const str = (s: string) => nativeToScVal(s, { type: "string" });
 /** Contract structs travel as maps with their keys in order. */
 const struct = (o: Record<string, xdr.ScVal>) =>
-  xdr.ScVal.scvMap(Object.keys(o).sort().map((k) => new xdr.ScMapEntry({ key: sym(k), val: o[k] })));
+  xdr.ScVal.scvMap(
+    Object.keys(o)
+      .sort()
+      .map((k) => new xdr.ScMapEntry({ key: sym(k), val: o[k] })),
+  );
 const venueVal = (v: { kind: VenueKind; address: string; allowed: boolean }) =>
   struct({ kind: xdr.ScVal.scvVec([sym(v.kind)]), address: addr(v.address), allowed: xdr.ScVal.scvBool(v.allowed) });
-const policyVal = (p: Rules) => struct({
-  cap: i128(toUnits(p.cap)), period: u64(p.periodSeconds), min_idle: i128(toUnits(p.minIdle)),
-  ...("maxPayment" in p && { max_payment: i128(toUnits(p.maxPayment)), max_fee: i128(toUnits(p.maxFee)), min_price: i128(toUnits(p.minPrice)) }),
-});
+const policyVal = (p: Rules) =>
+  struct({
+    cap: i128(toUnits(p.cap)),
+    period: u64(p.periodSeconds),
+    min_idle: i128(toUnits(p.minIdle)),
+    ...("maxPayment" in p && {
+      max_payment: i128(toUnits(p.maxPayment)),
+      max_fee: i128(toUnits(p.maxFee)),
+      min_price: i128(toUnits(p.minPrice)),
+    }),
+  });
 const none = xdr.ScVal.scvVoid();
 export const toHex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 export const fromHex = (h: string) => Uint8Array.from(h.match(/../g) ?? [], (b) => parseInt(b, 16));
@@ -149,10 +222,13 @@ export function blendRate(reserve: any, bstopRate: number, status: number): Rate
 
 /** What `account` signed inside a transaction somebody else will send: its nonce, and the last ledger where it works. */
 export function signedBy(account: string, transaction: string, passphrase: string): { nonce: bigint; last: number } {
-  const tx = TransactionBuilder.fromXDR(transaction, passphrase), op = "innerTransaction" in tx ? tx.innerTransaction.operations[0] : tx.operations[0];
-  for (const a of op.type === "invokeHostFunction" ? op.auth ?? [] : []) {
-    const c = a.credentials, mine = "address" in c ? c.address : "addressV2" in c ? c.addressV2 : null;
-    if (mine && Address.fromScAddress(mine.address).toString() === account) return { nonce: BigInt(mine.nonce), last: Number(mine.signatureExpirationLedger) };
+  const tx = TransactionBuilder.fromXDR(transaction, passphrase),
+    op = "innerTransaction" in tx ? tx.innerTransaction.operations[0] : tx.operations[0];
+  for (const a of op.type === "invokeHostFunction" ? (op.auth ?? []) : []) {
+    const c = a.credentials,
+      mine = "address" in c ? c.address : "addressV2" in c ? c.addressV2 : null;
+    if (mine && Address.fromScAddress(mine.address).toString() === account)
+      return { nonce: BigInt(mine.nonce), last: Number(mine.signatureExpirationLedger) };
   }
   throw new Error("That payment does not carry the treasury's signature");
 }
@@ -165,12 +241,16 @@ export function createTreasury(cfg: TreasuryConfig) {
 
   const refusal = (text: string): Error => {
     const m = text.match(/Error\(Contract, #(\d+)\)/);
-    return m && REFUSALS[Number(m[1])] ? new Refused(REFUSALS[Number(m[1])]) : new Error(text.split("\n")[0].slice(0, 200));
+    return m && REFUSALS[Number(m[1])]
+      ? new Refused(REFUSALS[Number(m[1])])
+      : new Error(text.split("\n")[0].slice(0, 200));
   };
 
   async function read(contract: string, method: string, ...args: xdr.ScVal[]): Promise<any> {
     const tx = new TransactionBuilder(reader, { fee: "100", networkPassphrase: cfg.passphrase })
-      .addOperation(new Contract(contract).call(method, ...args)).setTimeout(60).build();
+      .addOperation(new Contract(contract).call(method, ...args))
+      .setTimeout(60)
+      .build();
     const sim = await again(() => server.simulateTransaction(tx));
     if (!rpc.Api.isSimulationSuccess(sim)) throw refusal((sim as any).error ?? `${method} failed`);
     return scValToNative(sim.result!.retval);
@@ -191,10 +271,20 @@ export function createTreasury(cfg: TreasuryConfig) {
     const hash = toHex(tx.hash());
     let cut = false;
     for (let i = 0; i < 5; i++) {
-      const r = await again(() => server.sendTransaction(tx).catch((e) => { cut = true; throw e; })).catch((e) => { throw Object.assign(e, { hash }); });
+      const r = await again(() =>
+        server.sendTransaction(tx).catch((e) => {
+          cut = true;
+          throw e;
+        }),
+      ).catch((e) => {
+        throw Object.assign(e, { hash });
+      });
       // After a cut, "no" can mean that it went in the first time: whoever waits for it finds out.
       if (r.status === "ERROR" && cut) return hash;
-      if (r.status === "ERROR") throw new Error(`The network did not accept it: ${JSON.stringify((r.errorResult as any)?.result?.type ?? "error")}`);
+      if (r.status === "ERROR")
+        throw new Error(
+          `The network did not accept it: ${JSON.stringify((r.errorResult as any)?.result?.type ?? "error")}`,
+        );
       if (r.status !== "TRY_AGAIN_LATER") return r.hash;
       await sleep(2000);
     }
@@ -204,8 +294,12 @@ export function createTreasury(cfg: TreasuryConfig) {
   /** An account that was just opened can take a moment to reach every node. */
   async function accountOf(who: string) {
     for (let i = 0; ; i++) {
-      try { return await again(() => server.getAccount(who)); }
-      catch (e) { if (i === 3 || !/not found/i.test((e as Error).message)) throw e; await sleep(1500); }
+      try {
+        return await again(() => server.getAccount(who));
+      } catch (e) {
+        if (i === 3 || !/not found/i.test((e as Error).message)) throw e;
+        await sleep(1500);
+      }
     }
   }
   const send = (kp: Signer, ...ops: xdr.Operation[]) => sendNoted(kp, ops);
@@ -216,8 +310,15 @@ export function createTreasury(cfg: TreasuryConfig) {
   async function withRoom(tx: any) {
     const sim = await again(() => server.simulateTransaction(tx));
     if (!rpc.Api.isSimulationSuccess(sim)) throw refusal((sim as any).error ?? "failed");
-    const { resources } = sim.transactionData.build(), fee = (BigInt(sim.minResourceFee) * 3n) / 2n + 20_000n;
-    sim.transactionData.setResources(Math.ceil(Number(resources.instructions) * 1.3), Number(resources.diskReadBytes), Number(resources.writeBytes) + 1_000).setResourceFee(fee.toString());
+    const { resources } = sim.transactionData.build(),
+      fee = (BigInt(sim.minResourceFee) * 3n) / 2n + 20_000n;
+    sim.transactionData
+      .setResources(
+        Math.ceil(Number(resources.instructions) * 1.3),
+        Number(resources.diskReadBytes),
+        Number(resources.writeBytes) + 1_000,
+      )
+      .setResourceFee(fee.toString());
     sim.minResourceFee = fee.toString();
     return rpc.assembleTransaction(tx, sim).build();
   }
@@ -227,7 +328,10 @@ export function createTreasury(cfg: TreasuryConfig) {
    */
   async function sendNoted(kp: Signer, ops: xdr.Operation[], signed?: Noted): Promise<Sent> {
     await kp.ready?.();
-    const b = new TransactionBuilder(await accountOf(kp.publicKey()), { fee: "1000000", networkPassphrase: cfg.passphrase });
+    const b = new TransactionBuilder(await accountOf(kp.publicKey()), {
+      fee: "1000000",
+      networkPassphrase: cfg.passphrase,
+    });
     ops.forEach((o) => b.addOperation(o));
     let tx: any = b.setTimeout(kp.reads ? 300 : 60).build();
     if (tx.operations.some((o: any) => o.type === "invokeHostFunction")) tx = await withRoom(tx);
@@ -235,28 +339,36 @@ export function createTreasury(cfg: TreasuryConfig) {
     signed?.(toHex(tx.hash()), Number(tx.timeBounds.maxTime) * 1000 - 60_000);
     const h = await submit(tx);
     // If the answer is late the operation may still go through, so the error carries its code.
-    const r = await wait(h).catch((e) => { throw Object.assign(e, { hash: h }); });
+    const r = await wait(h).catch((e) => {
+      throw Object.assign(e, { hash: h });
+    });
     if (r.status !== "SUCCESS") throw new Error("The operation failed on the network");
     return { hash: h, result: r.returnValue ? scValToNative(r.returnValue) : null };
   }
   /** Whether a transaction took effect, `since` its last minute began. Waits until there is no doubt. */
   async function outcome(hash: string, since: number): Promise<"done" | "never"> {
     for (;;) {
-      const v = verdict(await again(() => server.getTransaction(hash)) as any, since);
+      const v = verdict((await again(() => server.getTransaction(hash))) as any, since);
       if (v === "done" || v === "never") return v;
-      if (v === "unknown") throw new Error(`That payment is too old to check here. Look it up before paying again: ${link(hash)}`);
+      if (v === "unknown")
+        throw new Error(`That payment is too old to check here. Look it up before paying again: ${link(hash)}`);
       await sleep(2000);
     }
   }
   /** For keys we never see: the transaction to sign, and then the way to send it. */
   async function unsigned(account: string, op: xdr.Operation) {
-    const b = new TransactionBuilder(await again(() => server.getAccount(account)), { fee: "1000000", networkPassphrase: cfg.passphrase });
+    const b = new TransactionBuilder(await again(() => server.getAccount(account)), {
+      fee: "1000000",
+      networkPassphrase: cfg.passphrase,
+    });
     const tx = await withRoom(b.addOperation(op).setTimeout(300).build());
     return { xdr: tx.toXDR() as string, signer: account, networkPassphrase: cfg.passphrase };
   }
   async function submitSigned(signedXdr: string): Promise<{ hash: string }> {
     const hash = await submit(TransactionBuilder.fromXDR(signedXdr, cfg.passphrase));
-    const r = await wait(hash).catch((e) => { throw Object.assign(e, { hash }); });
+    const r = await wait(hash).catch((e) => {
+      throw Object.assign(e, { hash });
+    });
     if (r.status !== "SUCCESS") throw new Error("The operation failed on the network");
     return { hash };
   }
@@ -268,7 +380,10 @@ export function createTreasury(cfg: TreasuryConfig) {
   async function rate(v: VenueInfo): Promise<Rate | null> {
     try {
       if (v.kind === "Blend") {
-        const [reserve, c] = await Promise.all([read(v.address, "get_reserve", addr(cfg.asset.contract)), read(v.address, "get_config")]);
+        const [reserve, c] = await Promise.all([
+          read(v.address, "get_reserve", addr(cfg.asset.contract)),
+          read(v.address, "get_config"),
+        ]);
         return blendRate(reserve, Number(c.bstop_rate), Number(c.status));
       }
       // DeFindex: what the vault earns is what its Blend strategy earns, on the share it has invested.
@@ -280,7 +395,12 @@ export function createTreasury(cfg: TreasuryConfig) {
       const under = cfg.venues.find((x) => x.id === "blend_v2");
       const base = invested > 0 && under ? await rate(under) : null;
       const share = total ? invested / total : 0;
-      return { aprPct: (base?.aprPct ?? 0) * share, utilizationPct: share * (base?.utilizationPct ?? 0), available: total - invested + Math.min(invested, base?.available ?? 0), open: true };
+      return {
+        aprPct: (base?.aprPct ?? 0) * share,
+        utilizationPct: share * (base?.utilizationPct ?? 0),
+        available: total - invested + Math.min(invested, base?.available ?? 0),
+        open: true,
+      };
     } catch {
       return null;
     }
@@ -300,8 +420,10 @@ export function createTreasury(cfg: TreasuryConfig) {
   const usdcPrice = xdr.ScVal.scvVec([sym("Other"), sym("USDC")]);
   /** What a dollar is worth, and when that was published. */
   const priceOf = (oracle: string) =>
-    Promise.all([read(oracle, "lastprice", usdcPrice), read(oracle, "decimals")])
-      .then(([p, d]) => (p ? { usd: Number(p.price) / 10 ** Number(d), at: Number(p.timestamp) * 1000 } : null), () => null);
+    Promise.all([read(oracle, "lastprice", usdcPrice), read(oracle, "decimals")]).then(
+      ([p, d]) => (p ? { usd: Number(p.price) / 10 ** Number(d), at: Number(p.timestamp) * 1000 } : null),
+      () => null,
+    );
 
   async function state(id: string): Promise<TreasuryState> {
     const s = await read(id, "state");
@@ -312,12 +434,16 @@ export function createTreasury(cfg: TreasuryConfig) {
         const known = cfg.venues.find((x) => x.address === v.address);
         return { id: vid, name: known?.name ?? vid, kind: v.kind[0], address: v.address, allowed: v.allowed };
       }),
-      ...cfg.venues.filter((v) => !Object.values(onchain).some((o) => o.address === v.address)).map((v) => ({ ...v, allowed: false })),
+      ...cfg.venues
+        .filter((v) => !Object.values(onchain).some((o) => o.address === v.address))
+        .map((v) => ({ ...v, allowed: false })),
     ];
-    const venues = await Promise.all(list.map(async (v) => {
-      const [value, r] = await Promise.all([v.id in onchain ? read(id, "venue_value", sym(v.id)) : 0n, rate(v)]);
-      return { ...v, value: fromUnits(value), rate: r };
-    }));
+    const venues = await Promise.all(
+      list.map(async (v) => {
+        const [value, r] = await Promise.all([v.id in onchain ? read(id, "venue_value", sym(v.id)) : 0n, rate(v)]);
+        return { ...v, value: fromUnits(value), rate: r };
+      }),
+    );
     const pays = !!s.cctp;
     const price = pays ? await priceOf(s.oracle) : null;
     const idle = fromUnits(s.idle);
@@ -325,11 +451,32 @@ export function createTreasury(cfg: TreasuryConfig) {
     const cap = fromUnits(s.policy.cap);
     const used = fromUnits(s.window.used);
     return {
-      id, owner: s.owner, agent: s.agent, cap, used, left: Math.max(0, cap - used),
-      periodSeconds: Number(s.policy.period), periodEndsAt: (Number(s.window.start) + Number(s.policy.period)) * 1000,
-      minIdle: fromUnits(s.policy.min_idle), pays, maxPayment: fromUnits(s.policy.max_payment ?? 0), maxFee: fromUnits(s.policy.max_fee ?? 0), minPrice: fromUnits(s.policy.min_price ?? 0),
-      price, payees: (s.payees ?? []).map((p: any): Payee => ({ domain: p.domain, wallet: toHex(p.wallet), name: String(p.name), allowed: p.allowed })), paused: s.paused, idle, principal: fromUnits(s.principal),
-      total, earned: total - fromUnits(s.principal), venues,
+      id,
+      owner: s.owner,
+      agent: s.agent,
+      cap,
+      used,
+      left: Math.max(0, cap - used),
+      periodSeconds: Number(s.policy.period),
+      periodEndsAt: (Number(s.window.start) + Number(s.policy.period)) * 1000,
+      minIdle: fromUnits(s.policy.min_idle),
+      pays,
+      maxPayment: fromUnits(s.policy.max_payment ?? 0),
+      maxFee: fromUnits(s.policy.max_fee ?? 0),
+      minPrice: fromUnits(s.policy.min_price ?? 0),
+      price,
+      payees: (s.payees ?? []).map((p: any): Payee => ({
+        domain: p.domain,
+        wallet: toHex(p.wallet),
+        name: String(p.name),
+        allowed: p.allowed,
+      })),
+      paused: s.paused,
+      idle,
+      principal: fromUnits(s.principal),
+      total,
+      earned: total - fromUnits(s.principal),
+      venues,
     };
   }
 
@@ -341,44 +488,75 @@ export function createTreasury(cfg: TreasuryConfig) {
     for (let l = start; l <= sequence; l += 10_000) starts.push(l);
     // What it pays on Stellar is recorded by the dollar itself, not by the treasury (see payDirect).
     const out = [sym("transfer").toXDR("base64"), addr(id).toXDR("base64"), "*", "*"];
-    const filters = [{ type: "contract", contractIds: [id] }, { type: "contract", contractIds: [cfg.asset.contract], topics: [out] }];
-    const pages = await Promise.all(starts.map((l) =>
-      server.getEvents({ startLedger: l, endLedger: Math.min(l + 10_000, sequence + 1), filters, limit: 1000 } as any)
-        .then((r) => r.events, () => [])));
+    const filters = [
+      { type: "contract", contractIds: [id] },
+      { type: "contract", contractIds: [cfg.asset.contract], topics: [out] },
+    ];
+    const pages = await Promise.all(
+      starts.map((l) =>
+        server
+          .getEvents({ startLedger: l, endLedger: Math.min(l + 10_000, sequence + 1), filters, limit: 1000 } as any)
+          .then(
+            (r) => r.events,
+            () => [],
+          ),
+      ),
+    );
     const seen = new Set<string>();
     const all = pages.flat().filter((e) => !seen.has(e.id) && !!seen.add(e.id));
     const ours = new Set(all.filter((e) => String(e.contractId) === id).map((e) => e.txHash));
-    return all.filter((e) => String(e.contractId) === id || !ours.has(e.txHash)).map((e): Move => {
-      if (String(e.contractId) !== id) {
-        const [, , to] = e.topic.map((t) => scValToNative(t));
-        const v = scValToNative(e.value);
-        return { kind: "paid", at: e.ledgerClosedAt, tx: e.txHash, amount: fromUnits(v?.amount ?? v), domain: 27, wallet: toHex(StrKey.decodeEd25519PublicKey(to)), maxFee: 0 };
-      }
-      const [kind, topic, second] = e.topic.map((t) => scValToNative(t));
-      const abroad = kind === "paid" || kind === "payee_set";
-      const v = scValToNative(e.value) ?? {};
-      return {
-        kind, at: e.ledgerClosedAt, tx: e.txHash,
-        venue: ["allocated", "recalled", "venue_set"].includes(kind) ? topic : undefined,
-        amount: v.amount === undefined ? undefined : fromUnits(v.amount), reason: v.reason,
-        paused: v.paused, allowed: v.allowed, cap: v.cap === undefined ? undefined : fromUnits(v.cap),
-        minIdle: v.min_idle === undefined ? undefined : fromUnits(v.min_idle),
-        maxPayment: v.max_payment === undefined ? undefined : fromUnits(v.max_payment),
-        maxFee: v.max_fee === undefined ? undefined : fromUnits(v.max_fee),
-        domain: abroad ? topic : undefined, wallet: abroad ? toHex(second) : undefined, name: v.name, reference: v.reference,
-        from: kind === "deposited" ? String(topic) : undefined,
-      };
-    }).sort((a, b) => b.at.localeCompare(a.at));
+    return all
+      .filter((e) => String(e.contractId) === id || !ours.has(e.txHash))
+      .map((e): Move => {
+        if (String(e.contractId) !== id) {
+          const [, , to] = e.topic.map((t) => scValToNative(t));
+          const v = scValToNative(e.value);
+          return {
+            kind: "paid",
+            at: e.ledgerClosedAt,
+            tx: e.txHash,
+            amount: fromUnits(v?.amount ?? v),
+            domain: 27,
+            wallet: toHex(StrKey.decodeEd25519PublicKey(to)),
+            maxFee: 0,
+          };
+        }
+        const [kind, topic, second] = e.topic.map((t) => scValToNative(t));
+        const abroad = kind === "paid" || kind === "payee_set";
+        const v = scValToNative(e.value) ?? {};
+        return {
+          kind,
+          at: e.ledgerClosedAt,
+          tx: e.txHash,
+          venue: ["allocated", "recalled", "venue_set"].includes(kind) ? topic : undefined,
+          amount: v.amount === undefined ? undefined : fromUnits(v.amount),
+          reason: v.reason,
+          paused: v.paused,
+          allowed: v.allowed,
+          cap: v.cap === undefined ? undefined : fromUnits(v.cap),
+          minIdle: v.min_idle === undefined ? undefined : fromUnits(v.min_idle),
+          maxPayment: v.max_payment === undefined ? undefined : fromUnits(v.max_payment),
+          maxFee: v.max_fee === undefined ? undefined : fromUnits(v.max_fee),
+          domain: abroad ? topic : undefined,
+          wallet: abroad ? toHex(second) : undefined,
+          name: v.name,
+          reference: v.reference,
+          from: kind === "deposited" ? String(topic) : undefined,
+        };
+      })
+      .sort((a, b) => b.at.localeCompare(a.at));
   }
 
   // ----------------------------------------------------------------- writes
 
   const agentMove = (agent: Keypair, id: string, p: Exclude<Plan, { do: "wait" }>) =>
     call(agent, id, p.do, sym(p.venue), i128(toUnits(p.amount)), str(p.reason.slice(0, 200)));
-  const deposit = (owner: Signer, id: string, amount: number) => call(owner, id, "deposit", addr(owner.publicKey()), i128(toUnits(amount)));
+  const deposit = (owner: Signer, id: string, amount: number) =>
+    call(owner, id, "deposit", addr(owner.publicKey()), i128(toUnits(amount)));
   const withdraw = (owner: Signer, id: string, to: string, amount: number, signed?: Noted) =>
     sendNoted(owner, [new Contract(id).call("withdraw", addr(to), i128(toUnits(amount)))], signed);
-  const setPaused = (owner: Signer, id: string, paused: boolean) => call(owner, id, "set_paused", xdr.ScVal.scvBool(paused));
+  const setPaused = (owner: Signer, id: string, paused: boolean) =>
+    call(owner, id, "set_paused", xdr.ScVal.scvBool(paused));
   const setAgent = (owner: Signer, id: string, agent: string) => call(owner, id, "set_agent", addr(agent));
   const setPolicy = (owner: Signer, id: string, p: Rules) => call(owner, id, "set_policy", policyVal(p));
   const setVenue = (owner: Signer, id: string, v: VenueInfo, allowed: boolean) =>
@@ -388,7 +566,8 @@ export function createTreasury(cfg: TreasuryConfig) {
 
   /** The agent reviews the treasury once and makes at most one move. */
   async function step(agent: Keypair, id: string, hold = 0): Promise<{ plan: Plan; hash?: string }> {
-    const s = await state(id), plan = s.agent === agent.publicKey() ? decide(s, hold) : REPLACED;
+    const s = await state(id),
+      plan = s.agent === agent.publicKey() ? decide(s, hold) : REPLACED;
     return plan.do === "wait" ? { plan } : { plan, hash: (await agentMove(agent, id, plan)).hash };
   }
 
@@ -397,31 +576,69 @@ export function createTreasury(cfg: TreasuryConfig) {
    * stops in simulation and leaves no trace; this one lands on the network as failed, so
    * anyone can open the refusal.
    */
-  async function attempt(agent: Keypair, id: string, method: string, args: xdr.ScVal[], also: xdr.Operation[] = []): Promise<{ hash: string; refused: boolean; code: string }> {
-    const invocation = new xdr.InvokeContractArgs({ contractAddress: new Address(id).toScAddress(), functionName: method, args });
+  async function attempt(
+    agent: Keypair,
+    id: string,
+    method: string,
+    args: xdr.ScVal[],
+    also: xdr.Operation[] = [],
+  ): Promise<{ hash: string; refused: boolean; code: string }> {
+    const invocation = new xdr.InvokeContractArgs({
+      contractAddress: new Address(id).toScAddress(),
+      functionName: method,
+      args,
+    });
     const auth = new xdr.SorobanAuthorizationEntry({
       credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
       rootInvocation: new xdr.SorobanAuthorizedInvocation({
-        function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(invocation), subInvocations: [],
+        function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(invocation),
+        subInvocations: [],
       }),
     });
-    return land(agent, id, Operation.invokeHostFunction({ func: xdr.HostFunction.hostFunctionTypeInvokeContract(invocation), auth: [auth] }), also);
+    return land(
+      agent,
+      id,
+      Operation.invokeHostFunction({ func: xdr.HostFunction.hostFunctionTypeInvokeContract(invocation), auth: [auth] }),
+      also,
+    );
   }
-  async function land(agent: Keypair, id: string, op: xdr.Operation, also: xdr.Operation[], writes: xdr.LedgerKey[] = []) {
+  async function land(
+    agent: Keypair,
+    id: string,
+    op: xdr.Operation,
+    also: xdr.Operation[],
+    writes: xdr.LedgerKey[] = [],
+  ) {
     const build = async (op: xdr.Operation) =>
-      new TransactionBuilder(await again(() => server.getAccount(agent.publicKey())), { fee: "1000000", networkPassphrase: cfg.passphrase }).addOperation(op).setTimeout(60);
+      new TransactionBuilder(await again(() => server.getAccount(agent.publicKey())), {
+        fee: "1000000",
+        networkPassphrase: cfg.passphrase,
+      })
+        .addOperation(op)
+        .setTimeout(60);
     // Why it is refused, from simulation; what it may read, from calls that read the same things.
     const [why, base, ...more] = await Promise.all([
       again(async () => server.simulateTransaction((await build(op)).build())),
-      ...[new Contract(id).call("state"), ...also].map((o) => again(async () => server.simulateTransaction((await build(o)).build()))),
+      ...[new Contract(id).call("state"), ...also].map((o) =>
+        again(async () => server.simulateTransaction((await build(o)).build())),
+      ),
     ]);
     if (rpc.Api.isSimulationSuccess(why)) throw new Error("The rules allow this move, so it was not sent");
     const err = refusal((why as any).error);
     const code = err instanceof Refused ? err.code : "NotOwner";
     if (!rpc.Api.isSimulationSuccess(base)) throw new Error("Could not prepare the attempt");
     const seen = new Set(base.transactionData.getReadOnly().map((k) => k.toXDR("base64")));
-    const reads = more.flatMap((m) => (rpc.Api.isSimulationSuccess(m) ? m.transactionData.getReadOnly() : [])).filter((k) => { const x = k.toXDR("base64"); return !seen.has(x) && !!seen.add(x); });
-    const data = base.transactionData.appendFootprint(reads, writes).setResources(40_000_000, 100_000, writes.length ? 5_000 : 0).setResourceFee("5000000").build();
+    const reads = more
+      .flatMap((m) => (rpc.Api.isSimulationSuccess(m) ? m.transactionData.getReadOnly() : []))
+      .filter((k) => {
+        const x = k.toXDR("base64");
+        return !seen.has(x) && !!seen.add(x);
+      });
+    const data = base.transactionData
+      .appendFootprint(reads, writes)
+      .setResources(40_000_000, 100_000, writes.length ? 5_000 : 0)
+      .setResourceFee("5000000")
+      .build();
     const tx = (await build(op)).setSorobanData(data).build();
     tx.sign(agent);
     const h = await submit(tx);
@@ -432,7 +649,9 @@ export function createTreasury(cfg: TreasuryConfig) {
     const r: any = await wait(hash);
     const events: any[] = r.diagnosticEventsXdr ?? [];
     for (const e of events) {
-      const number = e.event?.body?.v0?.topics?.map((x: any) => x.error?.contractCode).find((n: any) => n !== undefined);
+      const number = e.event?.body?.v0?.topics
+        ?.map((x: any) => x.error?.contractCode)
+        .find((n: any) => n !== undefined);
       if (number !== undefined) return REFUSALS[number] ?? `#${number}`;
     }
     return events.length ? "NotOwner" : null;
@@ -447,25 +666,34 @@ export function createTreasury(cfg: TreasuryConfig) {
    * the bill, and the network accepts it once: a retry the same day cannot pay twice.
    */
   async function nonceOf(id: string, to: string, bill: string) {
-    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${id}:${to}:${bill}`)));
+    const digest = new Uint8Array(
+      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${id}:${to}:${bill}`)),
+    );
     const nonce = new DataView(digest.buffer).getBigInt64(0);
     return { nonce, used: usedKey(id, nonce) };
   }
   /** The mark the network leaves when it accepts a signature, so that it never works twice. */
-  const usedKey = (id: string, nonce: any) => xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
-    contract: new Address(id).toScAddress(), key: xdr.ScVal.scvLedgerKeyNonce(new xdr.ScNonceKey({ nonce })), durability: xdr.ContractDataDurability.temporary,
-  }));
+  const usedKey = (id: string, nonce: any) =>
+    xdr.LedgerKey.contractData(
+      new xdr.LedgerKeyContractData({
+        contract: new Address(id).toScAddress(),
+        key: xdr.ScVal.scvLedgerKeyNonce(new xdr.ScNonceKey({ nonce })),
+        durability: xdr.ContractDataDurability.temporary,
+      }),
+    );
   /**
    * Whether a payment that someone else sends with our signature went through. Waits until
    * there is no doubt: the signature is used, or it is too old to be used any more.
    */
   async function signedPayment(id: string, transaction: string): Promise<"done" | "never"> {
-    const { nonce, last } = signedBy(id, transaction, cfg.passphrase), key = usedKey(id, nonce);
+    const { nonce, last } = signedBy(id, transaction, cfg.passphrase),
+      key = usedKey(id, nonce);
     for (; ; await sleep(1500)) {
       const { entries, latestLedger } = await again(() => server.getLedgerEntries(key));
       const v = signature(entries.length > 0, latestLedger, last);
       if (v === "done" || v === "never") return v;
-      if (v === "unknown") throw new Error("Could not tell whether that payment went through. Look at the treasury before paying again.");
+      if (v === "unknown")
+        throw new Error("Could not tell whether that payment went through. Look at the treasury before paying again.");
     }
   }
   /** Whether the network has already seen this bill today. */
@@ -473,16 +701,39 @@ export function createTreasury(cfg: TreasuryConfig) {
     (await server.getLedgerEntries((await nonceOf(id, to, bill)).used)).entries.length > 0;
   async function transferOf(agent: Keypair, id: string, to: string, amount: number, bill: string) {
     const { nonce, used } = await nonceOf(id, to, bill);
-    const call = new xdr.InvokeContractArgs({ contractAddress: new Address(cfg.asset.contract).toScAddress(), functionName: "transfer", args: [addr(id), addr(to), i128(toUnits(amount))] });
+    const call = new xdr.InvokeContractArgs({
+      contractAddress: new Address(cfg.asset.contract).toScAddress(),
+      functionName: "transfer",
+      args: [addr(id), addr(to), i128(toUnits(amount))],
+    });
     const { sequence } = await again(() => server.getLatestLedger());
     const entry = new xdr.SorobanAuthorizationEntry({
-      credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(new xdr.SorobanAddressCredentials({ address: new Address(id).toScAddress(), nonce, signatureExpirationLedger: sequence, signature: xdr.ScVal.scvVoid() })),
-      rootInvocation: new xdr.SorobanAuthorizedInvocation({ function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(call), subInvocations: [] }),
+      credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(
+        new xdr.SorobanAddressCredentials({
+          address: new Address(id).toScAddress(),
+          nonce,
+          signatureExpirationLedger: sequence,
+          signature: xdr.ScVal.scvVoid(),
+        }),
+      ),
+      rootInvocation: new xdr.SorobanAuthorizedInvocation({
+        function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(call),
+        subInvocations: [],
+      }),
     });
-    const signed = await authorizeEntry(entry, async (_, payload) => ({ signature: agent.sign(payload as any), publicKey: agent.publicKey() }), sequence + 17_280, cfg.passphrase);
-    return { op: Operation.invokeHostFunction({ func: xdr.HostFunction.hostFunctionTypeInvokeContract(call), auth: [signed] }), used };
+    const signed = await authorizeEntry(
+      entry,
+      async (_, payload) => ({ signature: agent.sign(payload as any), publicKey: agent.publicKey() }),
+      sequence + 17_280,
+      cfg.passphrase,
+    );
+    return {
+      op: Operation.invokeHostFunction({ func: xdr.HostFunction.hostFunctionTypeInvokeContract(call), auth: [signed] }),
+      used,
+    };
   }
-  const payDirect = async (agent: Keypair, id: string, to: string, amount: number, bill: string) => send(agent, (await transferOf(agent, id, to, amount, bill)).op);
+  const payDirect = async (agent: Keypair, id: string, to: string, amount: number, bill: string) =>
+    send(agent, (await transferOf(agent, id, to, amount, bill)).op);
   /** The same, outside the rules and really sent, so that the refusal is public. */
   async function attemptDirect(agent: Keypair, id: string, to: string, amount: number) {
     const { op, used } = await transferOf(agent, id, to, amount, `attempt ${Date.now()}`);
@@ -515,29 +766,67 @@ export function createTreasury(cfg: TreasuryConfig) {
     try {
       const r = await call(kp, cfg.testDollars, "claim", addr(kp.publicKey()));
       return { ...r, amount: fromUnits(r.result) };
-    } catch { /* empty: swap instead */ }
+    } catch {
+      /* empty: swap instead */
+    }
     const path = xdr.ScVal.scvVec([addr(cfg.xlm), addr(cfg.asset.contract)]);
     const out = (await read(cfg.swapRouter, "router_get_amounts_out", i128(toUnits(xlm)), path)) as bigint[];
     const min = (out[1] * 80n) / 100n; // it is test money: a worse price is better than no demo
-    const r = await call(kp, cfg.swapRouter, "swap_exact_tokens_for_tokens", i128(toUnits(xlm)), i128(min), path, addr(kp.publicKey()), u64(Math.floor(Date.now() / 1000) + 600));
+    const r = await call(
+      kp,
+      cfg.swapRouter,
+      "swap_exact_tokens_for_tokens",
+      i128(toUnits(xlm)),
+      i128(min),
+      path,
+      addr(kp.publicKey()),
+      u64(Math.floor(Date.now() / 1000) + 600),
+    );
     return { ...r, amount: fromUnits(r.result[1]) };
   }
 
   /** Whether an account can hold the treasury's dollar. On Stellar each one has to accept it first. */
   const accepts = (who: string): Promise<boolean> =>
-    read(cfg.asset.contract, "balance", addr(who)).then(() => true, (e) => { if (/Error\(Contract/.test(e.message)) return false; throw e; });
+    read(cfg.asset.contract, "balance", addr(who)).then(
+      () => true,
+      (e) => {
+        if (/Error\(Contract/.test(e.message)) return false;
+        throw e;
+      },
+    );
   const give = (kp: Signer, to: string, amount: number) =>
     call(kp, cfg.asset.contract, "transfer", addr(kp.publicKey()), addr(to), i128(toUnits(amount)));
   const dollarsOf = async (who: string) => fromUnits(await read(cfg.asset.contract, "balance", addr(who)));
 
-  async function deploy(deployer: Keypair, owner: string, agent: string, policy = cfg.policy): Promise<Sent & { id: string }> {
+  async function deploy(
+    deployer: Keypair,
+    owner: string,
+    agent: string,
+    policy = cfg.policy,
+  ): Promise<Sent & { id: string }> {
     const salt = Keypair.random().rawPublicKey();
     const places = cfg.venues.filter((v) => v.allowed);
-    const r = await send(deployer, Operation.createCustomContract({
-      address: new Address(deployer.publicKey()), wasmHash: fromHex(cfg.wasmHash) as any, salt: salt as any,
-      constructorArgs: [addr(owner), addr(agent), addr(cfg.asset.contract), policyVal(policy), struct(Object.fromEntries(places.map((v) => [v.id, venueVal(v)]))),
-        struct({ messenger: addr(cfg.cctp.messenger), usdc: addr(cfg.cctp.usdc), exchange: cfg.cctp.exchange ? addr(cfg.cctp.exchange) : none }), addr(cfg.oracle)],
-    }));
+    const r = await send(
+      deployer,
+      Operation.createCustomContract({
+        address: new Address(deployer.publicKey()),
+        wasmHash: fromHex(cfg.wasmHash) as any,
+        salt: salt as any,
+        constructorArgs: [
+          addr(owner),
+          addr(agent),
+          addr(cfg.asset.contract),
+          policyVal(policy),
+          struct(Object.fromEntries(places.map((v) => [v.id, venueVal(v)]))),
+          struct({
+            messenger: addr(cfg.cctp.messenger),
+            usdc: addr(cfg.cctp.usdc),
+            exchange: cfg.cctp.exchange ? addr(cfg.cctp.exchange) : none,
+          }),
+          addr(cfg.oracle),
+        ],
+      }),
+    );
     return { ...r, id: String(r.result) };
   }
 
@@ -551,31 +840,87 @@ export function createTreasury(cfg: TreasuryConfig) {
     const accountId = Keypair.fromPublicKey(account).xdrPublicKey();
     const keys = NOTES.map((n) => xdr.LedgerKey.data(new xdr.LedgerKeyData({ accountId, dataName: n })));
     const { entries } = await again(() => server.getLedgerEntries(...keys));
-    return entries.map((e) => {
-      const { dataName, dataValue } = (e.val as any).data, v = Uint8Array.from(dataValue.value);
-      return { id: StrKey.encodeContract(v.slice(0, 32) as any), fromLedger: new DataView(v.buffer).getUint32(32), note: String(dataName) };
-    }).sort((a, b) => b.fromLedger - a.fromLedger);
+    return entries
+      .map((e) => {
+        const { dataName, dataValue } = (e.val as any).data,
+          v = Uint8Array.from(dataValue.value);
+        return {
+          id: StrKey.encodeContract(v.slice(0, 32) as any),
+          fromLedger: new DataView(v.buffer).getUint32(32),
+          note: String(dataName),
+        };
+      })
+      .sort((a, b) => b.fromLedger - a.fromLedger);
   }
   /** Writes it down, and lets the account receive the treasury's dollar: one approval for both. */
   async function remember(owner: Signer, id: string, fromLedger: number): Promise<void> {
     const all = await treasuriesOf(owner.publicKey());
     if (all.some((x) => x.id === id)) return;
     // With no room left, the oldest gives up its place: it still exists, but it is not on the list.
-    const name = NOTES.find((n) => all.every((x) => x.note !== n)) ?? all.at(-1)!.note, value = new Uint8Array(36);
+    const name = NOTES.find((n) => all.every((x) => x.note !== n)) ?? all.at(-1)!.note,
+      value = new Uint8Array(36);
     value.set(StrKey.decodeContract(id));
     new DataView(value.buffer).setUint32(32, fromLedger);
     await send(owner, Operation.changeTrust({ asset: usdc }), Operation.manageData({ name, value: value as any }));
   }
   async function deployContract(kp: Keypair, wasmHash: string, addresses: string[]): Promise<Sent & { id: string }> {
-    const r = await send(kp, Operation.createCustomContract({
-      address: new Address(kp.publicKey()), wasmHash: fromHex(wasmHash) as any, salt: Keypair.random().rawPublicKey() as any, constructorArgs: addresses.map(addr),
-    }));
+    const r = await send(
+      kp,
+      Operation.createCustomContract({
+        address: new Address(kp.publicKey()),
+        wasmHash: fromHex(wasmHash) as any,
+        salt: Keypair.random().rawPublicKey() as any,
+        constructorArgs: addresses.map(addr),
+      }),
+    );
     return { ...r, id: String(r.result) };
   }
 
   return {
-    cfg, server, link, read, policyVal, venueVal, holdsDollars, unsigned, submitSigned, send, sendNoted, outcome, call, attempt, refusedWith, priceOf, readsPrice, state, history, rate, step, agentMove, deposit, withdraw, setAgent, treasuriesOf, remember, setPaused, setPolicy, setVenue, ownerRecall,
-    attemptAllocate, attemptTake, attemptDirect, payDirect, paidDirect, signedPayment, fund, getTestDollars, accepts, give, dollarsOf, deploy, deployContract,
+    cfg,
+    server,
+    link,
+    read,
+    policyVal,
+    venueVal,
+    holdsDollars,
+    unsigned,
+    submitSigned,
+    send,
+    sendNoted,
+    outcome,
+    call,
+    attempt,
+    refusedWith,
+    priceOf,
+    readsPrice,
+    state,
+    history,
+    rate,
+    step,
+    agentMove,
+    deposit,
+    withdraw,
+    setAgent,
+    treasuriesOf,
+    remember,
+    setPaused,
+    setPolicy,
+    setVenue,
+    ownerRecall,
+    attemptAllocate,
+    attemptTake,
+    attemptDirect,
+    payDirect,
+    paidDirect,
+    signedPayment,
+    fund,
+    getTestDollars,
+    accepts,
+    give,
+    dollarsOf,
+    deploy,
+    deployContract,
   };
 }
 export type Treasury = ReturnType<typeof createTreasury>;

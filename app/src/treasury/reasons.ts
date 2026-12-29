@@ -20,13 +20,22 @@ export function reasonIn(lang: "en" | "es", r: string): string {
     [/^(\S+) is over the whole daily limit of (\S+)$/, "$1 supera todo el límite diario de $2"],
     [/^Delivery costs (\S+) now and the limit is (\S+)$/, "La entrega cuesta $1 ahora y tu límite es $2"],
     [/^Delivery costs (\S+), more than the payment itself$/, "La entrega cuesta $1, más que el propio pago"],
-    [/^Only (\S+) of the daily limit is left\. It goes out when the limit resets$/, "Solo quedan $1 del límite diario. Sale cuando el límite se renueve"],
-    [/^(\S+) is missing, counting the (\S+) that must stay ready$/, "Faltan $1, contando los $2 que siempre quedan listos"],
+    [
+      /^Only (\S+) of the daily limit is left\. It goes out when the limit resets$/,
+      "Solo quedan $1 del límite diario. Sale cuando el límite se renueve",
+    ],
+    [
+      /^(\S+) is missing, counting the (\S+) that must stay ready$/,
+      "Faltan $1, contando los $2 que siempre quedan listos",
+    ],
     [/^There is no fresh price for the dollar$/, "No hay un precio reciente del dólar"],
     [/^The dollar is worth (\S+), below the floor of (\S+)$/, "El dólar vale $1, por debajo de tu mínimo de $2"],
     [/^Another agent works for this treasury now$/, "Ahora trabaja otro agente en esta tesorería"],
     [/^Bill (.+) is already paid$/, "La factura $1 ya está pagada"],
-    [/^That account does not accept the treasury's dollar yet$/, "Esa cuenta todavía no acepta el dólar de la tesorería"],
+    [
+      /^That account does not accept the treasury's dollar yet$/,
+      "Esa cuenta todavía no acepta el dólar de la tesorería",
+    ],
     [/^This key was revoked$/, "Esta llave fue revocada"],
     [/^This key has expired$/, "Esta llave ya venció"],
     [/^This key is paused$/, "Esta llave está en pausa"],
@@ -38,21 +47,33 @@ export function reasonIn(lang: "en" | "es", r: string): string {
     [/^This key may make (\d+) calls a minute$/, "Esta llave puede hacer $1 llamadas por minuto"],
     [/^Payments to (\S+) are off in this project$/, "Los pagos hacia $1 están apagados en este proyecto"],
     [/^This key may not pay on (\S+)$/, "Esta llave no puede pagar en $1"],
-    [/^(\S+) is over the (\S+) that this key may pay at once$/, "$1 supera los $2 que esta llave puede pagar de una vez"],
+    [
+      /^(\S+) is over the (\S+) that this key may pay at once$/,
+      "$1 supera los $2 que esta llave puede pagar de una vez",
+    ],
     [/^(\S+) is over the (\S+) that (\S+) may pay at once$/, "$1 supera el máximo de $2 por pago hacia $3"],
     [/^Only (\S+) of the (\S+) a day of this key is left$/, "A esta llave le quedan $1 de sus $2 al día"],
     [/^Only (\S+) of the (\S+) a day of (\S+) is left$/, "Quedan $1 de los $2 al día hacia $3"],
-    [/^There is no agent key here for that treasury: it can only be read$/, "Aquí no está la llave del agente de esa tesorería: solo se puede leer"],
+    [
+      /^There is no agent key here for that treasury: it can only be read$/,
+      "Aquí no está la llave del agente de esa tesorería: solo se puede leer",
+    ],
     [/^This key belongs to another project$/, "Esta llave es de otro proyecto"],
     [/^Send your API key as: Authorization: Bearer KEY$/, "Falta la llave de API, o no es correcta"],
-    [/^Another tab is moving this money\. Try again when it finishes$/, "Otra pestaña está moviendo este dinero. Intenta de nuevo cuando termine"],
+    [
+      /^Another tab is moving this money\. Try again when it finishes$/,
+      "Otra pestaña está moviendo este dinero. Intenta de nuevo cuando termine",
+    ],
     [/^"to" is not an address on (.+)$/, "Esa dirección no es de $1"],
     [/^amount must be .+$/, "El monto tiene que ser un número mayor que 0"],
     [/^reference must be .+$/, "Falta el número de la factura, o es demasiado largo"],
     [/^(.+) takes up to 6 decimals$/, "$1 acepta hasta 6 decimales"],
     [/^That is not a transaction of Stellar$/, "Ese no es el código de un pago de Stellar"],
     [/^The operation failed on the network$/, "La red no aceptó la operación"],
-    [/^It was sent, but the network has not answered\. .+$/, "Se envió, pero la red no ha respondido. Envía lo mismo otra vez: una factura nunca se paga dos veces"],
+    [
+      /^It was sent, but the network has not answered\. .+$/,
+      "Se envió, pero la red no ha respondido. Envía lo mismo otra vez: una factura nunca se paga dos veces",
+    ],
   ];
   for (const [re, to] of rules) if (re.test(r)) return r.replace(re, to);
   return r;

@@ -8,11 +8,17 @@ import { createCrosschain } from "./crosschain.ts";
 import { createPayer } from "./pay.ts";
 import type { TreasuryState } from "./rules.ts";
 
-const kp = Keypair.random(), cfg = raw as any;
-const quick = (t: TestContext) => t.mock.method(globalThis, "setTimeout", (f: () => void) => { queueMicrotask(f); return 0; });
+const kp = Keypair.random(),
+  cfg = raw as any;
+const quick = (t: TestContext) =>
+  t.mock.method(globalThis, "setTimeout", (f: () => void) => {
+    queueMicrotask(f);
+    return 0;
+  });
 /** A network that gives these answers when a transaction arrives, and then says how it ended. */
 function network(...answers: (string | Error)[]) {
-  const t = createTreasury(cfg), arrived: string[] = [];
+  const t = createTreasury(cfg),
+    arrived: string[] = [];
   Object.assign(t.server, {
     getAccount: async () => new Account(kp.publicKey(), "1"),
     sendTransaction: async (tx: any) => {
@@ -44,17 +50,26 @@ test("if the network never comes back, the error says which transaction to look 
 });
 test("an account that was just opened may take a moment to appear", async (t) => {
   quick(t);
-  const n = network("PENDING"), real = n.t.server.getAccount;
+  const n = network("PENDING"),
+    real = n.t.server.getAccount;
   let asked = 0;
-  n.t.server.getAccount = async (a: string) => { if (++asked < 3) throw new Error("Account not found: G"); return real(a); };
+  n.t.server.getAccount = async (a: string) => {
+    if (++asked < 3) throw new Error("Account not found: G");
+    return real(a);
+  };
   await n.send();
   assert.equal(asked, 3);
 });
 
 test("the owner can sign somewhere else, and nobody can sign for them", async () => {
-  const tx = () => new TransactionBuilder(new Account(kp.publicKey(), "1"), { fee: "100", networkPassphrase: cfg.passphrase }).addOperation(Operation.bumpSequence({ bumpTo: "2" })).setTimeout(60).build();
+  const tx = () =>
+    new TransactionBuilder(new Account(kp.publicKey(), "1"), { fee: "100", networkPassphrase: cfg.passphrase })
+      .addOperation(Operation.bumpSequence({ bumpTo: "2" }))
+      .setTimeout(60)
+      .build();
   const far: Signer = { publicKey: () => kp.publicKey(), sign: async (hash) => kp.sign(hash as any) };
-  const here = tx(), there = TransactionBuilder.fromXDR(here.toXDR(), cfg.passphrase);
+  const here = tx(),
+    there = TransactionBuilder.fromXDR(here.toXDR(), cfg.passphrase);
   here.sign(kp);
   await signWith(far, there);
   assert.equal(there.toXDR(), here.toXDR());
@@ -62,12 +77,20 @@ test("the owner can sign somewhere else, and nobody can sign for them", async ()
 });
 
 test("a wallet signs the transaction it was shown, and only that signature is used", async () => {
-  const build = (to: string) => new TransactionBuilder(new Account(kp.publicKey(), "1"), { fee: "100", networkPassphrase: cfg.passphrase }).addOperation(Operation.bumpSequence({ bumpTo: to })).setTimeout(300).build();
-  const wallet = (key: Keypair, change?: string): Signer => ({ publicKey: () => kp.publicKey(), reads: true, sign: (_, xdr) => {
-    const shown = change ? build(change) : TransactionBuilder.fromXDR(xdr, cfg.passphrase);
-    shown.sign(key);
-    return signatureOf(kp.publicKey(), shown.toXDR(), cfg.passphrase);
-  } });
+  const build = (to: string) =>
+    new TransactionBuilder(new Account(kp.publicKey(), "1"), { fee: "100", networkPassphrase: cfg.passphrase })
+      .addOperation(Operation.bumpSequence({ bumpTo: to }))
+      .setTimeout(300)
+      .build();
+  const wallet = (key: Keypair, change?: string): Signer => ({
+    publicKey: () => kp.publicKey(),
+    reads: true,
+    sign: (_, xdr) => {
+      const shown = change ? build(change) : TransactionBuilder.fromXDR(xdr, cfg.passphrase);
+      shown.sign(key);
+      return signatureOf(kp.publicKey(), shown.toXDR(), cfg.passphrase);
+    },
+  });
   const good = build("2");
   await signWith(wallet(kp), good);
   assert.equal(good.signatures.length, 1);
@@ -78,19 +101,36 @@ test("a wallet signs the transaction it was shown, and only that signature is us
 test("somebody who reads before signing gets five minutes, and the wait counts from the last one", async (t) => {
   quick(t);
   for (const reads of [false, true]) {
-    const n = network("PENDING"), who: Signer = { publicKey: () => kp.publicKey(), sign: (h) => kp.sign(h as any), reads };
+    const n = network("PENDING"),
+      who: Signer = { publicKey: () => kp.publicKey(), sign: (h) => kp.sign(h as any), reads };
     let since = 0;
-    await n.t.sendNoted(who, [Operation.bumpSequence({ bumpTo: "2" })], (_, at) => { since = at; });
+    await n.t.sendNoted(who, [Operation.bumpSequence({ bumpTo: "2" })], (_, at) => {
+      since = at;
+    });
     const ahead = (since - Date.now()) / 1000;
     assert.ok(reads ? ahead > 230 && ahead < 241 : ahead > -5 && ahead < 1, `${ahead}`);
   }
 });
 
 test("a payment on Stellar waits if whoever gets it does not take the dollar", async () => {
-  const domain = 27, wallet = "ab".repeat(32), b = { domain, wallet, amount: 5, reference: "A" };
-  const s = { paused: false, payees: [{ domain, wallet, name: "Ana", allowed: true }], maxPayment: 10, cap: 10, maxFee: 1, left: 10, idle: 50, minIdle: 0, minPrice: 0, venues: [] } as unknown as TreasuryState;
+  const domain = 27,
+    wallet = "ab".repeat(32),
+    b = { domain, wallet, amount: 5, reference: "A" };
+  const s = {
+    paused: false,
+    payees: [{ domain, wallet, name: "Ana", allowed: true }],
+    maxPayment: 10,
+    cap: 10,
+    maxFee: 1,
+    left: 10,
+    idle: 50,
+    minIdle: 0,
+    minPrice: 0,
+    venues: [],
+  } as unknown as TreasuryState;
   for (const accepts of [true, false]) {
-    const t = { ...createTreasury(cfg), accepts: async () => accepts }, plan = await createPayer(t, createCrosschain(t)).planOf(s, b, 0);
+    const t = { ...createTreasury(cfg), accepts: async () => accepts },
+      plan = await createPayer(t, createCrosschain(t)).planOf(s, b, 0);
     assert.deepEqual([plan.do, plan.code], accepts ? ["pay", "pay"] : ["wait", "cannot_receive"]);
   }
 });

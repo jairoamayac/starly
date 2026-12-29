@@ -12,12 +12,19 @@ export const hasEmail = !!APP_ID;
 
 let opening: Promise<Door> | undefined;
 export const door = (): Promise<Door> =>
-  (opening ??= import(/* @vite-ignore */ new URL(file("account/index.js"), document.baseURI).href).then((m) => m.open(APP_ID)).catch((e) => { opening = undefined; throw e; }));
+  (opening ??= import(/* @vite-ignore */ new URL(file("account/index.js"), document.baseURI).href)
+    .then((m) => m.open(APP_ID))
+    .catch((e) => {
+      opening = undefined;
+      throw e;
+    }));
 
 /** Google sends the page back with this in the address: whoever left to sign in is back. */
 export const backFromGoogle = () => hasEmail && new URLSearchParams(location.search).has("privy_oauth_code");
 export async function finishGoogle(): Promise<string> {
-  try { return (await (await door()).back()).address; } finally {
+  try {
+    return (await (await door()).back()).address;
+  } finally {
     const u = new URL(location.href);
     [...u.searchParams.keys()].filter((k) => k.startsWith("privy_")).forEach((k) => u.searchParams.delete(k));
     history.replaceState(null, "", u);
@@ -28,16 +35,31 @@ export async function finishGoogle(): Promise<string> {
 export type Used = { id: string; address: string };
 const WALLET = "upbeat_wallet";
 export const wallet = {
-  get(): Used | null { try { const w = JSON.parse(localStorage.getItem(WALLET) ?? "null"); return w?.id && w.address ? w : null; } catch { return null; } },
-  set(w: Used | null) { if (w) localStorage.setItem(WALLET, JSON.stringify(w)); else localStorage.removeItem(WALLET); },
+  get(): Used | null {
+    try {
+      const w = JSON.parse(localStorage.getItem(WALLET) ?? "null");
+      return w?.id && w.address ? w : null;
+    } catch {
+      return null;
+    }
+  },
+  set(w: Used | null) {
+    if (w) localStorage.setItem(WALLET, JSON.stringify(w));
+    else localStorage.removeItem(WALLET);
+  },
 };
 
 /** What the sign-in window is asked for: who somebody is (with `only`, it has to be that one), or their wallet's signature. */
-export type Ask = { only?: string; done: (address: string) => void; no: () => void } | { sign: Used; transaction: string; passphrase: string; done: (signed: string) => void; no: () => void };
+export type Ask =
+  | { only?: string; done: (address: string) => void; no: () => void }
+  | { sign: Used; transaction: string; passphrase: string; done: (signed: string) => void; no: () => void };
 let show: (a: Ask) => void = (a) => a.no();
-export const onAsk = (f: (a: Ask) => void) => { show = f; };
+export const onAsk = (f: (a: Ask) => void) => {
+  show = f;
+};
 const stopped = () => new Error("");
-export const signIn = (only?: string) => new Promise<string>((done, no) => show({ only, done, no: () => no(stopped()) }));
+export const signIn = (only?: string) =>
+  new Promise<string>((done, no) => show({ only, done, no: () => no(stopped()) }));
 
 /** An owner is an address when they sign in, and a throwaway key when the demo made it. */
 export const signsIn = (owner: string) => owner.startsWith("G");
@@ -49,10 +71,21 @@ const emailOf = async (address: string): Promise<Account | null> => {
 export async function present(address: string): Promise<void> {
   if (wallet.get()?.address !== address && !(await emailOf(address))) await signIn(address);
 }
-export async function signFor(address: string, hash: Uint8Array, transaction: string, passphrase: string, read: (signed: string) => Uint8Array): Promise<Uint8Array> {
+export async function signFor(
+  address: string,
+  hash: Uint8Array,
+  transaction: string,
+  passphrase: string,
+  read: (signed: string) => Uint8Array,
+): Promise<Uint8Array> {
   await present(address);
   const w = wallet.get();
-  if (w?.address === address) return read(await new Promise<string>((done, no) => show({ sign: w, transaction, passphrase, done, no: () => no(stopped()) })));
+  if (w?.address === address)
+    return read(
+      await new Promise<string>((done, no) =>
+        show({ sign: w, transaction, passphrase, done, no: () => no(stopped()) }),
+      ),
+    );
   return (await emailOf(address))!.sign(hash);
 }
 /** Forgets who was in on this computer. The wallet or the email open the same treasuries again. */

@@ -13,21 +13,44 @@ import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
 
-const here = new URL(".", import.meta.url).pathname, dir = mkdtempSync(join(tmpdir(), "upbeat-walk-"));
-const CHROME = process.env.CHROME_PATH ?? ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser", "C:/Program Files/Google/Chrome/Application/chrome.exe"].find(existsSync);
+const here = new URL(".", import.meta.url).pathname,
+  dir = mkdtempSync(join(tmpdir(), "upbeat-walk-"));
+const CHROME =
+  process.env.CHROME_PATH ??
+  [
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "C:/Program Files/Google/Chrome/Application/chrome.exe",
+  ].find(existsSync);
 if (!CHROME) throw new Error("Chrome was not found. Say where it is with CHROME_PATH");
 if (process.env.SHOTS) mkdirSync(process.env.SHOTS, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** The page with email, where the walk's own door.js stands in for Privy, and the page without it. */
-const [site, plain] = [["email", "walk"], ["plain", ""]].map(([folder, app]) => {
+const [site, plain] = [
+  ["email", "walk"],
+  ["plain", ""],
+].map(([folder, app]) => {
   const out = join(dir, folder);
-  execFileSync("npx", ["vite", "build", "--outDir", out, "--logLevel", "error"], { cwd: join(here, ".."), env: { ...process.env, VITE_PRIVY_APP_ID: app }, stdio: "inherit" });
+  execFileSync("npx", ["vite", "build", "--outDir", out, "--logLevel", "error"], {
+    cwd: join(here, ".."),
+    env: { ...process.env, VITE_PRIVY_APP_ID: app },
+    stdio: "inherit",
+  });
   return out;
 });
 rmSync(join(site, "account"), { recursive: true, force: true });
 cpSync(join(here, "door.js"), join(site, "account/index.js"));
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2" };
+const TYPES = {
+  ".html": "text/html",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".svg": "image/svg+xml",
+  ".webp": "image/webp",
+  ".woff2": "font/woff2",
+};
 const serve = async (folder) => {
   const server = createServer((q, r) => {
     const path = join(folder, decodeURI(new URL(q.url, "http://x").pathname).replace(/\/$/, "/index.html"));
@@ -37,17 +60,55 @@ const serve = async (folder) => {
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   return `http://127.0.0.1:${server.address().port}/`;
 };
-const withEmail = await serve(site), without = await serve(plain);
+const withEmail = await serve(site),
+  without = await serve(plain);
 let failed = 0;
 
 async function walk(device, { lang, width, height, theme }, part) {
-  const name = `${device}, ${part}`, profile = join(dir, name), began = Date.now();
-  const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--enable-unsafe-swiftshader", "about:blank"], { stdio: "ignore" });
-  const port = await (async () => { for (let i = 0; i < 80; i++) { try { return readFileSync(join(profile, "DevToolsActivePort"), "utf8").split("\n")[0]; } catch { await sleep(250); } } throw new Error("Chrome did not start"); })();
+  const name = `${device}, ${part}`,
+    profile = join(dir, name),
+    began = Date.now();
+  const chrome = spawn(
+    CHROME,
+    [
+      "--headless=new",
+      "--remote-debugging-port=0",
+      `--user-data-dir=${profile}`,
+      "--no-first-run",
+      "--enable-unsafe-swiftshader",
+      "about:blank",
+    ],
+    { stdio: "ignore" },
+  );
+  const port = await (async () => {
+    for (let i = 0; i < 80; i++) {
+      try {
+        return readFileSync(join(profile, "DevToolsActivePort"), "utf8").split("\n")[0];
+      } catch {
+        await sleep(250);
+      }
+    }
+    throw new Error("Chrome did not start");
+  })();
   const page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((x) => x.type === "page");
-  const socket = new WebSocket(page.webSocketDebuggerUrl), waiting = new Map(), errors = [];
-  await new Promise((r) => { socket.onopen = r; });
-  socket.onmessage = (m) => { const d = JSON.parse(m.data); waiting.get(d.id)?.(d.result ?? {}); if (d.method === "Runtime.bindingCalled") { const q = JSON.parse(d.params.payload); see(`postMessage(${JSON.stringify({ source: "FREIGHTER_EXTERNAL_MSG_RESPONSE", messagedId: q.messageId, ...answer(q) })}, location.origin)`); } if (d.method === "Runtime.exceptionThrown") errors.push(d.params.exceptionDetails.exception?.description?.split("\n")[0]); };
+  const socket = new WebSocket(page.webSocketDebuggerUrl),
+    waiting = new Map(),
+    errors = [];
+  await new Promise((r) => {
+    socket.onopen = r;
+  });
+  socket.onmessage = (m) => {
+    const d = JSON.parse(m.data);
+    waiting.get(d.id)?.(d.result ?? {});
+    if (d.method === "Runtime.bindingCalled") {
+      const q = JSON.parse(d.params.payload);
+      see(
+        `postMessage(${JSON.stringify({ source: "FREIGHTER_EXTERNAL_MSG_RESPONSE", messagedId: q.messageId, ...answer(q) })}, location.origin)`,
+      );
+    }
+    if (d.method === "Runtime.exceptionThrown")
+      errors.push(d.params.exceptionDetails.exception?.description?.split("\n")[0]);
+  };
   // A wallet extension: the page asks it as it would ask a real one, and the key stays out here.
   const wallet = { key: Keypair.random(), asked: 0, no: false };
   const answer = (q) => {
@@ -60,28 +121,86 @@ async function walk(device, { lang, width, height, theme }, part) {
     return { signedTransaction: tx.toXDR(), signerAddress: wallet.key.publicKey() };
   };
   let n = 0;
-  const cmd = (method, params = {}) => new Promise((r) => { waiting.set(++n, r); socket.send(JSON.stringify({ id: n, method, params })); });
-  const see = async (js) => (await cmd("Runtime.evaluate", { expression: js, returnByValue: true, awaitPromise: true })).result?.value;
-  const say = (ok, what, more = "") => { if (!ok) failed++; console.log(`${ok ? "ok  " : "FAIL"} ${name.padEnd(18)} ${String(Math.round((Date.now() - began) / 1000)).padStart(3)}s  ${what} ${more}`); return ok; };
+  const cmd = (method, params = {}) =>
+    new Promise((r) => {
+      waiting.set(++n, r);
+      socket.send(JSON.stringify({ id: n, method, params }));
+    });
+  const see = async (js) =>
+    (await cmd("Runtime.evaluate", { expression: js, returnByValue: true, awaitPromise: true })).result?.value;
+  const say = (ok, what, more = "") => {
+    if (!ok) failed++;
+    console.log(
+      `${ok ? "ok  " : "FAIL"} ${name.padEnd(18)} ${String(Math.round((Date.now() - began) / 1000)).padStart(3)}s  ${what} ${more}`,
+    );
+    return ok;
+  };
   /** Waits until it is true on the page. Whatever comes later depends on it, so a miss ends the walk. */
   const until = async (what, js, seconds = 30) => {
-    for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(200)) if ((await see(`!!(${js})`)) === true) return say(true, what);
-    say(false, what, await see("[...document.querySelectorAll('.ub-err, .ub-error')].map((x) => x.innerText).join(' ') || location.hash"));
+    for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(200))
+      if ((await see(`!!(${js})`)) === true) return say(true, what);
+    say(
+      false,
+      what,
+      await see(
+        "[...document.querySelectorAll('.ub-err, .ub-error')].map((x) => x.innerText).join(' ') || location.hash",
+      ),
+    );
     throw new Error("stopped");
   };
-  const find = (selector, text = "") => `[...document.querySelectorAll(${JSON.stringify(selector)})].find((x) => x.offsetParent !== null && !x.disabled && x.innerText.includes(${JSON.stringify(text)}))`;
-  const press = async (selector, text) => { for (let i = 0; i < 150; i++) { if (await see(`(() => { const b = ${find(selector, text)}; b?.click(); return !!b; })()`)) return; await sleep(200); } say(false, `there is no button ${selector} ${text ?? ""}`, await see("location.hash + ' ' + [...document.querySelectorAll('button')].filter((x) => x.offsetParent).map((x) => x.innerText.trim() + (x.disabled ? ' (off)' : '')).join(' | ')")); throw new Error("stopped"); };
-  const type = (selector, value) => see(`(() => { const i = document.querySelector(${JSON.stringify(selector)}); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(i, ${JSON.stringify(value)}); i.dispatchEvent(new Event("input", { bubbles: true })); })()`);
-  const shot = async (what) => { if (process.env.SHOTS) { await sleep(700); writeFileSync(join(process.env.SHOTS, `${device}-${what}.png`), Buffer.from((await cmd("Page.captureScreenshot", { format: "png" })).data, "base64")); } };
+  const find = (selector, text = "") =>
+    `[...document.querySelectorAll(${JSON.stringify(selector)})].find((x) => x.offsetParent !== null && !x.disabled && x.innerText.includes(${JSON.stringify(text)}))`;
+  const press = async (selector, text) => {
+    for (let i = 0; i < 150; i++) {
+      if (await see(`(() => { const b = ${find(selector, text)}; b?.click(); return !!b; })()`)) return;
+      await sleep(200);
+    }
+    say(
+      false,
+      `there is no button ${selector} ${text ?? ""}`,
+      await see(
+        "location.hash + ' ' + [...document.querySelectorAll('button')].filter((x) => x.offsetParent).map((x) => x.innerText.trim() + (x.disabled ? ' (off)' : '')).join(' | ')",
+      ),
+    );
+    throw new Error("stopped");
+  };
+  const type = (selector, value) =>
+    see(
+      `(() => { const i = document.querySelector(${JSON.stringify(selector)}); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(i, ${JSON.stringify(value)}); i.dispatchEvent(new Event("input", { bubbles: true })); })()`,
+    );
+  const shot = async (what) => {
+    if (process.env.SHOTS) {
+      await sleep(700);
+      writeFileSync(
+        join(process.env.SHOTS, `${device}-${what}.png`),
+        Buffer.from((await cmd("Page.captureScreenshot", { format: "png" })).data, "base64"),
+      );
+    }
+  };
   const kept = () => see("JSON.parse(localStorage.getItem('upbeat_demo') ?? 'null')");
-  const fits = async (where) => say((await see("document.documentElement.scrollWidth - innerWidth")) <= 0, `nothing hangs off the side, ${where}`);
+  const fits = async (where) =>
+    say((await see("document.documentElement.scrollWidth - innerWidth")) <= 0, `nothing hangs off the side, ${where}`);
   const T = (en, es) => (lang === "es" ? es : en);
-  const HOME = "document.querySelector('.on-story') && !document.querySelector('.ub-out')", TREASURY = "document.querySelector('.ub-balance') && !document.querySelector('.ub-setup')", CODE = ".ub-signin input[autocomplete=one-time-code]";
-  const signIn = async (email) => { await type(".ub-signin input[type=email]", email); await press(".ub-signin .gold"); await until("the code is asked for", `document.querySelector('${CODE}')`, 10); await type(CODE, "123456"); await press(".ub-signin .gold"); };
+  const HOME = "document.querySelector('.on-story') && !document.querySelector('.ub-out')",
+    TREASURY = "document.querySelector('.ub-balance') && !document.querySelector('.ub-setup')",
+    CODE = ".ub-signin input[autocomplete=one-time-code]";
+  const signIn = async (email) => {
+    await type(".ub-signin input[type=email]", email);
+    await press(".ub-signin .gold");
+    await until("the code is asked for", `document.querySelector('${CODE}')`, 10);
+    await type(CODE, "123456");
+    await press(".ub-signin .gold");
+  };
 
   try {
-    await cmd("Page.enable"); await cmd("Runtime.enable"); await cmd("Runtime.addBinding", { name: "toExtension" });
-    await cmd("Page.addScriptToEvaluateOnNewDocument", { source: `if (location.protocol !== "about:") { localStorage.lang ??= "${lang}"; localStorage.theme ??= "${theme}"; }` + 'addEventListener("message", (e) => { if (e.data?.source === "FREIGHTER_EXTERNAL_MSG_REQUEST") toExtension(JSON.stringify(e.data)); })' });
+    await cmd("Page.enable");
+    await cmd("Runtime.enable");
+    await cmd("Runtime.addBinding", { name: "toExtension" });
+    await cmd("Page.addScriptToEvaluateOnNewDocument", {
+      source:
+        `if (location.protocol !== "about:") { localStorage.lang ??= "${lang}"; localStorage.theme ??= "${theme}"; }` +
+        'addEventListener("message", (e) => { if (e.data?.source === "FREIGHTER_EXTERNAL_MSG_REQUEST") toExtension(JSON.stringify(e.data)); })',
+    });
     await cmd("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 500 });
     await cmd("Page.navigate", { url: part === "wallet" ? without : withEmail });
 
@@ -90,81 +209,221 @@ async function walk(device, { lang, width, height, theme }, part) {
       await press(".on-story main .ub-btn");
       await until("a demo opens", TREASURY, 120);
       const demo = await kept();
-      for (const [way, js] of [["the button", "document.querySelector('.ub-out').click()"], ["the logo", "document.querySelector('.ub-brand').click()"], ["the browser's Back", "history.back()"]]) {
-        await see(js); await until(`home with ${way}`, HOME, 10);
-        await press(".on-story main .ub-btn"); await until("and in again", TREASURY, 20);
+      for (const [way, js] of [
+        ["the button", "document.querySelector('.ub-out').click()"],
+        ["the logo", "document.querySelector('.ub-brand').click()"],
+        ["the browser's Back", "history.back()"],
+      ]) {
+        await see(js);
+        await until(`home with ${way}`, HOME, 10);
+        await press(".on-story main .ub-btn");
+        await until("and in again", TREASURY, 20);
       }
       await press(".ub-card .ub-btn.gold", T("Put it to work", "Ponerlo a rendir"));
-      await until("the agent puts money to work", "document.querySelector('.ub-balance dd').innerText.match(/[1-9]/) && !document.querySelector('.ub-spin')", 90);
+      await until(
+        "the agent puts money to work",
+        "document.querySelector('.ub-balance dd').innerText.match(/[1-9]/) && !document.querySelector('.ub-spin')",
+        90,
+      );
       await press(".ub-tabs button", T("Send", "Enviar"));
-      const bill = async (amount) => { await type(".ub-send .ub-fields input", amount); await press(".ub-send form .ub-btn.gold", T("Give the bill", "Darle la factura")); };
+      const bill = async (amount) => {
+        await type(".ub-send .ub-fields input", amount);
+        await press(".ub-send form .ub-btn.gold", T("Give the bill", "Darle la factura"));
+      };
       await bill("80");
-      await until("a bill on Base is paid, and its dollars arrive", "document.querySelector('.ub-took') && !document.querySelector('.ub-spin')", 180);
+      await until(
+        "a bill on Base is paid, and its dollars arrive",
+        "document.querySelector('.ub-took') && !document.querySelector('.ub-spin')",
+        180,
+      );
       await bill("120");
-      await until("a bill over the limit waits for the owner instead", "document.querySelector('.ub-send .ub-ask .ub-btn.ink')?.offsetParent && !document.querySelector('.ub-spin')", 60);
+      await until(
+        "a bill over the limit waits for the owner instead",
+        "document.querySelector('.ub-send .ub-ask .ub-btn.ink')?.offsetParent && !document.querySelector('.ub-spin')",
+        60,
+      );
       await press(".ub-tries button", T("Pay someone you never approved", "Pagarle a alguien que nunca aprobaste"));
-      await until("the network refuses a payment to a stranger", "JSON.parse(localStorage.getItem('upbeat_demo')).refusals[0]?.rule === 'PayeeNotApproved' && document.querySelector('main a[href*=\"/tx/\"]')", 90);
+      await until(
+        "the network refuses a payment to a stranger",
+        "JSON.parse(localStorage.getItem('upbeat_demo')).refusals[0]?.rule === 'PayeeNotApproved' && document.querySelector('main a[href*=\"/tx/\"]')",
+        90,
+      );
       await see("location.hash = 'console/risk'");
-      await until("the console opens the same treasury", `document.querySelector('.ub-dev-pick select')?.value === "${demo.id}" && document.querySelector('.ub-dev input[type=range]')`, 30);
-      await see("location.hash = 'console/ai'"); await until("the console says how to connect an AI", "document.querySelector('.ub-dev pre')?.innerText.includes('git clone')", 10); await shot("ai");
-      say(await see(`document.querySelector('.ub-dev pre').innerText.includes("treasury -- join ${demo.id}")`), "with the commands for this same treasury");
+      await until(
+        "the console opens the same treasury",
+        `document.querySelector('.ub-dev-pick select')?.value === "${demo.id}" && document.querySelector('.ub-dev input[type=range]')`,
+        30,
+      );
+      await see("location.hash = 'console/ai'");
+      await until(
+        "the console says how to connect an AI",
+        "document.querySelector('.ub-dev pre')?.innerText.includes('git clone')",
+        10,
+      );
+      await shot("ai");
+      say(
+        await see(`document.querySelector('.ub-dev pre').innerText.includes("treasury -- join ${demo.id}")`),
+        "with the commands for this same treasury",
+      );
       // What "join" prints on somebody's server: the address of its agent.
-      await type(".ub-dev form input", Keypair.random().publicKey()); await press(".ub-dev form .gold"); await until("the owner lets their server's agent move it", "document.querySelector('.ub-dev .ub-said')", 60);
-      await see("location.hash = 'console/try'"); await until("the console says another agent moves it", "document.querySelector('.ub-look') && document.querySelector('.ub-try .gold')", 15);
-      await press(".ub-try .gold"); await until("and a payment from here gets a no, in words", `document.querySelector('.ub-said.no')?.innerText.includes("${T("Another agent works", "Ahora trabaja otro agente")}")`, 30); await shot("away");
-      await press(".ub-look .ub-btn"); await press(".ub-note .ub-btn.gold"); await until("and the work comes back to this browser", "document.querySelector('.ub-balance') && !document.querySelector('.ub-note .ub-btn.gold')", 60);
+      await type(".ub-dev form input", Keypair.random().publicKey());
+      await press(".ub-dev form .gold");
+      await until("the owner lets their server's agent move it", "document.querySelector('.ub-dev .ub-said')", 60);
+      await see("location.hash = 'console/try'");
+      await until(
+        "the console says another agent moves it",
+        "document.querySelector('.ub-look') && document.querySelector('.ub-try .gold')",
+        15,
+      );
+      await press(".ub-try .gold");
+      await until(
+        "and a payment from here gets a no, in words",
+        `document.querySelector('.ub-said.no')?.innerText.includes("${T("Another agent works", "Ahora trabaja otro agente")}")`,
+        30,
+      );
+      await shot("away");
+      await press(".ub-look .ub-btn");
+      await press(".ub-note .ub-btn.gold");
+      await until(
+        "and the work comes back to this browser",
+        "document.querySelector('.ub-balance') && !document.querySelector('.ub-note .ub-btn.gold')",
+        60,
+      );
       await fits("in the console");
     } else if (part === "email") {
       // Someone who wants to come back.
       const email = `walk-${device}-${Date.now()}@example.com`;
-      await fits("at home"); await shot("home");
-      await press(".ub-enter"); await until("it finds the wallets of this browser", "document.querySelector('.ub-wallets button')"); await shot("signin");
+      await fits("at home");
+      await shot("home");
+      await press(".ub-enter");
+      await until("it finds the wallets of this browser", "document.querySelector('.ub-wallets button')");
+      await shot("signin");
       await signIn(email);
       await until("signing in opens a treasury of their own", `${TREASURY}`, 120);
       const mine = await kept();
       say(/^G/.test(mine.owner), "the owner's key is not in the page");
-      await see("localStorage.removeItem('upbeat_demo'); localStorage.removeItem('upbeat_projects'); localStorage.removeItem('walk_in'); location.hash = ''"); await cmd("Page.reload");
+      await see(
+        "localStorage.removeItem('upbeat_demo'); localStorage.removeItem('upbeat_projects'); localStorage.removeItem('walk_in'); location.hash = ''",
+      );
+      await cmd("Page.reload");
       await until("another computer, with nothing saved", HOME);
-      await press(".ub-enter"); await signIn(email);
-      await until("the email finds the same treasury", `${TREASURY} && JSON.parse(localStorage.getItem('upbeat_demo'))?.id === "${mine.id}"`, 60);
+      await press(".ub-enter");
+      await signIn(email);
+      await until(
+        "the email finds the same treasury",
+        `${TREASURY} && JSON.parse(localStorage.getItem('upbeat_demo'))?.id === "${mine.id}"`,
+        60,
+      );
       await see("localStorage.removeItem('walk_in')");
-      await press(".ub-card.lilac .ub-btn.small"); await until("without a session, it asks who it is before signing", "document.querySelector('.ub-signin[open]')", 15);
-      await signIn(email); await until("and the owner pauses the agent", `document.querySelector('.ub-plan').innerText.match(/${T("Paused", "En pausa")}/)`, 45);
+      await press(".ub-card.lilac .ub-btn.small");
+      await until(
+        "without a session, it asks who it is before signing",
+        "document.querySelector('.ub-signin[open]')",
+        15,
+      );
+      await signIn(email);
+      await until(
+        "and the owner pauses the agent",
+        `document.querySelector('.ub-plan').innerText.match(/${T("Paused", "En pausa")}/)`,
+        45,
+      );
       // The console, from the home page: with the email, and with Google.
-      const leave = async () => { await see("localStorage.removeItem('upbeat_demo'); localStorage.removeItem('upbeat_projects'); localStorage.removeItem('walk_in'); sessionStorage.clear(); location.hash = ''"); await cmd("Page.reload"); await sleep(300); await until("signed out, back home", HOME); };
+      const leave = async () => {
+        await see(
+          "localStorage.removeItem('upbeat_demo'); localStorage.removeItem('upbeat_projects'); localStorage.removeItem('walk_in'); sessionStorage.clear(); location.hash = ''",
+        );
+        await cmd("Page.reload");
+        await sleep(300);
+        await until("signed out, back home", HOME);
+      };
       const inConsole = `location.hash === "#console/home" && document.querySelector('.ub-dev-pick select')?.value === "${mine.id}" && document.querySelectorAll('.ub-path li').length === 4`;
       await leave();
-      await press(".ub-panel .ub-switch"); await until("the home page shows what switching a key off does", "document.querySelector('.ub-panel em.no')", 5); await fits("at home, with the console");
-      await press(".ub-control .ub-btn.ink"); await signIn(email); await until("the email opens the console itself", inConsole, 60);
-      await press(".ub-dev aside button", T("Sign out", "Cerrar sesión")); await until("the console can sign out", `${HOME} && !localStorage.getItem('upbeat_demo')`, 15);
+      await press(".ub-panel .ub-switch");
+      await until("the home page shows what switching a key off does", "document.querySelector('.ub-panel em.no')", 5);
+      await fits("at home, with the console");
+      await press(".ub-control .ub-btn.ink");
+      await signIn(email);
+      await until("the email opens the console itself", inConsole, 60);
+      await press(".ub-dev aside button", T("Sign out", "Cerrar sesión"));
+      await until("the console can sign out", `${HOME} && !localStorage.getItem('upbeat_demo')`, 15);
       await leave();
-      await see(`localStorage.setItem('walk_google', '${email}'); location.hash = 'console'`); await press(".ub-come .ub-btn"); await press(".ub-signin .ub-google");
-      await until("and so does Google, after leaving the page", inConsole, 60); say(!(await see("location.search")), "with nothing left in the address");
+      await see(`localStorage.setItem('walk_google', '${email}'); location.hash = 'console'`);
+      await press(".ub-come .ub-btn");
+      await press(".ub-signin .ub-google");
+      await until("and so does Google, after leaving the page", inConsole, 60);
+      say(!(await see("location.search")), "with nothing left in the address");
       // A key: made, used, and switched off from the summary.
-      await see("location.hash = 'console/keys'"); await press(".ub-dev-page > header .gold"); await until("the form of a key", "document.querySelector('.ub-form input')", 15); await type(".ub-form input", "Walk"); await press(".ub-form .gold"); await until("a key is made", "document.querySelector('.ub-made')", 15);
-      await see("location.hash = 'console/home'"); await press(".ub-quick .ub-switch"); await until("the summary switches it off", "document.querySelector('.ub-quick .ub-switch').getAttribute('aria-checked') === 'false'", 15); await shot("console"); await fits("in the summary");
-      await see("location.hash = 'console/try'"); await until("the playground offers the key only while it is on", "document.querySelector('.ub-try select') && !document.querySelector('.ub-try select').innerText.includes('Walk')", 15);
-      await press(".ub-try .gold"); await until("and says the answer in words", "document.querySelector('.ub-said')?.innerText.length > 10", 30);
-
+      await see("location.hash = 'console/keys'");
+      await press(".ub-dev-page > header .gold");
+      await until("the form of a key", "document.querySelector('.ub-form input')", 15);
+      await type(".ub-form input", "Walk");
+      await press(".ub-form .gold");
+      await until("a key is made", "document.querySelector('.ub-made')", 15);
+      await see("location.hash = 'console/home'");
+      await press(".ub-quick .ub-switch");
+      await until(
+        "the summary switches it off",
+        "document.querySelector('.ub-quick .ub-switch').getAttribute('aria-checked') === 'false'",
+        15,
+      );
+      await shot("console");
+      await fits("in the summary");
+      await see("location.hash = 'console/try'");
+      await until(
+        "the playground offers the key only while it is on",
+        "document.querySelector('.ub-try select') && !document.querySelector('.ub-try select').innerText.includes('Walk')",
+        15,
+      );
+      await press(".ub-try .gold");
+      await until("and says the answer in words", "document.querySelector('.ub-said')?.innerText.length > 10", 30);
     } else {
       // The same, with a wallet instead of an email.
-      await press(".ub-enter"); await until("without Privy, a wallet is the way in", "document.querySelector('.ub-wallets button') && !document.querySelector('.ub-signin input')"); await shot("wallets"); await press(".ub-wallets button", "Varial");
-      await until("a wallet opens a treasury of its own", `${TREASURY} && JSON.parse(localStorage.getItem('upbeat_demo'))?.owner === "${wallet.key.publicKey()}"`, 120);
+      await press(".ub-enter");
+      await until(
+        "without Privy, a wallet is the way in",
+        "document.querySelector('.ub-wallets button') && !document.querySelector('.ub-signin input')",
+      );
+      await shot("wallets");
+      await press(".ub-wallets button", "Varial");
+      await until(
+        "a wallet opens a treasury of its own",
+        `${TREASURY} && JSON.parse(localStorage.getItem('upbeat_demo'))?.owner === "${wallet.key.publicKey()}"`,
+        120,
+      );
       say(wallet.asked === 2, "and it only had to approve twice", `${wallet.asked}`);
       wallet.no = true;
-      await press(".ub-card.lilac .ub-btn.small"); await until("when the wallet says no, the page says so", "document.querySelector('.ub-signin[open] .ub-err')", 20);
+      await press(".ub-card.lilac .ub-btn.small");
+      await until(
+        "when the wallet says no, the page says so",
+        "document.querySelector('.ub-signin[open] .ub-err')",
+        20,
+      );
       await shot("wallet-no");
       wallet.no = false;
-      await press(".ub-signin .gold"); await until("and trying again pauses the agent", `document.querySelector('.ub-plan').innerText.match(/${T("Paused", "En pausa")}/)`, 45);
-      say(!(await see("Object.values(localStorage).join().includes('" + wallet.key.secret() + "')")), "the wallet's key never reached the page");
+      await press(".ub-signin .gold");
+      await until(
+        "and trying again pauses the agent",
+        `document.querySelector('.ub-plan').innerText.match(/${T("Paused", "En pausa")}/)`,
+        45,
+      );
+      say(
+        !(await see("Object.values(localStorage).join().includes('" + wallet.key.secret() + "')")),
+        "the wallet's key never reached the page",
+      );
     }
     say(!errors.length, "no errors in the page", errors.join(" | "));
-  } catch (e) { if (e.message !== "stopped") say(false, e.message); }
-  socket.close(); chrome.kill();
+  } catch (e) {
+    if (e.message !== "stopped") say(false, e.message);
+  }
+  socket.close();
+  chrome.kill();
 }
 
-const phone = { lang: "es", width: 390, height: 844, theme: "dark" }, computer = { lang: "en", width: 1280, height: 860, theme: "light" };
-await Promise.all(["treasury", "email", "wallet"].flatMap((part) => [walk("phone", phone, part), walk("computer", computer, part)]));
+const phone = { lang: "es", width: 390, height: 844, theme: "dark" },
+  computer = { lang: "en", width: 1280, height: 860, theme: "light" };
+await Promise.all(
+  ["treasury", "email", "wallet"].flatMap((part) => [walk("phone", phone, part), walk("computer", computer, part)]),
+);
 await sleep(500);
 rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
 console.log(failed ? `${failed} failed` : "all checks passed");
