@@ -45,10 +45,24 @@ export async function list(): Promise<Wallet[]> {
   return all.sort((a, b) => Number(b.here) - Number(a.here));
 }
 export const walletOf = (id: string): Wallet => shown(of(id), true);
-export const connect = async (id: string): Promise<string> => (await of(id).getAddress()).address;
+
+/**
+ * A wallet has two seconds to say that it is here, and a slow computer can miss them. That is not a
+ * "no" from the owner: nothing was shown to them yet, so the same question is asked again.
+ */
+async function patiently<T>(ask: () => Promise<T>): Promise<T> {
+  for (let left = 3; ; left--)
+    try {
+      return await ask();
+    } catch (e) {
+      if (!left || !/is not connected/i.test((e as Error)?.message ?? "")) throw e;
+    }
+}
+export const connect = async (id: string): Promise<string> => (await patiently(() => of(id).getAddress())).address;
 export const sign = async (
   id: string,
   address: string,
   transaction: string,
   networkPassphrase: string,
-): Promise<string> => (await of(id).signTransaction(transaction, { address, networkPassphrase })).signedTxXdr;
+): Promise<string> =>
+  (await patiently(() => of(id).signTransaction(transaction, { address, networkPassphrase }))).signedTxXdr;

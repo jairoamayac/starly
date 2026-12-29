@@ -112,6 +112,8 @@ async function walk(device, { lang, width, height, theme }, part) {
         ethereum(q).then((r) => see(`ethereum.answers[${q.ethereum}](${JSON.stringify(r)})`));
         return;
       }
+      // A slow computer: the wallet does not say in time that it is here.
+      if (q.type === "REQUEST_CONNECTION_STATUS" && wallet.slow-- > 0) return;
       see(
         `postMessage(${JSON.stringify({ source: "FREIGHTER_EXTERNAL_MSG_RESPONSE", messagedId: q.messageId, ...answer(q) })}, location.origin)`,
       );
@@ -120,7 +122,7 @@ async function walk(device, { lang, width, height, theme }, part) {
       errors.push(d.params.exceptionDetails.exception?.description?.split("\n")[0]);
   };
   // A wallet extension: the page asks it as it would ask a real one, and the key stays out here.
-  const wallet = { key: Keypair.random(), asked: 0, no: false };
+  const wallet = { key: Keypair.random(), asked: 0, no: false, slow: 0 };
   const answer = (q) => {
     if (q.type === "REQUEST_CONNECTION_STATUS") return { isConnected: true };
     if (q.type !== "SUBMIT_TRANSACTION") return { publicKey: wallet.key.publicKey() };
@@ -711,9 +713,10 @@ async function walk(device, { lang, width, height, theme }, part) {
         "document.querySelector('.ub-wallets button') && !document.querySelector('.ub-signin input')",
       );
       await shot("wallets");
+      wallet.slow = 1;
       await press(".ub-wallets button", "Varial");
       await until(
-        "a wallet opens a treasury of its own",
+        "a wallet that is slow to answer still opens a treasury of its own",
         `${TREASURY} && JSON.parse(localStorage.getItem('upbeat_demo'))?.owner === "${wallet.key.publicKey()}"`,
         120,
       );

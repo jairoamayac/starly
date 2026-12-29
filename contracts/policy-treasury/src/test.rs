@@ -5,7 +5,7 @@
 use super::*;
 use crate::venues::{Positions, Reserve, ReserveConfig, ReserveData};
 use soroban_sdk::{
-    testutils::{Address as _, Events as _, Ledger as _, MockAuth, MockAuthInvoke},
+    testutils::{Address as _, EnvTestConfig, Events as _, Ledger as _, MockAuth, MockAuthInvoke},
     token::StellarAssetClient,
     Bytes,
 };
@@ -252,7 +252,9 @@ fn text(env: &Env, t: &str) -> String {
 /// 1,000 deposited; cap 500 a day; 100 always kept in the treasury. The agent may pay
 /// "Design studio" on Base: at most 200 at a time, with a fee of at most 1.
 fn setup() -> Setup {
-    let env = Env::default();
+    setup_in(Env::default())
+}
+fn setup_in(env: Env) -> Setup {
     env.mock_all_auths();
     env.ledger().set_timestamp(1_000_000);
     let owner = Address::generate(&env);
@@ -802,7 +804,9 @@ use ed25519_dalek::{Signer as _, SigningKey};
 
 /// The agent as a real key, and an API on Stellar that charges.
 fn x402() -> (Setup, SigningKey, Address) {
-    let s = setup();
+    x402_in(setup())
+}
+fn x402_in(s: Setup) -> (Setup, SigningKey, Address) {
     let key = SigningKey::from_bytes(&[9; 32]);
     s.t.set_agent(&account(&s.env, &key.verifying_key().to_bytes()));
     let api = BytesN::from_array(&s.env, &[42; 32]);
@@ -823,21 +827,19 @@ fn transfer(s: &Setup, to: &Address, amount: i128) -> Context {
 /// Asks the treasury the way the network does. `Ok`, or the contract's error.
 fn ask(s: &Setup, key: &SigningKey, contexts: Vec<Context>) -> Result<(), Error> {
     let payload = BytesN::from_array(&s.env, &[5; 32]);
-    let signature = vec![
+    s.env
+        .try_invoke_contract_check_auth::<Error>(&s.t.address, &payload, signed(s, key), &contexts)
+        .map_err(|e| e.unwrap())
+}
+fn signed(s: &Setup, key: &SigningKey) -> soroban_sdk::Val {
+    vec![
         &s.env,
         AgentSignature {
             public_key: BytesN::from_array(&s.env, &key.verifying_key().to_bytes()),
             signature: BytesN::from_array(&s.env, &key.sign(&[5; 32]).to_bytes()),
         },
-    ];
-    s.env
-        .try_invoke_contract_check_auth::<Error>(
-            &s.t.address,
-            &payload,
-            signature.into_val(&s.env),
-            &contexts,
-        )
-        .map_err(|e| e.unwrap())
+    ]
+    .into_val(&s.env)
 }
 
 #[test]
@@ -928,4 +930,166 @@ fn someone_on_stellar_is_never_paid_with_a_burn() {
         s.t.try_pay(&STELLAR, &api, &U, &0, &text(&s.env, "INV-1"), &why(&s.env)),
         Error::PayeeNotApproved
     );
+}
+
+// ------------------------------------------------------- thousands of orders at random
+
+/// Numbers that look random and are the same in every run, so a failure can be repeated.
+struct Dice(u64);
+impl Dice {
+    fn roll(&mut self, sides: u64) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0 % sides
+    }
+}
+
+/// What the README promises, written again from its words and without looking at the contract.
+struct Promise {
+    ready: i128,
+    working: [i128; 2],
+    used: i128,
+    start: u64,
+    now: u64,
+    good_price: bool,
+}
+impl Promise {
+    /// What is left of the day. A new one opens with the first order after the last one ended.
+    fn left(&self) -> i128 {
+        if self.now >= self.start + DAY_S { 500 * U } else { 500 * U - self.used }
+    }
+    /// The rules that payments, purchases and places share.
+    fn fits(&self, amount: i128) -> bool {
+        amount > 0 && amount <= self.left() && self.ready - amount >= 100 * U && self.good_price
+    }
+    fn take(&mut self, amount: i128) {
+        if self.now >= self.start + DAY_S {
+            (self.start, self.used) = (self.now, 0);
+        }
+        self.used += amount;
+        self.ready -= amount;
+    }
+}
+
+/// A thief with the agent's key gives every kind of order, most of them right at a limit. The
+/// contract has to answer what the promise says, and a stranger has to end with nothing.
+#[test]
+fn thousands_of_random_orders_never_break_a_promise() {
+    let (mut done, mut refused) = (0, 0);
+    for seed in 1..=40u64 {
+        // Forty copies of the ledger on disk would help nobody.
+        let quiet = EnvTestConfig { capture_snapshot_at_drop: false };
+        let (s, key, api) = x402_in(setup_in(Env::new_with_config(quiet)));
+        let thief = account(&s.env, &[66; 32]);
+        // Where a purchase that was accepted goes: accounts cannot hold dollars in these tests.
+        let sold = Address::generate(&s.env);
+        let dollars = token::TokenClient::new(&s.env, &s.asset);
+        let mut dice = Dice(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+        let mut p = Promise {
+            ready: 1_000 * U,
+            working: [0, 0],
+            used: 0,
+            start: s.t.state().window.start,
+            now: s.env.ledger().timestamp(),
+            good_price: true,
+        };
+        let mut paid = [false; 26];
+        let (mut abroad, mut bought) = (0, 0);
+        for _ in 0..100 {
+            let amount = match dice.roll(14) {
+                0 => p.left(),
+                1 => p.left() + 10,
+                2 => p.ready - 100 * U,
+                3 => p.ready - 100 * U + 10,
+                4 => 200 * U,
+                5 => 200 * U + 10,
+                6 => dice.roll(3) as i128 - 1,
+                _ => dice.roll(9 * U as u64) as i128 * 10,
+            };
+            let to_thief = dice.roll(6) == 0;
+            let kind = dice.roll(6);
+            let (expected, answer) = match kind {
+                0 => {
+                    let i = dice.roll(3) as usize;
+                    let place = [blend(&s.env), vault(&s.env), Symbol::new(&s.env, "thiefs")][i].clone();
+                    let ok = i < 2 && p.fits(amount);
+                    if ok {
+                        p.take(amount);
+                        p.working[i] += amount;
+                    }
+                    (ok, s.t.try_allocate(&place, &amount, &why(&s.env)).is_ok())
+                }
+                1 | 2 => {
+                    let bill = dice.roll(26) as usize;
+                    let fee = [0, U, U + 1][dice.roll(3) as usize];
+                    let to = wallet(&s.env, if to_thief { 66 } else { 7 });
+                    let ok = !to_thief
+                        && !paid[bill]
+                        && p.fits(amount)
+                        && amount <= 200 * U
+                        && fee <= U
+                        && fee < amount
+                        && amount % 10 == 0;
+                    if ok {
+                        p.take(amount);
+                        paid[bill] = true;
+                        abroad += amount;
+                    }
+                    let name = text(&s.env, core::str::from_utf8(&[b'A' + bill as u8]).unwrap());
+                    (ok, s.t.try_pay(&BASE, &to, &amount, &fee, &name, &why(&s.env)).is_ok())
+                }
+                3 => {
+                    let to = if to_thief { &thief } else { &api };
+                    let ok = !to_thief && p.fits(amount) && amount <= 200 * U;
+                    // An amount below zero is stopped by the dollar itself before anybody asks.
+                    let yes = amount >= 0
+                        && s.env
+                            .try_invoke_contract_check_auth::<Error>(
+                                &s.t.address,
+                                &BytesN::from_array(&s.env, &[5; 32]),
+                                signed(&s, &key),
+                                &vec![&s.env, transfer(&s, to, amount)],
+                            )
+                            .is_ok();
+                    if yes {
+                        dollars.transfer(&s.t.address, &sold, &amount);
+                    }
+                    if ok {
+                        p.take(amount);
+                        bought += amount;
+                    }
+                    (ok, yes)
+                }
+                4 => {
+                    let i = dice.roll(2) as usize;
+                    let place = [blend(&s.env), vault(&s.env)][i].clone();
+                    let ok = amount > 0 && amount <= p.working[i];
+                    if ok {
+                        p.working[i] -= amount;
+                        p.ready += amount;
+                    }
+                    (ok, s.t.try_recall(&place, &amount, &why(&s.env)).is_ok())
+                }
+                _ => {
+                    p.now += dice.roll(DAY_S);
+                    p.good_price = dice.roll(10) != 0;
+                    s.env.ledger().set_timestamp(p.now);
+                    s.oracle.set(&price(if p.good_price { 99_962 } else { 97_000 }, p.now));
+                    continue;
+                }
+            };
+            assert_eq!(answer, expected, "seed {seed}, order {kind}, amount {amount}, to a stranger: {to_thief}");
+            if answer { done += 1 } else { refused += 1 }
+
+            let st = s.t.state();
+            assert_eq!((st.idle, dollars.balance(&s.t.address)), (p.ready, p.ready), "seed {seed}");
+            assert!(st.window.used <= 500 * U && st.idle >= 100 * U);
+            assert_eq!(dollars.balance(&s.cctp.address), abroad);
+            assert_eq!(dollars.balance(&sold), bought);
+            assert_eq!(p.ready + p.working[0] + p.working[1] + abroad + bought, 1_000 * U);
+        }
+    }
+    // Both answers have to be common, or this would prove nothing.
+    assert!(done > 500 && refused > 500, "{done} done, {refused} refused");
 }
