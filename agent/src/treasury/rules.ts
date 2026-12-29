@@ -132,6 +132,11 @@ export function decide(s: TreasuryState, hold = 0): Plan {
   // A place is a candidate if the owner allows it, it is open, it pays, and money can leave it.
   const ok = (v: Holding) => v.allowed && !!v.rate && v.rate.open && v.rate.aprPct > 0 && v.rate.utilizationPct < 95;
   const best = s.venues.filter(ok).sort((a, b) => b.rate!.aprPct - a.rate!.aprPct)[0];
+  const price = priceProblem(s);
+  const room = s.payees.some((p) => p.allowed) ? Math.min(s.maxPayment, s.cap / 2) : 0;
+  // What is free to work, and what the limit still lets out for that.
+  const free = s.idle - s.minIdle - hold,
+    left = s.left - Math.max(hold, room);
 
   for (const v of s.venues.filter((x) => x.value >= 0.01)) {
     const out = Math.min(v.value, v.rate?.available ?? v.value);
@@ -154,23 +159,20 @@ export function decide(s: TreasuryState, hold = 0): Plan {
         code: "risk",
         reason: `${v.name} is closed or nearly out of cash`,
       };
-    // Only move for a clear gain, and only if this period's limit lets the money go back out.
-    if (best && best.id !== v.id && v.rate && best.rate!.aprPct - v.rate.aprPct >= 1 && s.left >= 1)
+    // Only for a clear gain, and only what can go back out now: bringing it here does not give the limit back.
+    const move = Math.floor(Math.min(out, left - Math.max(0, free)) * 100) / 100;
+    if (best && best.id !== v.id && v.rate && best.rate!.aprPct - v.rate.aprPct >= 1 && !price && move >= 1)
       return {
         do: "recall",
         venue: v.id,
         name: v.name,
-        amount: Math.min(out, s.left),
+        amount: move,
         code: "better_rate",
         reason: `${best.name} pays ${best.rate!.aprPct.toFixed(2)}% and ${v.name} ${v.rate.aprPct.toFixed(2)}%`,
       };
   }
   if (!best) return { do: "wait", code: "no_place", reason: "No allowed place pays and lets money out right now" };
-  const price = priceProblem(s);
   if (price) return { do: "wait", ...price };
-  const room = s.payees.some((p) => p.allowed) ? Math.min(s.maxPayment, s.cap / 2) : 0;
-  const free = s.idle - s.minIdle - hold,
-    left = s.left - Math.max(hold, room);
   if (free < 1) return { do: "wait", code: "all_working", reason: `Only the ${s.minIdle} kept available is left` };
   if (left < 1 && s.left >= 1)
     return { do: "wait", code: "held", reason: "What is left of the daily limit is kept for payments" };

@@ -271,7 +271,7 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 64,
-                    "description": "Your invoice number. Capitals and spaces around it do not matter. Once it is paid, the same one is not paid again"
+                    "description": "Your invoice number. Capitals and spaces around it do not matter. Once it is paid from here, the same one is not paid again"
                   }
                 },
                 "required": [
@@ -409,7 +409,7 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 64,
-                    "description": "Your invoice number. Capitals and spaces around it do not matter. Once it is paid, the same one is not paid again"
+                    "description": "Your invoice number. Capitals and spaces around it do not matter. Once it is paid from here, the same one is not paid again"
                   }
                 },
                 "required": [
@@ -503,6 +503,154 @@
           },
           "504": {
             "description": "Sent, and still no answer. Repeat the same request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many calls in a minute",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/treasuries/{id}/payments/mark-paid": {
+      "post": {
+        "operationId": "markPaid",
+        "summary": "Mark a bill as paid",
+        "description": "Needs the admin key. For a bill that you paid yourself, outside this server: from then on it is not paid again here.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^C[A-Z2-7]{55}$"
+            },
+            "description": "The treasury's address",
+            "example": "CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "network": {
+                    "type": "string",
+                    "enum": [
+                      "stellar",
+                      "base",
+                      "solana",
+                      "arc",
+                      "arbitrum",
+                      "avalanche"
+                    ],
+                    "default": "stellar"
+                  },
+                  "to": {
+                    "type": "string",
+                    "description": "The recipient's address on that network"
+                  },
+                  "reference": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "description": "The invoice number of that bill"
+                  }
+                },
+                "required": [
+                  "to",
+                  "reference"
+                ]
+              },
+              "example": {
+                "network": "base",
+                "to": "0x8ba1f109551bD432803012645Ac136ddd64DBA72",
+                "reference": "INV-001"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "It counts as paid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "already_paid"
+                      ]
+                    },
+                    "network": {
+                      "type": "string"
+                    },
+                    "to": {
+                      "type": "string"
+                    },
+                    "reference": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "status": "already_paid",
+                  "network": "base",
+                  "to": "0x8ba1f109551bd432803012645ac136ddd64dba72",
+                  "reference": "INV-001"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is wrong; nothing was sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the admin key manages the project",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The network did not answer",
             "content": {
               "application/json": {
                 "schema": {

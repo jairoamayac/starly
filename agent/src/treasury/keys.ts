@@ -60,7 +60,10 @@ export type Project = {
   spends: Spend[];
   calls: Call[];
   days: Record<string, Day>;
-  /** Bills paid on Stellar, for good: there the network forgets them after a day. Of the other networks, the contract remembers. */
+  /**
+   * Bills not to pay, for good. Those paid on Stellar, which forgets them after a day, and those that the
+   * owner paid another way. What the agent paid on other networks is remembered by the contract.
+   */
   paid?: string[];
 };
 /** Where projects are kept: a file next to the server, or this browser. */
@@ -80,7 +83,11 @@ export const NETWORK_OPEN: NetworkRules = { on: true, maxPayment: null, daily: n
 const DAY = 86_400_000;
 /** Stellar tells whether a bill was paid for about a day. We stop asking an hour before that. */
 const FORGETS = DAY - 3_600_000;
-/** What the agent signs is good for one minute. Well after that, a payment that never appeared never will. */
+/**
+ * What the agent signs for another network is good for one minute. Well after that, a payment that never
+ * appeared never will. On Stellar it signs for a day, so that the network knows a repeated bill, and anyone
+ * who saw that signature can still send it: a payment that was sent there and not seen paid keeps its room.
+ */
 const LAPSED = 300_000;
 const usd = (n: number) => `$${Number(n.toFixed(2)).toLocaleString("en-US")}`;
 
@@ -88,6 +95,10 @@ export type Bill = { network: NetworkId; to: string; reference: string; amount: 
 export const billId = (b: Bill) => `${b.network}:${b.to}:${b.reference}`;
 /** Whether this project already paid that bill, however long ago. */
 export const wasPaid = (p: Project, b: Bill) => !!p.paid?.includes(billId(b));
+/** The owner says that this bill was paid, or it was: it is not paid again. */
+export function markPaid(p: Project, b: Bill) {
+  if (!wasPaid(p, b)) (p.paid ??= []).push(billId(b));
+}
 /** What left in the last 24 hours. A payment without an answer counts until we know. */
 export const spent = (p: Project, now: number, by: { key?: string; network?: string }, except?: string) =>
   p.spends
@@ -181,7 +192,8 @@ export type End = "paid" | "before" | "unpaid" | "lost" | "unsent";
 export function settle(p: Project, bill: Bill, end: End, now: number) {
   const id = billId(bill),
     s = p.spends.find((x) => x.bill === id);
-  if (bill.network === "stellar" && (end === "paid" || end === "before") && !wasPaid(p, bill)) (p.paid ??= []).push(id);
+  const onStellar = bill.network === "stellar";
+  if (onStellar && (end === "paid" || end === "before")) markPaid(p, bill);
   if (!s) return;
   s.open = Math.max(0, (s.open ?? 1) - 1);
   if (s.done) return;
@@ -193,7 +205,7 @@ export function settle(p: Project, bill: Bill, end: End, now: number) {
     return;
   }
   if (end === "lost") s.lostAt = now;
-  if (end === "unpaid" && s.lostAt !== undefined && now - s.lostAt > LAPSED) delete s.lostAt;
+  if (end === "unpaid" && !onStellar && s.lostAt !== undefined && now - s.lostAt > LAPSED) delete s.lostAt;
   if (!s.open && s.lostAt === undefined) p.spends = p.spends.filter((x) => x !== s);
 }
 export function note(p: Project, call: Call) {

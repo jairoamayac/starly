@@ -252,6 +252,45 @@ test("a lost payment keeps its room until nothing can still pay it", async () =>
   await pay(async () => ({ status: "already_paid" }), "E");
   assert.equal(await used(), 0);
 });
+test("on Stellar a signature lives for a day, so a payment sent there and not paid keeps its room", async () => {
+  const to = Keypair.random().publicKey(),
+    local = (reference: string) => ({ to, network: "stellar", amount: 100, reference });
+  let next: () => Promise<any> = async () => ({ status: "paid" });
+  const { ask, key, clock } = setup({ pay: () => next() }),
+    k = await key({ daily: 100, networks: ["stellar", "base"] });
+  const used = async () => (await ask("GET", `${HOME}/keys`)).body[0].spentToday;
+  for (const how of [{ hash: "abc" }, { refused: "abc" }]) {
+    next = async () => {
+      throw Object.assign(new Error("no"), how);
+    };
+    await ask("POST", PAY, local(Object.keys(how)[0]), k.secret);
+    clock.now += 600_000;
+    next = async () => ({ status: "not_paid", code: "payee_off" });
+    await ask("POST", PAY, local(Object.keys(how)[0]), k.secret);
+    assert.equal(await used(), 100);
+    clock.now += 86_400_000;
+    assert.equal(await used(), 0);
+  }
+  // On other networks the signature goes with the transaction: refused is the end of it.
+  next = async () => {
+    throw Object.assign(new Error("no"), { refused: "abc" });
+  };
+  await ask("POST", PAY, bill(100, "B"), k.secret);
+  assert.equal(await used(), 0);
+});
+test("a bill that the owner paid another way is not paid here", async () => {
+  const { ask, key, sent } = setup(),
+    k = await key({}),
+    MARK = `${PAY}/mark-paid`,
+    { amount: _, ...which } = bill(5, "INV-9");
+  assert.equal((await ask("POST", MARK, which, k.secret)).body.error.code, "key_not_allowed");
+  assert.equal((await ask("POST", MARK, { ...which, reference: "" })).status, 400);
+  assert.equal((await ask("POST", MARK, { ...which, reference: "inv\u20119" })).body.status, "already_paid");
+  assert.equal((await ask("POST", PAY, bill(5, "INV-9"), k.secret)).body.status, "already_paid");
+  assert.equal((await ask("POST", `${PAY}/check`, bill(5, "INV-9"), k.secret)).body.code, "already_paid");
+  assert.equal(sent.length, 0);
+  assert.equal((await ask("POST", PAY, bill(5, "INV-10"), k.secret)).status, 200);
+});
 test("a call that fails gives nothing back while another one is paying the same bill", async () => {
   let answer!: (r: object) => void,
     n = 0;

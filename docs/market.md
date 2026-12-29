@@ -59,6 +59,13 @@ An invented team, with real rates: 60,000 dollars that wait and 10 payments abro
 - [Tom, Fox, Trepel and Poldrack, *Science*, 2007](https://pubmed.ncbi.nlm.nih.gov/17255512/). Read in full; the free copy we used is no longer online, so the link goes to the abstract, which does not carry these figures. 16 people, bets with small amounts. Median loss aversion 1.93, from 0.99 to 6.75: it varies a lot from one person to another.
 - [Dietvorst, Simmons and Massey, *Management Science*, 2018](https://marketing.wharton.upenn.edu/wp-content/uploads/2020/07/Dietvorst-Overcoming-Algorithm-Aversion.pdf). Read. 288 people forecasting school grades. 32 % used the model when they could not change it, 73 % and 76 % in the two versions that allowed limited changes.
 
+What we did with them:
+
+| What was measured | What we did with it |
+|---|---|
+| **Losing hurts about twice as much as winning pleases.** In a brain-imaging study people wanted a possible gain 1.93 times bigger than the possible loss, and the reward areas of the brain followed the same pattern ([Tom et al., *Science*, 2007](https://pubmed.ncbi.nlm.nih.gov/17255512/), 16 people) | The home screen shows what you cannot lose, not only what you earn: **the most that could leave if someone stole the agent's key right now**, and that a stranger would get 0 |
+| **People accept an imperfect machine if they can adjust it, even a little.** 32 % chose to rely on a forecasting model they could not touch, and 76 % when they could correct it slightly ([Dietvorst et al., *Management Science*, 2018](https://marketing.wharton.upenn.edu/wp-content/uploads/2020/07/Dietvorst-Overcoming-Algorithm-Aversion.pdf), 288 people) | Every limit is the owner's and can change at any moment. When a bill does not fit, the agent asks, and the owner can **pay that one personally** without loosening the rules |
+
 Neither study is about companies, agents or payments. We use them to choose what to show first, not as proof of demand.
 
 ## What is still missing

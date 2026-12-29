@@ -4,7 +4,8 @@
  * The first run makes an admin key, for the console, and a first key for your code. Both stay in
  * .env.treasury. The keys you create later live in .upbeat-api.json, only as hashes. Git ignores both.
  * The owner's key is in another file. This never opens it, and does not start if it finds it in
- * its own, or if other computers can reach it while the owner's key is on this one.
+ * its own, or if other computers can reach it while the owner's key is in this same folder. It cannot
+ * see other folders.
  */
 import { appendFileSync, chmodSync, existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";

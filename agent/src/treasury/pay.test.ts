@@ -120,6 +120,60 @@ test("money promised to a payment is not put to work", () => {
   assert.equal((decide(state({ payees: [] })) as any).amount, 250);
   assert.equal(decide(state({ price: null })).code, "no_price");
 });
+/** Does what the agent decides, as the contract would, until it waits. Says how much was working at each wait. */
+function run(s: TreasuryState, hold = 0) {
+  const moves: string[] = [];
+  for (let i = 0; i < 30; i++) {
+    const p = decide(s, hold);
+    if (p.do === "wait") return { moves, code: p.code, working: s.venues.map((v) => Math.round(v.value)) };
+    const v = s.venues.find((x) => x.id === p.venue)!;
+    moves.push(`${p.do} ${p.venue} ${p.amount}`);
+    const out = p.do === "allocate";
+    assert.ok(!out || (p.amount <= s.left && s.idle - p.amount >= s.minIdle), "the contract would refuse it");
+    v.value += out ? p.amount : -p.amount;
+    s.idle += out ? -p.amount : p.amount;
+    if (out) s.left -= p.amount;
+  }
+  return assert.fail(`it never waits: ${moves}`);
+}
+test("moving to a better rate never leaves money idle", () => {
+  const two = (more: Partial<TreasuryState> = {}) =>
+    state({
+      cap: 500,
+      left: 500,
+      minIdle: 100,
+      idle: 100,
+      venues: [place("low", 400, 3), place("high", 0, 18)],
+      ...more,
+    });
+  // Room for all of it: one trip, and everything works.
+  assert.deepEqual(run(two()), {
+    moves: ["recall low 400", "allocate high 400"],
+    code: "all_working",
+    working: [0, 400],
+  });
+  // Little left of the limit: only what fits goes, and the rest stays where it was earning.
+  for (const left of [250, 160, 101, 100, 40, 0]) {
+    const { working } = run(two({ left }));
+    assert.equal(working[0] + working[1], 400, `with ${left} left`);
+    assert.equal(working[1], Math.max(0, left - 100), `with ${left} left`);
+  }
+  // Money that was already free goes first, and it counts.
+  assert.deepEqual(run(two({ left: 250, idle: 200 })).working, [350, 150]);
+  // A bill that waits, a price that is missing: nothing comes back to sit here.
+  assert.deepEqual(run(two({ left: 250, idle: 180 }), 80).working, [250, 150]);
+  assert.deepEqual(run(two({ price: null })).moves, []);
+  // Day after day, all of it ends in the better place.
+  const s = two({ cap: 250, left: 250 });
+  for (let day = 0; day < 3; day++) {
+    run(s);
+    s.left = s.cap;
+  }
+  assert.deepEqual(
+    s.venues.map((v) => v.value),
+    [0, 400],
+  );
+});
 test("addresses survive the trip to the contract and back", () => {
   for (const n of NETWORKS) {
     const a = throwaway(n);

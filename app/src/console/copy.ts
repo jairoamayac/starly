@@ -371,10 +371,7 @@ const en = {
         "A bill with hidden orders",
         "It can only pay people the owner approved. A new address inside a bill gets nothing.",
       ],
-      [
-        "An AI that makes a mistake",
-        "A bill that was paid is not paid again, and its key stops at the amount you set.",
-      ],
+      ["An AI that makes a mistake", "It does not pay the same bill twice, and its key stops at the amount you set."],
       ["A key that leaks", "Revoke it here and it stops at once. Under it, the contract still keeps your limits."],
     ] as [string, string][],
   },
@@ -836,10 +833,7 @@ const es: typeof en = {
         "Una factura con órdenes escondidas",
         "Solo puede pagarle a quien el dueño aprobó. Una dirección nueva dentro de una factura no recibe nada.",
       ],
-      [
-        "Una IA que se equivoca",
-        "Una factura pagada no se paga otra vez, y su llave se detiene en el monto que pusiste.",
-      ],
+      ["Una IA que se equivoca", "No paga dos veces la misma factura, y su llave se detiene en el monto que pusiste."],
       [
         "Una llave que se filtra",
         "Revócala aquí y deja de servir al instante. Debajo, el contrato sigue cuidando tus límites.",
@@ -898,6 +892,7 @@ const es: typeof en = {
       renameTreasury: "Cambiar el nombre",
       checkPayment: "Revisar un pago",
       createPayment: "Pagar",
+      markPaid: "Marcar una factura como pagada",
       review: "Poner a rendir el dinero quieto",
       listActivity: "Ver lo que pasó",
       prepareOwnerAction: "Preparar lo que solo hace el dueño",

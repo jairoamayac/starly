@@ -17,6 +17,7 @@ import {
   rulesFrom,
   settle,
   spent,
+  markPaid,
   wasPaid,
   type End,
   type ApiKey,
@@ -157,9 +158,18 @@ export function createGateway({ upbeat, agents, adminKey, store, now = Date.now 
           ended(r.status === "paid" ? "paid" : r.status === "already_paid" ? "before" : "unpaid");
           return { status: r.status === "not_paid" ? 409 : 200, body: r };
         } catch (e: any) {
-          ended(e?.hash ? "lost" : "unsent");
+          // On Stellar, one that was sent and refused leaves a signature that is still good today.
+          ended(e?.hash || (e?.refused && bill.network === "stellar") ? "lost" : "unsent");
           throw e;
         }
+      },
+    },
+    "POST /v1/treasuries/{id}/payments/mark-paid": {
+      can: "manage",
+      run: (c) => {
+        const bill = paymentOf({ ...c.body, amount: 1 }); // which bill it is does not depend on how much
+        change(c.id, (p) => markPaid(p, bill));
+        return ok({ status: "already_paid", network: bill.network, to: bill.to, reference: bill.reference });
       },
     },
     "POST /v1/treasuries/{id}/review": { can: "review", run: (c) => ok(mine(c.id).review(c.body.hold)) },

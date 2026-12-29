@@ -377,7 +377,8 @@ export function createTreasury(cfg: TreasuryConfig) {
     await signWith(kp, tx);
     signed?.(toHex(tx.hash()), Number(tx.timeBounds.maxTime) * 1000 - 60_000);
     const { hash, r } = await finish(tx);
-    if (r.status !== "SUCCESS") throw new Error("The operation failed on the network");
+    if (r.status !== "SUCCESS")
+      throw Object.assign(new Error("The operation failed on the network"), { refused: hash });
     return { hash, result: r.returnValue ? scValToNative(r.returnValue) : null };
   }
   /** Whether a transaction took effect, `since` its last minute began. Waits until there is no doubt. */
@@ -729,7 +730,7 @@ export function createTreasury(cfg: TreasuryConfig) {
   /** Whether the network has already seen this bill today. */
   const paidDirect = async (id: string, to: string, bill: string) =>
     (await server.getLedgerEntries((await nonceOf(id, to, bill)).used)).entries.length > 0;
-  async function transferOf(agent: Keypair, id: string, to: string, amount: number, bill: string) {
+  async function transferOf(agent: Keypair, id: string, to: string, amount: number, bill: string, ledgers = 17_280) {
     const { nonce, used } = await nonceOf(id, to, bill);
     const call = new xdr.InvokeContractArgs({
       contractAddress: new Address(cfg.asset.contract).toScAddress(),
@@ -754,7 +755,7 @@ export function createTreasury(cfg: TreasuryConfig) {
     const signed = await authorizeEntry(
       entry,
       async (_, payload) => ({ signature: agent.sign(payload as any), publicKey: agent.publicKey() }),
-      sequence + 17_280,
+      sequence + ledgers,
       cfg.passphrase,
     );
     return {
@@ -764,9 +765,9 @@ export function createTreasury(cfg: TreasuryConfig) {
   }
   const payDirect = async (agent: Keypair, id: string, to: string, amount: number, bill: string) =>
     send(agent, (await transferOf(agent, id, to, amount, bill)).op);
-  /** The same, outside the rules and really sent, so that the refusal is public. */
+  /** The same, outside the rules and really sent, so that the refusal is public. Good for two minutes and no more. */
   async function attemptDirect(agent: Keypair, id: string, to: string, amount: number) {
-    const { op, used } = await transferOf(agent, id, to, amount, `attempt ${Date.now()}`);
+    const { op, used } = await transferOf(agent, id, to, amount, `attempt ${Date.now()}`, 24);
     return land(agent, id, op, [readsPrice(cfg.oracle)], [used]);
   }
 

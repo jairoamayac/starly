@@ -4,7 +4,16 @@
  */
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
 import { createGateway, newSecret, type Reply } from "../../../agent/src/treasury/gateway";
-import type { ApiKey, Call, Day, NetworkRules, Store } from "../../../agent/src/treasury/keys";
+import {
+  markPaid,
+  newProject,
+  type ApiKey,
+  type Call,
+  type Day,
+  type NetworkRules,
+  type Project,
+  type Store,
+} from "../../../agent/src/treasury/keys";
 import { EXAMPLE, createUpbeat, type NetworkId, type Unsigned } from "../../../agent/src/treasury/sdk";
 import { signWith } from "../../../agent/src/treasury/core";
 import { ownerOf } from "../treasury/session";
@@ -17,6 +26,17 @@ export type Usage = { days: Record<string, Day>; calls: Call[] };
 export type Listed = { id: string; name: string; canMove: boolean; keys: number };
 
 const PREFIX = "upbeat_project_";
+/** What the treasury's page paid, whoever signed it: the keys of this browser must not pay it again. */
+function withPaid(id: string, p: Project | null): Project | null {
+  const trips = projects.all().find((d) => d.id === id)?.transfers ?? [],
+    q = p ?? newProject();
+  for (const x of trips) {
+    const reference = (x.agent ?? x.bill)?.reference,
+      to = /^0x/i.test(x.to) ? x.to.toLowerCase() : x.to;
+    if (reference) markPaid(q, { network: x.net, to, reference, amount: x.amount });
+  }
+  return p || q.paid ? q : null;
+}
 const browser: Store = {
   list: () =>
     Object.keys(localStorage)
@@ -24,7 +44,7 @@ const browser: Store = {
       .map((k) => k.slice(PREFIX.length)),
   load: (id) => {
     try {
-      return JSON.parse(localStorage.getItem(PREFIX + id) ?? "null");
+      return withPaid(id, JSON.parse(localStorage.getItem(PREFIX + id) ?? "null"));
     } catch {
       return null;
     }
