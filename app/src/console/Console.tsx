@@ -13,6 +13,7 @@ import { Keys, Usage } from "./Keys";
 import { Networks, Overview, Protocols, Risk } from "./Manage";
 import { agentOf, ask, home, listProjects, onServer, seen, session, signHere, type Listed } from "./service";
 import { Code, Copier, Field, Head, ICONS, Icon, Spin, useJob, useRead, type Copy, type Ctx } from "./ui";
+import { Texture } from "./Texture";
 import type { View } from "../../../agent/src/treasury/sdk";
 import "./console.css";
 
@@ -79,7 +80,7 @@ function Login({ c, onIn }: { c: Copy; onIn: () => void }) {
     }
   };
   return (
-    <main className="ub-login">
+    <main className="ub-dev flat ub-login">
       <form
         className="ub-card"
         onSubmit={(e) => {
@@ -321,7 +322,7 @@ function Projects({
       </button>
       <Head h={l.h} lead={l.lead} />
       {onSignIn && (
-        <section className="ub-card lilac ub-come">
+        <section className="ub-card ub-come">
           <div>
             <h2>{c.enter.h}</h2>
             <p>
@@ -371,6 +372,7 @@ function Project({
   const [v] = useRead<View>(home(p.id));
   return (
     <button className="ub-card ub-project" onClick={onPick}>
+      <Texture seed={p.id} />
       <h2>{name}</h2>
       <strong>{v ? usd(v.balance.total) : <i className="ub-skel" />}</strong>
       <span className={!p.canMove ? "" : v?.paused ? "off" : "on"}>

@@ -169,12 +169,6 @@ async function e2e() {
     venue: "defindex",
     amount: 20,
   } as const;
-  await t.setVenue(
-    c.owner,
-    c.id,
-    cfg.venues.find((v: { id: string }) => v.id === "defindex")!,
-    true,
-  ); // off until the owner allows it
   const put = await t.agentMove(c.agent, c.id, go);
   const s2 = await t.state(c.id);
   check(

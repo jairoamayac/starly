@@ -4,6 +4,7 @@
   "explorer": "https://stellar.expert/explorer/testnet",
   "friendbot": "https://friendbot.stellar.org",
   "wasmHash": "f76011e90917459fb93de80d09ee5be50836f129fb55852feb2d125f826521b9",
+  "billGate": "179b788fcb35e9221b18711bee6a0f690f1bf15ad854d984b492a67cf690a2e8",
   "asset": {
     "code": "USDC",
     "issuer": "GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56",
@@ -30,8 +31,8 @@
       "id": "defindex",
       "name": "DeFindex",
       "kind": "Defindex",
-      "address": "CBMVK2JK6NTOT2O4HNQAIQFJY232BHKGLIMXDVQVHIIZKDACXDFZDWHN",
-      "allowed": false
+      "address": "CAMXGOFQKT6GDDGZHJTSOETWZA5QMNPIHQIQSDQOGS2UFNLR7DWY72B4",
+      "allowed": true
     },
     {
       "id": "blend_v2",
@@ -41,6 +42,10 @@
       "allowed": false
     }
   ],
+  "vaults": {
+    "CAMXGOFQKT6GDDGZHJTSOETWZA5QMNPIHQIQSDQOGS2UFNLR7DWY72B4": "blend_v21",
+    "CBMVK2JK6NTOT2O4HNQAIQFJY232BHKGLIMXDVQVHIIZKDACXDFZDWHN": "blend_v2"
+  },
   "policy": {
     "cap": 500,
     "periodSeconds": 86400,

@@ -240,7 +240,8 @@ const en = {
   allowYes: "Allow it",
   risk: {
     blend_v21: "Loans backed by collateral. You can take out whatever is not lent at that moment.",
-    defindex: "A managed vault. Here it lends through Blend v2, so it carries the same risk.",
+    defindex: "A vault that lends through Blend v2.1 and keeps a tenth at hand, so it earns a little less.",
+    defindex_old: "A managed vault. This one lends through Blend v2, so it carries the same risk.",
     blend_v2: "The older version. Its safety reserve was drained in August 2026.",
   } as Record<string, string>,
   uninvested: "Not invested today",
@@ -698,7 +699,9 @@ const es: typeof en = {
   allowYes: "Permitirlo",
   risk: {
     blend_v21: "Préstamos con garantía. Puedes sacar lo que no esté prestado en ese momento.",
-    defindex: "Un fondo administrado. Aquí presta a través de Blend v2, así que corre el mismo riesgo.",
+    defindex:
+      "Un fondo que presta a través de Blend v2.1 y guarda una décima parte a mano, así que gana un poco menos.",
+    defindex_old: "Un fondo administrado. Este presta a través de Blend v2, así que corre el mismo riesgo.",
     blend_v2: "La versión anterior. Vaciaron su reserva de seguridad en agosto de 2026.",
   },
   uninvested: "Hoy sin invertir",

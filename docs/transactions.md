@@ -1,6 +1,6 @@
 # Transactions
 
-The full runs of 28 December 2026 on testnet, with the exact code of the [README](../README.md#contracts-and-transactions). `npm run proofs`, in `agent/`, asks each network about every row here and there.
+The full runs of 28 and 29 December 2026 on testnet, with the exact code of the [README](../README.md#contracts-and-transactions). `npm run proofs`, in `agent/`, asks each network about every row here and there.
 
 **The agent pays on five networks** (treasury [`CBHRQFQBLCT6FGNHPYUW4A755KA634YADFDZ54RLLA2Y3ENO4PCJRGAL`](https://stellar.expert/explorer/testnet/contract/CBHRQFQBLCT6FGNHPYUW4A755KA634YADFDZ54RLLA2Y3ENO4PCJRGAL))
 
@@ -63,3 +63,32 @@ In the same run the service also misbehaved on purpose: it charged and answered 
 | Refused: an order signed by the agent left behind | [8247b844…](https://stellar.expert/explorer/testnet/tx/8247b844bce6eed65fdf3cb856e487b14e85381b70bba2103b9df1a3bd77627a) |
 | The new agent puts money to work | [546ae570…](https://stellar.expert/explorer/testnet/tx/546ae570483a2ae5def09152383545bb35a1185ef0ce58ca9608995e1984f071) |
 | The owner pauses it, signing from outside | [15821baf…](https://stellar.expert/explorer/testnet/tx/15821baf763dd2535590def5694352bff6146dd2f6538c3dc143967b394a5e26) |
+
+**Only bills that the supplier signed** (experiment, `npm run bill:e2e`; treasury [`CDORN5WWKSHE2APMSJXBWEON63COPLKVBVWTPDMAYPOOERMURY6OGRXW`](https://stellar.expert/explorer/testnet/contract/CDORN5WWKSHE2APMSJXBWEON63COPLKVBVWTPDMAYPOOERMURY6OGRXW), gate [`CD2QKMNRLLC3IN3FU5FCT3YFJMA7V5LNUVHWMPY2S7QRY4V5K6GYE3PU`](https://stellar.expert/explorer/testnet/contract/CD2QKMNRLLC3IN3FU5FCT3YFJMA7V5LNUVHWMPY2S7QRY4V5K6GYE3PU), 29 December)
+
+| Step | Transaction |
+|---|---|
+| The gate is created for that treasury | [d7e4168f…](https://stellar.expert/explorer/testnet/tx/d7e4168fe008152991b70374baa02aebaa20e9be2d2de77556304340ab31f9b8) |
+| The owner names it as the agent | [d91ae82f…](https://stellar.expert/explorer/testnet/tx/d91ae82f3f144f40dcc167a9773759ce58b4c19182b933e337be836ef06f8a40) |
+| The agent still puts idle money to work | [275bd8be…](https://stellar.expert/explorer/testnet/tx/275bd8beb08abc9f4d52b42278c4d6d37ba908b836ebc6106d63d2a5dc2de953) |
+| And brings it back | [1b714df4…](https://stellar.expert/explorer/testnet/tx/1b714df49741298038126e739aeb262d530088b53ed65145da66e923128db71d) |
+| The supplier signs a bill of 40 and the agent pays it | [a9f68a84…](https://stellar.expert/explorer/testnet/tx/a9f68a84a2a144df016548aa2bb9a0f22aaa0a1b81d0b3f84bc27bdb1b83f16e) |
+| It arrives on Base | [0xadc96e0f…](https://sepolia.basescan.org/tx/0xadc96e0fb62c26f07e504a3805c2dc0dba203ecec2a058c93f5696d79418e01d) |
+
+| With the agent's key, a thief tries to | Answer | Transaction |
+|---|---|---|
+| Invent a bill and sign it themselves | Error 20, `PayeeNotApproved`: the signature points to the thief | [981003c7…](https://stellar.expert/explorer/testnet/tx/981003c7426a4b2820c87879f25dea3946aec8b129b39f53358d24e30ced76a2) |
+| Raise a real bill from 40 to 100 | Error 20, `PayeeNotApproved`: the signature no longer points to the supplier | [6f765aeb…](https://stellar.expert/explorer/testnet/tx/6f765aeb5ad97d7fea92c09067b120c19fb8f0c4f4bd69682246c6edae8fa004) |
+| Use a bill that the supplier signed for another treasury | Error 20, `PayeeNotApproved` | [e1f7d598…](https://stellar.expert/explorer/testnet/tx/e1f7d59866e2c26b494b7fdc6e6b478cf1c5dd036ac0a41bd50e24194bd70b1b) |
+| Collect the same bill twice | Error 23, `AlreadyPaid` | [ddcf9558…](https://stellar.expert/explorer/testnet/tx/ddcf95583cd650753b8c6e62073414e3ad958a0c53ff42671a292293c00b7949) |
+| Use a bill whose last day went by | Error 101, `BillExpired` | [dc7f55f3…](https://stellar.expert/explorer/testnet/tx/dc7f55f3cbd008dbfc8c97f0af96f3264bff1ff8e5a597b63247b3862d1c7a80) |
+| Go around the gate, straight to the treasury | Refused: only the gate may give orders now | [2926d0dc…](https://stellar.expert/explorer/testnet/tx/2926d0dc35a93eeb9a99bddbed34bb4d63fc49a53496376fca9086d4110e2ce2) |
+
+**The DeFindex vault that a new treasury may use** (made with DeFindex's own factory and strategy, 29 December)
+
+| Step | Transaction |
+|---|---|
+| Its strategy, on the Blend v2.1 pool | [43867fdd…](https://stellar.expert/explorer/testnet/tx/43867fddbfcec9ac1fe63398d57c157746959657623bcda3a422f5a2dd5cd2a6) |
+| The vault | [162c8bb3…](https://stellar.expert/explorer/testnet/tx/162c8bb39c6f85575c00f9f38752e9bfaf6dc299970c0a053454ee93de7fd84e) |
+| First deposit, 400 | [ef7d3634…](https://stellar.expert/explorer/testnet/tx/ef7d36346ae34ea8d6ae4dac8c6b4497dfc4464eb33e18bf3767728f47aac259) |
+| 360 of them go to work | [43d8ee92…](https://stellar.expert/explorer/testnet/tx/43d8ee927b4b34409e3bc56a0b6658ed6d39499596838b066e71129bc2367ebb) |

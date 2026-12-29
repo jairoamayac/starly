@@ -18,6 +18,9 @@ export type Showcase = { id: string; fromLedger: number; refusals: Refusal[]; tr
 const { showcase: sc, ...config } = raw as unknown as TreasuryConfig & { showcase: Showcase | null };
 export const showcase = sc;
 export const cfg: TreasuryConfig = config;
+/** Which note explains a place. The first treasuries have the DeFindex vault that lends through Blend v2. */
+export const noteOf = (v: { id: string; address: string }) =>
+  cfg.vaults[v.address] === "blend_v2" ? "defindex_old" : v.id;
 
 /**
  * Money on its way to another network. Saved at every stage, so a failure or a closed tab

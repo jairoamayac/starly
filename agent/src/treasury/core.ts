@@ -43,6 +43,8 @@ export type TreasuryConfig = {
   explorer: string;
   friendbot: string;
   wasmHash: string;
+  /** Experimental: contracts/bill-gate. */
+  billGate: string;
   asset: { code: string; issuer: string; contract: string };
   xlm: string;
   swapRouter: string;
@@ -53,6 +55,8 @@ export type TreasuryConfig = {
   /** Reflector, the SEP-40 oracle that prices the dollar. */
   oracle: string;
   venues: VenueInfo[];
+  /** The DeFindex vaults we know, and the Blend pool that each one lends through. */
+  vaults: Record<string, string>;
   policy: Policy;
 };
 export const UNIT = 1e7;
@@ -420,13 +424,13 @@ export function createTreasury(cfg: TreasuryConfig) {
         return blendRate(reserve, Number(c.bstop_rate), Number(c.status));
       }
       // DeFindex: what the vault earns is what its Blend strategy earns, on the share it has invested.
-      // We only know that strategy for the vault in treasury.json. For any other, the rate is unknown.
-      if (!cfg.venues.some((x) => x.address === v.address)) return null;
+      // We only know that strategy for the vaults in treasury.json. For any other, the rate is unknown.
+      const under = cfg.venues.find((x) => x.id === cfg.vaults[v.address]);
+      if (!under) return null;
       const [funds] = await read(v.address, "fetch_total_managed_funds");
       const total = fromUnits(funds.total_amount);
       const invested = fromUnits(funds.invested_amount);
-      const under = cfg.venues.find((x) => x.id === "blend_v2");
-      const base = invested > 0 && under ? await rate(under) : null;
+      const base = invested > 0 ? await rate(under) : null;
       const share = total ? invested / total : 0;
       return {
         aprPct: (base?.aprPct ?? 0) * share,
@@ -465,10 +469,11 @@ export function createTreasury(cfg: TreasuryConfig) {
     const list: VenueInfo[] = [
       ...Object.entries(onchain).map(([vid, v]) => {
         const known = cfg.venues.find((x) => x.address === v.address);
-        return { id: vid, name: known?.name ?? vid, kind: v.kind[0], address: v.address, allowed: v.allowed };
+        const name = known?.name ?? (v.address in cfg.vaults ? "DeFindex" : vid);
+        return { id: vid, name, kind: v.kind[0], address: v.address, allowed: v.allowed };
       }),
       ...cfg.venues
-        .filter((v) => !Object.values(onchain).some((o) => o.address === v.address))
+        .filter((v) => !(v.id in onchain) && !Object.values(onchain).some((o) => o.address === v.address))
         .map((v) => ({ ...v, allowed: false })),
     ];
     const venues = await Promise.all(
@@ -607,7 +612,7 @@ export function createTreasury(cfg: TreasuryConfig) {
   /**
    * Break a rule on purpose, signed by the agent, and really send it. Normally a refused call
    * stops in simulation and leaves no trace; this one lands on the network as failed, so
-   * anyone can open the refusal.
+   * anyone can open the refusal. `on` is the contract that gets the order, if it is not the treasury.
    */
   async function attempt(
     agent: Keypair,
@@ -615,9 +620,10 @@ export function createTreasury(cfg: TreasuryConfig) {
     method: string,
     args: xdr.ScVal[],
     also: xdr.Operation[] = [],
+    on = id,
   ): Promise<{ hash: string; refused: boolean; code: string }> {
     const invocation = new xdr.InvokeContractArgs({
-      contractAddress: new Address(id).toScAddress(),
+      contractAddress: new Address(on).toScAddress(),
       functionName: method,
       args,
     });

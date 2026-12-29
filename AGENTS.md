@@ -13,6 +13,7 @@ npm run x402:e2e                                  # about 1 min
 npm run orbit:e2e                                 # about 1 min
 npm run treasury:e2e                              # about 2 min
 npm run theft:e2e                                 # about 1.5 min, a thief with the agent's key
+npm run bill:e2e                                  # about 1.5 min, the same thief when only signed bills are paid
 npm run api:e2e                                   # about 2 min, the HTTP API with a key that has limits
 npm run signin:e2e                                # about 1.5 min, an owner who signs in and comes back from another computer
 npm run proofs                                    # seconds: every transaction in the README, asked to its network
@@ -49,6 +50,7 @@ Over HTTP: `npm run api` starts the API for that treasury and saves two keys in 
 |---|---|
 | `contracts/policy-treasury/src/lib.rs` | The contract: rules, payments and `__check_auth`. Its tests are in `test.rs` |
 | `contracts/policy-treasury/src/cctp.rs`, `oracle.rs` | Interfaces of Circle and Reflector |
+| `contracts/bill-gate`, `agent/src/treasury/bill.ts` | Experiment: only bills that the supplier signed ([decision](docs/adr/0010-bills-signed-by-the-supplier.md)). The app does not use it |
 | `contracts/test-exchange`, `contracts/test-dollars` | Only for testnet |
 | `agent/src/treasury/rules.ts` | What to do and why. Pure functions, imports nothing |
 | `agent/src/treasury/core.ts` | Reads, signatures and sending. `Signer` is whoever can sign: a key, or a person who signed in |
@@ -81,5 +83,5 @@ Over HTTP: `npm run api` starts the API for that treasury and saves two keys in 
 - Every order of the agent carries a reason, and when it does nothing it says why.
 - The app shows people plain words: "account", "dollars", "proof". No blockchain terms, except in the console's Build pages. Text lives in `copy.ts`, in English and Spanish.
 - A new route goes in `gateway.ts` and in `openapi.json`. The test fails if one is missing.
-- After changing the contract: `cargo test`, `stellar contract build`, `npm run treasury -- upload`, run the six testnet scripts, `npm run showcase`, and update the hashes in the README, then `npm run proofs`. They must all come from the same WASM.
+- After changing the contract: `cargo test`, `stellar contract build`, `npm run treasury -- upload`, run the testnet scripts, `npm run showcase`, and update the hashes in the README, then `npm run proofs`. They must all come from the same WASM.
 - Commits in English, Conventional Commits.

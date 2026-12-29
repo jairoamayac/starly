@@ -4,10 +4,11 @@ import { networkOf, validAddress } from "../../../agent/src/treasury/crosschain"
 import { outlook } from "../../../agent/src/treasury/risk";
 import { NETWORK_IDS, type NetworkId, type OwnerAction, type View } from "../../../agent/src/treasury/sdk";
 import { pct, reasonIn } from "../treasury/copy";
-import { cfg } from "../treasury/store";
+import { cfg, noteOf } from "../treasury/store";
 import { NetworkLogo } from "../treasury/networks";
 import { Bars, Calls, fortnight } from "./Keys";
 import { ask, home, rename, type Key, type Net, type Usage } from "./service";
+import { Texture } from "./Texture";
 import { By, Field, Head, ICONS, Icon, Part, Spin, Switch, Tile, toLimit, useJob, useRead, type Ctx } from "./ui";
 
 export function Overview({ c, id, name, view, canMove, lang, usd, act, reload, refresh }: Ctx) {
@@ -39,13 +40,33 @@ export function Overview({ c, id, name, view, canMove, lang, usd, act, reload, r
   ];
   return (
     <>
-      <Head h={name} lead={o.lead}>
-        {canMove && editing === null && (
-          <button className="ub-btn small" onClick={() => setEditing(name)}>
-            {o.rename}
-          </button>
-        )}
-      </Head>
+      <section className="ub-deck">
+        <Texture seed={id} />
+        <div>
+          <div>
+            <h1>{name}</h1>
+            <p>{o.lead}</p>
+          </div>
+          {canMove && editing === null && (
+            <button className="ub-btn small" onClick={() => setEditing(name)}>
+              {o.rename}
+            </button>
+          )}
+        </div>
+        <dl>
+          <Tile
+            k={o.total}
+            v={view ? usd(view.balance.total) : undefined}
+            note={view ? `${usd(view.balance.working)} ${o.working}` : ""}
+          />
+          <Tile
+            k={o.yearly}
+            v={risk ? usd(risk.yearly) : undefined}
+            note={risk ? o.yearlyNote(pct(lang, risk.rate)) : ""}
+          />
+          <Tile k={o.stolen} v={risk ? usd(risk.stolenNow) : undefined} note={o.stolenNote} />
+        </dl>
+      </section>
       {editing !== null && (
         <form
           className="ub-card ub-inline"
@@ -70,20 +91,6 @@ export function Overview({ c, id, name, view, canMove, lang, usd, act, reload, r
           {job.fail("name")}
         </form>
       )}
-      <dl className="ub-tiles three">
-        <Tile
-          k={o.total}
-          v={view ? usd(view.balance.total) : undefined}
-          note={view ? `${usd(view.balance.working)} ${o.working}` : ""}
-          cls="gold"
-        />
-        <Tile
-          k={o.yearly}
-          v={risk ? usd(risk.yearly) : undefined}
-          note={risk ? o.yearlyNote(pct(lang, risk.rate)) : ""}
-        />
-        <Tile k={o.stolen} v={risk ? usd(risk.stolenNow) : undefined} note={o.stolenNote} cls="lilac" />
-      </dl>
       <Part h={o.path.h} lead={o.path.lead}>
         <ol className="ub-path">
           {path.map(([k, name, note, fine]) => (
@@ -652,67 +659,82 @@ export function Protocols({ c, view, usd, lang, canMove, act }: Ctx) {
     [kind, setKind] = useState<"Blend" | "Defindex">("Blend"),
     [address, setAddress] = useState(""),
     [name, setName] = useState("");
+  const top = (allowed: boolean) =>
+    view?.places
+      .filter((v) => v.allowed === allowed && (v.yearlyRate ?? 0) > 0)
+      .sort((a, b) => b.yearlyRate! - a.yearlyRate!)[0];
+  const best = top(true),
+    other = top(false),
+    tempting = best && other && other.yearlyRate! > best.yearlyRate! ? other : null;
   return (
     <>
       <Head h={p.h} lead={p.lead} />
-      <ul className="ub-keys two">
+      <section className="ub-card">
         {view ? (
-          view.places.map((v) => (
-            <li key={v.id} className={`ub-card ub-spot ${v.allowed ? "" : "is-off"}`}>
-              <div className="ub-between">
-                <div>
-                  <h2>{v.name}</h2>
-                  <small>{p.about[v.id] ?? `${v.kind === "Blend" ? "Blend" : "DeFindex"} · ${p.custom}`}</small>
-                </div>
-                <Switch
-                  on={v.allowed}
-                  label={`${p.allow}: ${v.name}`}
-                  busy={job.busy === v.id}
-                  disabled={!canMove || !!job.busy}
-                  onChange={(allowed) => job.run(v.id, () => act({ do: "place", place: v.id, allowed }))}
-                />
-              </div>
-              <dl className="ub-facts row">
-                <div>
-                  <dt>{p.in}</dt>
-                  <dd>{usd(v.amount)}</dd>
-                </div>
-                <div>
-                  <dt>{p.rate}</dt>
-                  <dd>{v.yearlyRate === null ? p.unknown : pct(lang, v.yearlyRate)}</dd>
-                </div>
-                {v.lentOut !== null && (
-                  <div>
-                    <dt>{p.lent}</dt>
-                    <dd>{pct(lang, v.lentOut)}</dd>
-                  </div>
-                )}
-              </dl>
-              <div className="ub-between">
-                <a href={`${cfg.explorer}/contract/${v.address}`} target="_blank" rel="noreferrer">
-                  <code>
-                    {v.address.slice(0, 5)}…{v.address.slice(-5)}
-                  </code>
-                </a>
-                {canMove && v.amount > 0.005 && (
-                  <button
-                    className="ub-btn small"
-                    disabled={!!job.busy}
-                    onClick={() => job.run(`${v.id} back`, () => act({ do: "bring_back", place: v.id }))}
-                  >
-                    <Spin on={job.busy === `${v.id} back`} />
-                    {p.back}
-                  </button>
-                )}
-              </div>
-              {job.fail(v.id)}
-              {job.fail(`${v.id} back`)}
-            </li>
-          ))
+          <table className="ub-places">
+            <thead>
+              <tr>
+                <th scope="col">{p.place}</th>
+                <th scope="col">{p.rate}</th>
+                <th scope="col">{p.lent}</th>
+                <th scope="col">{p.in}</th>
+                <th scope="col">{p.allowed}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {view.places.map((v) => (
+                <tr key={v.id} className={v.allowed ? "" : "is-off"}>
+                  <th scope="row">
+                    <b>{v.name}</b>
+                    <a href={`${cfg.explorer}/contract/${v.address}`} target="_blank" rel="noreferrer">
+                      <code>
+                        {v.address.slice(0, 5)}…{v.address.slice(-5)}
+                      </code>
+                    </a>
+                    <small>{p.about[noteOf(v)] ?? `${v.kind === "Blend" ? "Blend" : "DeFindex"} · ${p.custom}`}</small>
+                    {job.fail(v.id)}
+                    {job.fail(`${v.id} back`)}
+                  </th>
+                  <td data-of={p.rate}>
+                    {v.yearlyRate === null ? p.unknown : pct(lang, v.yearlyRate)}
+                    {v === best && <em className="ok">{p.best}</em>}
+                  </td>
+                  <td data-of={p.lent}>{v.lentOut === null ? "–" : pct(lang, v.lentOut)}</td>
+                  <td data-of={p.in}>
+                    {usd(v.amount)}
+                    {canMove && v.amount > 0.005 && (
+                      <button
+                        className="ub-btn small"
+                        disabled={!!job.busy}
+                        onClick={() => job.run(`${v.id} back`, () => act({ do: "bring_back", place: v.id }))}
+                      >
+                        <Spin on={job.busy === `${v.id} back`} />
+                        {p.back}
+                      </button>
+                    )}
+                  </td>
+                  <td>
+                    <Switch
+                      on={v.allowed}
+                      label={`${p.allow}: ${v.name}`}
+                      busy={job.busy === v.id}
+                      disabled={!canMove || !!job.busy}
+                      onChange={(allowed) => job.run(v.id, () => act({ do: "place", place: v.id, allowed }))}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         ) : (
           <i className="ub-skel" />
         )}
-      </ul>
+        {best && tempting && (
+          <p className="ub-muted">
+            {p.tempting(tempting.name, pct(lang, tempting.yearlyRate!), best.name, pct(lang, best.yearlyRate!))}
+          </p>
+        )}
+      </section>
       {canMove && view && (
         <form
           className="ub-card ub-form"

@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { worstCase, type Holding, type TreasuryState } from "../../../agent/src/treasury/core";
 import { pct, type Copy, type Lang } from "./copy";
 import { file, type Demo } from "./session";
+import { noteOf } from "./store";
 import type { Busy } from "./useBoard";
 
 export const resets = (end: number) => {
@@ -283,7 +284,7 @@ export function Place({
     <li className={v.allowed ? "" : "off"}>
       <div>
         <b>{v.name}</b> <em>{v.allowed ? c.allowed : c.blocked}</em>
-        <p>{c.risk[v.id] ?? ""}</p>
+        <p>{c.risk[noteOf(v)] ?? ""}</p>
       </div>
       <div className="ub-rate">
         {v.rate && v.rate.aprPct >= 0.05 ? (

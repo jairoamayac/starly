@@ -1,0 +1,28 @@
+# The HTTP API
+
+Run it next to your backend. There is [no server of ours](adr/0007-keys-as-a-second-fence.md), so your keys stay with you, and it brings the same console:
+
+```bash
+cd upbeat/app && npm install && npm run build
+cd ../agent && npm install
+npm run treasury -- create     # a treasury with test dollars
+npm run treasury -- approve base 0x8ba1f109551bD432803012645Ac136ddd64DBA72 "Design studio"
+npm run api                    # http://127.0.0.1:8788, with the console at /#console
+```
+
+Until the owner approves someone, every payment is refused. That is what the third command is for. Now pay them, from another terminal in `agent/`:
+
+```bash
+source .env.treasury
+curl http://127.0.0.1:8788/v1/treasuries/$TREASURY_ID/payments \
+  -H "Authorization: Bearer $UPBEAT_API_KEY" \
+  -d '{"network":"base","to":"0x8ba1f109551bD432803012645Ac136ddd64DBA72","amount":20,"reference":"INV-001"}'
+```
+
+Send it twice and the second answer is `already_paid`. The first key pays up to $50 at once and $100 a day, until you change it. Once a minute the server also does the agent's own work and puts idle money to earn (`REVIEW=off` turns that off). The owner's key goes to a file of its own, `agent/.env.owner`, that the server never opens. For real use, keep it on another computer.
+
+**Already have a treasury from the page?** Use `npm run treasury -- join ID` instead of `create`. It makes a new agent on your server and shows its public address. You approve it as the owner in the console, in "Connect an AI". From then on your server moves that treasury and the browser stops. No secret key travels.
+
+**What it guards, exactly.** The server does not start if the owner's key is in its own file, or if it is in the same folder and other computers can reach the server. It cannot see other folders. A bill that the agent paid is not paid again, even if its number comes back with other capitals, dashes or marks that nobody sees. A bill that you paid yourself, from the page, is unknown to your server until you tell it: `POST /v1/treasuries/ID/payments/mark-paid`, with the admin key.
+
+The keys you create on the public page work only in that browser, to try them. Every route is described in [`openapi.json`](../agent/openapi.json), and a test keeps it equal to the server.

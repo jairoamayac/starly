@@ -77,6 +77,7 @@ The rules are checked twice on purpose. `rules.ts` checks so that the agent can 
 7. [API keys are a second fence, and the console runs what your server runs](adr/0007-keys-as-a-second-fence.md)
 8. [Owners who sign in, with their key somewhere else](adr/0008-owners-who-sign-in.md)
 9. [An AI asks through a key with limits, and never holds the agent's](adr/0009-an-ai-with-a-limited-key.md)
+10. [An experiment, pay only the bills that the supplier signed](adr/0010-bills-signed-by-the-supplier.md)
 
 ## Known risks
 

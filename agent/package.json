@@ -22,6 +22,7 @@
     "theft:e2e": "tsx src/treasury/theft-e2e.ts",
     "proofs": "tsx src/treasury/proofs.ts",
     "api": "tsx src/treasury/api-cli.ts",
+    "bill:e2e": "tsx src/treasury/bill-e2e.ts",
     "api:e2e": "tsx src/treasury/api-e2e.ts",
     "ai:e2e": "tsx src/treasury/ai-e2e.ts",
     "signin:e2e": "tsx src/treasury/signin-e2e.ts",

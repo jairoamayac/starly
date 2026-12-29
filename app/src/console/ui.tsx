@@ -78,8 +78,8 @@ export const Part = ({
     {children}
   </section>
 );
-export const Tile = ({ k, v, note, cls = "" }: { k: string; v?: string; note?: string; cls?: string }) => (
-  <div className={cls}>
+export const Tile = ({ k, v, note }: { k: string; v?: string; note?: string }) => (
+  <div>
     <dt>{k}</dt>
     <dd>{v ?? <i className="ub-skel" />}</dd>
     {note && <small>{note}</small>}

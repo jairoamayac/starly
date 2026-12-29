@@ -426,9 +426,9 @@ export function Usage({ c, id, lang, usd }: Ctx) {
       </Head>
       {error && <p className="ub-err">{error}</p>}
       <dl className="ub-tiles three">
-        <Tile k={u.calls} v={used ? `${all.calls}` : undefined} cls="gold" />
+        <Tile k={u.calls} v={used ? `${all.calls}` : undefined} />
         <Tile k={u.refused} v={used ? `${all.refused}` : undefined} />
-        <Tile k={u.paid} v={used ? usd(all.paid) : undefined} cls="lilac" />
+        <Tile k={u.paid} v={used ? usd(all.paid) : undefined} />
       </dl>
       <Part h={u.chart}>
         <Bars c={c} lang={lang} usd={usd} days={days} />
