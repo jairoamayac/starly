@@ -92,7 +92,7 @@ const en = {
     ],
   } as { h: string; lead: string; cols: string[]; rows: [string, string[]][] },
   companies: {
-    h: "Two companies are willing to use this agent in their treasuries.",
+    h: "Two companies are willing to let this agent make their idle money earn.",
     moves: [
       ["$5 million", "is what the first one moves in a year"],
       ["$400,000", "is what the second one moves in a year"],
@@ -654,7 +654,7 @@ const es: typeof en = {
     ],
   },
   companies: {
-    h: "Dos empresas están dispuestas a usar este agente en su tesorería.",
+    h: "Dos empresas están dispuestas a que este agente ponga a rendir su dinero quieto.",
     moves: [
       ["$5 millones", "mueve la primera cada año"],
       ["$400.000", "mueve la segunda cada año"],

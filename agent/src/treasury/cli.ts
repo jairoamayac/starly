@@ -7,6 +7,7 @@
  *   npm run treasury -- history [ID]   every move with its reason
  *   npm run treasury -- agent [ID]     run the agent; one review a minute until you stop it
  *   npm run treasury -- refill [N]     top up the demo dispenser (1,000 each time) and the test exchange
+ *   npm run treasury -- refill until 40000    the same, only as many times as it takes to hold that much
  *   npm run treasury -- approve NETWORK ADDRESS "NAME"    the owner lets the agent pay someone
  *   npm run treasury -- sign TRANSACTION    shows what the console prepared and, if you say yes, the owner signs it
  *   npm run treasury -- bill "NAME" AMOUNT REFERENCE      hand the agent a bill; "agent" pays it
@@ -70,7 +71,8 @@ async function create() {
 }
 
 /** Blend's faucet gives 1,000 test dollars to each new account; pass them on to the dispenser. */
-async function refill(times: number) {
+/** `times`, or as many as it takes for the dispenser to hold `floor`. Each demo takes 500 from it. */
+async function refill(times: number, floor = Infinity) {
   const { faucet } = JSON.parse(readFileSync("deployments.json", "utf8")).blend;
   const horizon = new Horizon.Server("https://horizon-testnet.stellar.org");
   const one = async () => {
@@ -85,7 +87,7 @@ async function refill(times: number) {
   };
   // The faucet signs from one account, so its transactions go one after another.
   let ok = 0;
-  for (let i = 0; i < times; i++)
+  for (let i = 0; i < times && (await t.dollarsOf(cfg.testDollars)) < floor; i++)
     await one().then(
       () => ok++,
       (e) => console.error(`skipped: ${e.message}`),
@@ -249,7 +251,13 @@ if (cmd === "sign") {
   }
   console.log("Approved: this server moves that treasury now. Start it with: npm run api");
 } else if (cmd === "refill") {
-  await refill(Number(arg ?? 5));
+  if (arg !== "until") await refill(Number(arg ?? 5));
+  else {
+    const floor = Number(rest[0]);
+    if (!(floor > 0 && floor <= 100_000)) throw new Error("usage: refill until AMOUNT, up to 100000");
+    await refill(floor / 1000 + 10, floor); // ten more, for the ones that Blend's faucet turns away
+    if ((await t.dollarsOf(cfg.testDollars)) < floor) throw new Error("The dispenser is still short. Try again later.");
+  }
 } else if (cmd === "upload") {
   await upload();
 } else if (cmd === "e2e") {

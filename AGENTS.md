@@ -26,7 +26,7 @@ cd ../contracts && cargo test --locked && stellar contract build
 
 The testnet scripts create and fund their own accounts, so they need no keys, and they can run at the same time. They print one line per check with a link to the transaction, exit with 1 if any check fails, and save results in `agent/artifacts/`.
 
-If one fails with a timeout or "faucet did not answer", testnet is busy: run it again before changing code. If the dispenser of test dollars is empty, `npm run treasury -- refill` tops it up.
+If one fails with a timeout or "faucet did not answer", testnet is busy: run it again before changing code. If the dispenser of test dollars is empty, a demo opens with less than $500 and some checks fail: `npm run treasury -- refill until 40000` tops it up.
 
 ## Drive a treasury yourself
 

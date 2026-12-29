@@ -5,8 +5,28 @@ name: Full runs on testnet
 on: workflow_dispatch
 
 jobs:
+  # One round opens about 25 treasuries with 500 test dollars each. With an empty dispenser they open
+  # with less, and then the checks fail for a reason that has nothing to do with the code.
+  dollars:
+    name: Enough test dollars for everyone
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: agent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: agent/package-lock.json
+      - run: npm ci
+      - run: npm run treasury -- refill until 15000
+
   run:
     name: ${{ matrix.run }}
+    needs: dollars
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -28,6 +48,7 @@ jobs:
 
   walk:
     name: The app in Chrome, ${{ matrix.part }}
+    needs: dollars
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -62,7 +83,7 @@ jobs:
     needs: [run, walk]
     if: always()
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: agent
@@ -74,4 +95,4 @@ jobs:
           cache: npm
           cache-dependency-path: agent/package-lock.json
       - run: npm ci
-      - run: npm run treasury -- refill 6
+      - run: npm run treasury -- refill until 40000
