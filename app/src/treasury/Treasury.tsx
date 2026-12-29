@@ -208,6 +208,16 @@ export default function Treasury() {
         </a>
         {board && nav("up")}
         <div className="ub-tools">
+          {welcome &&
+            (["work", "price"] as const).map((id) => (
+              <button
+                key={id}
+                className="ub-jump"
+                onClick={() => document.getElementById(id)?.scrollIntoView({ block: "start" })}
+              >
+                {c.jump[id]}
+              </button>
+            ))}
           {!welcome && (
             <a className="ub-out" href="#home" title={c.home} aria-label={c.home}>
               <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden>

@@ -2,8 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import type { Rate } from "../../../agent/src/treasury/core";
 import { COPY, money, pct, type Lang } from "./copy";
 import { Control } from "./Control";
+import { Shift } from "./Shift";
 import { Story } from "./Story";
 import { DEMO_CASH, cfg, file, type Rules } from "./store";
+
+const CODE = "https://github.com/truway-xyz/upbeat/blob/main/";
+/** Where each promise can be checked. */
+const PROOF = {
+  stop: `${CODE}README.md#we-stole-the-agents-key`,
+  back: "https://stellar.expert/explorer/testnet/tx/45fc2c626429e87b47e9d95c8469a99486fac080519cd08ea1425587b28068d9",
+  record: `${CODE}docs/transactions.md`,
+};
 
 export function Welcome({
   lang,
@@ -66,23 +75,27 @@ export function Welcome({
         }
       />
 
+      <Shift lang={lang}>{open}</Shift>
       <Versus lang={lang} />
-      <Signed lang={lang} />
-      <Control lang={lang} mine={mine} onEnter={onConsole} />
-      <div className="ub-cols wide">
-        <Planner lang={lang} onUse={onOpen} />
-        <Rates lang={lang} />
-      </div>
-      <Price lang={lang} />
       <section className="ub-why">
-        {c.why.map(([img, h, p]) => (
+        {c.why.map(([img, h, p, proof]) => (
           <article key={img} className={img}>
             <img src={file(`art/${img}.webp`)} alt="" width="720" height="720" loading="lazy" decoding="async" />
             <h2>{h}</h2>
             <p>{p}</p>
+            <a href={PROOF[img]} target="_blank" rel="noreferrer">
+              {proof}
+            </a>
           </article>
         ))}
       </section>
+      <div className="ub-cols wide">
+        <Planner lang={lang} onUse={onOpen} />
+        <Rates lang={lang} />
+      </div>
+      <Control lang={lang} mine={mine} onEnter={onConsole} />
+      <Price lang={lang} />
+      <Signed lang={lang} />
       <section className="ub-last">
         <div>
           <h2>{c.last}</h2>
@@ -95,38 +108,19 @@ export function Welcome({
   );
 }
 
-/** The question that no limit answers, and the page where anyone can try our answer. */
+/** What we are testing next, on a page of its own. The app's treasury does not use it. */
 function Signed({ lang }: { lang: Lang }) {
   const c = COPY[lang].signed;
   return (
-    <section className="ub-card gold ub-control">
+    <section className="ub-card ub-signed">
       <div>
+        <em>{c.tag}</em>
         <h2>{c.h}</h2>
         <p>{c.lead}</p>
-        <div className="ub-row">
-          <a className="ub-btn ink" href="#bills">
-            {c.go}
-          </a>
-        </div>
-        <small>{c.note}</small>
       </div>
-      <div className="ub-panel">
-        <header>
-          <b>{c.bills}</b>
-          <em>{c.example}</em>
-        </header>
-        <ul>
-          {c.rows.map(([what, who, ok]) => (
-            <li key={what}>
-              <div>
-                <b>{what}</b>
-                <small>{who}</small>
-              </div>
-              <em className={ok ? "ok" : "no"}>{ok ? c.yes : c.no}</em>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <a className="ub-btn" href="#bills">
+        {c.go}
+      </a>
     </section>
   );
 }
@@ -134,7 +128,7 @@ function Signed({ lang }: { lang: Lang }) {
 function Price({ lang }: { lang: Lang }) {
   const c = COPY[lang].price;
   return (
-    <section className="ub-card ub-price">
+    <section className="ub-card ub-price" id="price">
       <div>
         <h2>{c.h}</h2>
         <p>{c.lead}</p>

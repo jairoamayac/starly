@@ -226,6 +226,20 @@ async function walk(device, { lang, width, height, theme }, part) {
 
     await until("the address opens the home page", HOME);
     if (part === "treasury") {
+      await fits("in the home page");
+      const example = ".ub-shift-screen";
+      await press(".ub-shift-orders button", T("Take all", "Llevarse"));
+      await until(
+        "the example refuses the thief and keeps the money",
+        `document.querySelector('${example} li.no') && document.querySelector('${example} strong').innerText.replace(/\\D/g, "") === "50000"`,
+        5,
+      );
+      await press(".ub-shift-orders button", T("Pay the designer", "Pagarle"));
+      await until(
+        "and pays who was approved",
+        `document.querySelector('${example} li.ok') && document.querySelector('${example} strong').innerText.replace(/\\D/g, "") === "48800"`,
+        5,
+      );
       await press(".on-story main .ub-btn");
       await until("a demo opens", TREASURY, 120);
       const demo = await kept();
@@ -405,7 +419,7 @@ async function walk(device, { lang, width, height, theme }, part) {
       await until("and says the answer in words", "document.querySelector('.ub-said')?.innerText.length > 10", 30);
     } else if (part === "bills") {
       const lab = "JSON.parse(localStorage.getItem('upbeat_bills'))";
-      await press(".ub-control.gold a.ub-btn");
+      await press(".ub-signed a.ub-btn");
       await press(".ub-bills-top .ub-btn.gold");
       await until("the test of signed bills opens", "document.querySelector('.ub-bills-who')", 120);
       if (device === "computer") {

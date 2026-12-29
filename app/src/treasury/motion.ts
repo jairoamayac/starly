@@ -58,15 +58,18 @@ export function follow(
       },
       onToggle: (s) => onNear(s.isActive),
     });
+    // The words hold still while the scene plays. On a tall screen they wait to be above Beat before they show.
+    const phone = innerWidth < 820 || innerWidth < innerHeight,
+      [from, to, leave, gone] = phone ? [28, 6, 84, 62] : [30, 4, 96, 72];
     parts.forEach((p, i) => {
       const words = p.querySelectorAll(".ub-words > *");
       if (i)
         gsap.from(words, {
-          y: 70,
+          y: phone ? 24 : 70,
           opacity: 0,
           stagger: 0.12,
           ease: "power2.out",
-          scrollTrigger: { trigger: p, start: "top 55%", end: "top 5%", scrub: 0.4 },
+          scrollTrigger: { trigger: p, start: `top ${from}%`, end: `top ${to}%`, scrub: 0.4 },
         });
       if (i < parts.length - 1)
         gsap.fromTo(
@@ -77,7 +80,7 @@ export function follow(
             opacity: 0,
             immediateRender: false,
             ease: "power1.in",
-            scrollTrigger: { trigger: p, start: "bottom 78%", end: "bottom 38%", scrub: 0.4 },
+            scrollTrigger: { trigger: p, start: `bottom ${leave}%`, end: `bottom ${gone}%`, scrub: 0.4 },
           },
         );
     });

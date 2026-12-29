@@ -615,6 +615,19 @@ html:has(.ub) {
 .ub-chapter:last-child {
   min-height: 120vh;
 }
+.moving .ub-chapter:not(:first-child) {
+  align-items: flex-start;
+}
+.moving .ub-chapter:not(:first-child) .ub-words {
+  --top: 24vh;
+  position: sticky;
+  top: var(--top);
+}
+/* As tall as the rest of the screen, so it leaves together with the scene. */
+.moving .ub-chapter:last-child .ub-words {
+  min-height: calc(100vh - var(--top));
+  min-height: calc(100svh - var(--top));
+}
 .ub-words {
   width: min(470px, 100%);
   pointer-events: auto;
@@ -634,6 +647,26 @@ html:has(.ub) {
   font-size: 19px;
   line-height: 1.45;
   text-wrap: pretty;
+}
+/* A tablet held upright: the words go above Beat, as on a phone. */
+@media (min-width: 820px) and (max-aspect-ratio: 1/1) {
+  .moving .ub-chapter:first-child {
+    align-items: flex-start;
+    padding-top: 120px;
+  }
+  .moving .ub-chapter:not(:first-child) .ub-words {
+    --top: 9vh;
+  }
+}
+.ub-words strong {
+  display: block;
+  margin-top: 22px;
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+.ub-words strong + p {
+  margin-top: 8px;
 }
 .ub-words small {
   display: block;
@@ -906,6 +939,250 @@ html:has(.ub) {
   font-size: 25px;
   line-height: 1.1;
 }
+.ub-why a {
+  align-self: end;
+  padding: 8px 0;
+  color: inherit;
+  font-weight: 600;
+}
+.ub-why article {
+  grid-template-rows: auto auto 1fr auto;
+}
+/* The agent at work: the orders on the left, what the contract answers on the right. */
+.ub-shift {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  gap: 28px 48px;
+  padding: 44px;
+  background: var(--grain), var(--lilac);
+  color: #0f0f0f;
+}
+.ub-shift-head,
+.ub-shift-orders {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+.ub-shift h2 {
+  max-width: 12ch;
+  font-size: clamp(34px, 4.8vw, 60px);
+  line-height: 1;
+  text-wrap: balance;
+}
+.ub-shift-head > p {
+  max-width: 40ch;
+  font-size: 18px;
+}
+.ub-shift h3 {
+  margin: 10px 0 0;
+  font-size: 15px;
+}
+.ub-shift-orders > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ub-shift-orders button {
+  min-height: 46px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 99px;
+  background: #fff;
+  color: #0f0f0f;
+  font-weight: 600;
+  text-align: left;
+  transition:
+    transform 0.12s,
+    background 0.2s;
+}
+.ub-shift-orders > div:last-child button {
+  background: none;
+  box-shadow: inset 0 0 0 2px #0f0f0f;
+}
+.ub-shift-orders button:hover {
+  background: rgba(255, 255, 255, 0.55);
+}
+.ub .ub-shift-orders button.now {
+  background: #0f0f0f;
+  color: #fff;
+}
+.ub-shift-orders button:active {
+  transform: translateY(2px);
+}
+.ub-shift-screen {
+  grid-area: 1 / 2 / 3 / 3;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 26px;
+  border-radius: 28px;
+  background: #0f0f0f;
+  color: #fff;
+}
+.ub-shift-screen header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ub .ub-shift-screen header em {
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: #33322f;
+  color: #c9c6ba;
+  font-size: 13px;
+}
+.ub-shift-screen > strong {
+  font-size: clamp(48px, 6.4vw, 78px);
+  line-height: 1;
+  letter-spacing: -0.07em;
+  font-variant-numeric: tabular-nums;
+}
+.ub-shift-screen .ub-share {
+  background: #3a3935;
+}
+.ub-shift-screen .ub-share i {
+  background: var(--gold);
+}
+.ub-shift-screen dl {
+  align-items: end;
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: 12px;
+}
+.ub-shift-screen dt {
+  color: #c9c6ba;
+  font-size: 14px;
+}
+.ub-shift-screen dd {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.ub-shift-screen ol {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-height: 226px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ub-shift-screen li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 12px;
+  padding: 11px 16px;
+  border-radius: 16px;
+  background: #242422;
+  animation: ub-order 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ub-shift-screen li.no {
+  background: #3a1d12;
+}
+.ub-shift-screen li.wait {
+  color: #c9c6ba;
+}
+.ub-shift-screen li span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.ub-shift-screen li .ub-net {
+  flex: none;
+  padding: 2px;
+  border-radius: 5px;
+  background: #fff;
+}
+.ub-shift-screen li small {
+  grid-column: 1 / -1;
+  color: #c9c6ba;
+  font-size: 14px;
+}
+.ub-shift-screen li em {
+  color: #6fd9e2;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ub-shift-screen li.no em {
+  color: #ff9d7a;
+}
+@keyframes ub-order {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+.ub-shift-again {
+  justify-self: start;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #c9c6ba;
+  font-size: 14px;
+  text-decoration: underline;
+}
+.ub-shift-again:disabled {
+  visibility: hidden;
+}
+.ub-shift footer {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 40px;
+}
+.ub-shift footer p {
+  flex: 1 1 380px;
+  max-width: 62ch;
+}
+:root[data-theme="dark"] .ub .ub-card.ub-shift .ub-btn.ink {
+  background: #0f0f0f;
+  color: #fff;
+}
+.ub-signed {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px 48px;
+  padding: 34px 44px;
+}
+.ub-signed > div {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.ub-signed em {
+  padding: 3px 12px;
+  border-radius: 99px;
+  background: var(--sink);
+  color: var(--soft);
+  font-size: 14px;
+}
+.ub-signed h2 {
+  font-size: 26px;
+  line-height: 1.12;
+}
+.ub-signed p {
+  max-width: 68ch;
+  color: var(--soft);
+}
+.ub .ub-tools .ub-jump {
+  display: none;
+  width: auto;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+@media (min-width: 1000px) {
+  .ub .ub-tools .ub-jump {
+    display: block;
+  }
+}
+#work,
+#price {
+  scroll-margin-top: 20px;
+}
 .ub-versus {
   gap: 14px;
   padding: 44px;
@@ -998,15 +1275,6 @@ html:has(.ub) {
 .ub a.ub-btn.ink {
   background: #0f0f0f;
   color: #fff;
-}
-.ub-control.gold small {
-  color: #453b06;
-}
-.ub-control.gold .ub-panel {
-  color: var(--ub-ink);
-}
-.ub-control.gold .ub-panel :is(small, li span) {
-  color: var(--soft);
 }
 .ub-price {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
@@ -2272,7 +2540,13 @@ html:has(.ub) {
     display: block;
   }
   .ub-versus tbody tr {
-    padding-top: 18px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 14px;
+    padding-top: 14px;
+  }
+  .ub-versus tbody :is(th, td:last-child) {
+    grid-column: 1 / -1;
   }
   .ub-versus tbody :is(th, td) {
     border: 0;
@@ -2300,8 +2574,40 @@ html:has(.ub) {
     padding: 30px 18px 18px;
   }
   .ub-control > div:first-child > ul {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+    display: none;
+  } /* the panel under it shows the same */
+  .ub-shift {
+    padding: 30px 14px 20px;
+  }
+  .ub-shift :is(.ub-shift-head, .ub-shift-orders, footer) {
+    padding: 0 6px;
+  }
+  .ub-shift-screen {
+    grid-area: 2 / 1;
+    padding: 20px 16px 12px;
+  }
+  /* Two answers instead of three: the newest one stays in sight of the buttons. */
+  .ub-shift-screen ol {
+    min-height: 160px;
+  }
+  .ub-shift-screen li:nth-child(3) {
+    display: none;
+  }
+  .ub-shift-orders button {
+    padding: 0 14px;
+    font-size: 15px;
+  }
+  .ub-shift-screen dd {
+    font-size: 19px;
+  }
+  .ub-shift-screen dt {
+    font-size: 13px;
+  }
+  .ub-signed {
+    padding: 26px 20px;
+  }
+  .ub-signed .ub-btn {
+    justify-self: start;
   }
   .ub-price {
     padding: 30px 18px 18px;
@@ -2318,8 +2624,23 @@ html:has(.ub) {
   .ub-cols,
   .ub-cols.wide,
   .ub-three,
-  .ub-why {
+  .ub-shift,
+  .ub-signed {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* Three cards to swipe, and the next one always shows a little. */
+  .ub-why {
+    grid-template-columns: repeat(3, 82%);
+    gap: 12px;
+    margin: 0 -14px;
+    padding: 0 14px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding: 14px;
+    scrollbar-width: none;
+  }
+  .ub-why article {
+    scroll-snap-align: start;
   }
   .ub-story {
     margin-top: -66px;
@@ -2328,25 +2649,17 @@ html:has(.ub) {
   .ub-chapter.right {
     align-items: flex-start;
     justify-content: flex-start;
-    min-height: 135vh;
+    min-height: 125vh;
     padding: 0 22px;
   }
   .ub-poster img {
     left: 50%;
   }
-  .moving .ub-chapter {
-    flex-direction: column;
-    justify-content: center;
-  }
-  .moving .ub-chapter .ub-words {
-    margin-bottom: 40vh;
+  .moving .ub-chapter:not(:first-child) .ub-words {
+    --top: 56px;
   }
   .moving .ub-chapter:first-child {
-    justify-content: flex-start;
-    padding-top: 96px;
-  }
-  .moving .ub-chapter:first-child .ub-words {
-    margin: 0;
+    padding-top: 88px;
   }
   .ub-words :is(h1, h2) {
     font-size: 44px;
@@ -2358,6 +2671,13 @@ html:has(.ub) {
     margin: 12px 0 18px;
     font-size: 17px;
   }
+  .ub-words strong {
+    margin-top: 12px;
+    font-size: 20px;
+  }
+  .ub-words strong + p {
+    margin-top: 6px;
+  }
   .ub-words small {
     margin-top: 10px;
   }
@@ -2367,6 +2687,7 @@ html:has(.ub) {
   .still .ub-chapter,
   .still .ub-chapter.right {
     flex-direction: column;
+    min-height: 0;
     padding-block: 72px 24px;
     gap: 0;
   }

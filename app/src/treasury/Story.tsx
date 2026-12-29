@@ -148,6 +148,7 @@ export function Story({ lang, first, end }: { lang: Lang; first: ReactNode; end:
           >
             <div className="ub-words">
               {i ? <h2>{h}</h2> : <h1>{h}</h1>}
+              {i === 0 && <strong>{c.runs}</strong>}
               <p>{p}</p>
               {i === 0 ? first : i === c.chapters.length - 1 ? end : null}
             </div>
