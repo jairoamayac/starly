@@ -1,6 +1,6 @@
 /** A treasury's screen, in four tabs. What it knows and does is in useBoard.ts. */
 import { useState } from "react";
-import { decide } from "../../../agent/src/treasury/core";
+import { decide, isShut } from "../../../agent/src/treasury/core";
 import { networkOf } from "../../../agent/src/treasury/crosschain";
 import { held } from "../../../agent/src/treasury/pay";
 import { signsIn } from "./account";
@@ -47,7 +47,8 @@ export function Board(props: Props) {
     waits = demo?.bills?.find((x) => x.why)?.why;
   const plan = decide(s, held(s, demo?.bills ?? [])),
     bye = demo && signsIn(demo.owner) ? c.signin : c;
-  const two = !!people && people.needs > 1;
+  const two = !!people && people.needs > 1,
+    shut = !!people && isShut(people);
   const working = s.total - s.idle >= 0.005 ? s.total - s.idle : 0; // ignore dust
   const err = (...at: Busy[]) =>
     error &&
@@ -229,7 +230,7 @@ export function Board(props: Props) {
             <div className="ub-cols even">
               <div className="ub-stack">
                 <Worst c={c} usd={usd} s={s} />
-                {people && <Stolen lang={lang} total={usd(two ? 0 : s.total)} two={two} />}
+                {people && <Stolen lang={lang} total={usd(shut ? 0 : s.total)} two={shut} />}
               </div>
               <div className="ub-stack">
                 <Lock c={c} on={!!s.gate} busy={busy} onSet={demo && b.lockBills} />
@@ -237,6 +238,7 @@ export function Board(props: Props) {
                 {people && (
                   <Two
                     lang={lang}
+                    owner={s.owner}
                     people={people}
                     busy={busy}
                     onAsk={demo && b.askForTwo}
@@ -406,6 +408,7 @@ export function Board(props: Props) {
               canMine={(x) => !two || x.domain === networkOf("stellar").domain}
               onDrop={b.drop}
               onTry={() => b.attempt("payee")}
+              onRules={() => onTab!("rules")}
               signed={
                 <Signed
                   lang={lang}

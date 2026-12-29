@@ -17,7 +17,16 @@ const en = {
     invite: "Copy an invitation",
     own: "Paste here what they send you back",
     ownNote:
-      "They open the invitation and come in with their email or their wallet. Before you add them, call them and check the last six letters: whoever has that account will approve with you.",
+      "They open the invitation and come in with their email or their wallet. Before you add them, call them and compare the first eight letters and the last eight: whoever has that account will approve with you.",
+    who: "Who can sign",
+    you: "You",
+    tester: "Your test person",
+    other: "Another person",
+    solo: "Can sign alone",
+    others:
+      "Today each of them can take the money out alone. When you turn this on, only you and the person you add stay.",
+    known: "Somebody you do not know? Go back to one person and turn this on again: whoever you did not add leaves.",
+    open: "This lock is not closed. One of these can give orders alone. Go back to one person and turn it on again.",
     add: "Add them",
     bad: "That address is not complete, or it is yours",
     undo: "Go back to one person",
@@ -47,7 +56,7 @@ const en = {
     send: "Copy it and send it to whoever invited you. They still have to add you.",
     copy: "Copy my account",
     copied: "Copied",
-    check: (end: string) => `When they call you to check it, the last six letters are ${end}.`,
+    check: (a: string, b: string) => `When they call you to check it, it starts with ${a} and ends with ${b}.`,
   },
   lead: "Each change needs the second person.",
   alone:
@@ -149,7 +158,16 @@ const es: Words = {
     invite: "Copiar una invitación",
     own: "Pega aquí lo que te devuelva",
     ownNote:
-      "Esa persona abre la invitación y entra con su correo o su billetera. Antes de agregarla, llámala y revisen las últimas seis letras: quien tenga esa cuenta va a aprobar contigo.",
+      "Esa persona abre la invitación y entra con su correo o su billetera. Antes de agregarla, llámala y comparen las primeras ocho letras y las últimas ocho: quien tenga esa cuenta va a aprobar contigo.",
+    who: "Quién puede firmar",
+    you: "Tú",
+    tester: "Tu persona de prueba",
+    other: "Otra persona",
+    solo: "Puede firmar por su cuenta",
+    others:
+      "Hoy cada una puede sacar el dinero por su cuenta. Al encender esto, solo quedan tú y la persona que agregues.",
+    known: "¿Hay alguien que no conoces? Vuelve a una persona y enciéndelo otra vez: sale quien tú no agregaste.",
+    open: "Este candado no está cerrado. Una de estas puede dar órdenes por su cuenta. Vuelve a una persona y enciéndelo otra vez.",
     add: "Agregarla",
     bad: "Esa dirección no está completa, o es la tuya",
     undo: "Volver a una persona",
@@ -179,7 +197,7 @@ const es: Words = {
     send: "Cópiala y envíasela a quien te invitó. Todavía falta que te agregue.",
     copy: "Copiar mi cuenta",
     copied: "Copiada",
-    check: (end) => `Cuando te llame para revisarla, las últimas seis letras son ${end}.`,
+    check: (a, b) => `Cuando te llame para revisarla, empieza por ${a} y termina en ${b}.`,
   },
   lead: "Cada cambio necesita a la segunda persona.",
   alone:

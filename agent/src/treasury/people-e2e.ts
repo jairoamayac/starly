@@ -3,9 +3,9 @@
  * everything with it: change the rules, approve themselves, take the money, be the only owner.
  * The agent goes on with its work and needs nobody. Run: npm run people:e2e
  */
-import { Asset, Keypair, Operation } from "@stellar/stellar-sdk";
+import { Asset, Keypair, Operation, StrKey } from "@stellar/stellar-sdk";
 import raw from "../../treasury.json" with { type: "json" };
-import { approveLink, createTreasury, orderIn, readOrder, toHex, withSecond, type Half } from "./core.ts";
+import { approveLink, createTreasury, isShut, orderIn, readOrder, toHex, withSecond, type Half } from "./core.ts";
 import { createCrosschain, networkOf, throwaway, walletBytes } from "./crosschain.ts";
 import { openDemo } from "./demo.ts";
 import { createPayer } from "./pay.ts";
@@ -31,9 +31,29 @@ const made = await openDemo(t, payer),
   owner = ana.publicKey();
 must((await t.peopleOf(owner)).needs === 1, "A treasury with one owner, as always", made.id);
 
-const on = await t.askForTwo(ana, [luis.publicKey()]);
+// Whoever had the owner's key for a minute can leave two more behind: a key that counts for two, and a secret word.
+const spy = Keypair.random(),
+  word = StrKey.encodeSha256Hash(
+    Buffer.from(await crypto.subtle.digest("SHA-256", new Uint8Array(spy.rawPublicKey()))),
+  );
+await t.send(
+  ana,
+  Operation.setOptions({ signer: { ed25519PublicKey: spy.publicKey(), weight: 2 } }),
+  Operation.setOptions({ signer: { sha256Hash: StrKey.decodeSha256Hash(word) as any, weight: 2 } }),
+);
+const asSpy = { publicKey: () => spy.publicKey(), sign: (h: Uint8Array) => spy.sign(h as any), actsFor: owner };
+must((await t.setPaused(asSpy, made.id, false)).hash, "A key left on the account gives orders by itself");
 let people = await t.peopleOf(owner);
+must(people.all.includes(spy.publicKey()) && people.odd.includes(word), "The page shows both of them");
+
+const on = await t.askForTwo(ana, [luis.publicKey()]);
+people = await t.peopleOf(owner);
 must(people.needs === 2 && people.all.length === 2, "Two people now, and both have to agree", t.link(on.hash));
+must(isShut(people), "and the keys that somebody had left are out");
+must(
+  /one is not enough/.test((await no(t.withdraw(asSpy, made.id, owner, 10))) ?? ""),
+  "so the thief's own key is worth nothing",
+);
 
 // ------------------------------------------------------------- the owner's key is stolen
 const thief = Keypair.random(),

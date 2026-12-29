@@ -1,7 +1,7 @@
 /** Two people behind a treasury: the card in the rules, and the wait for the second signature. */
 import { useEffect, useState, type ReactNode } from "react";
 import { StrKey } from "@stellar/stellar-sdk";
-import { approveLink, type Half, type People } from "../../../agent/src/treasury/core";
+import { approveLink, isShut, type Half, type People } from "../../../agent/src/treasury/core";
 import { pageLink } from "../bills/Sign";
 import { Share } from "../treasury/Cards";
 import { COPY, type Lang } from "../treasury/copy";
@@ -26,8 +26,30 @@ export function Stolen({ lang, total, two }: { lang: Lang; total: string; two: b
   );
 }
 
+/** Everybody who can sign, by name. A lock that does not say who has a key is worth little. */
+function Signers({ c, owner, people }: { c: Words["card"]; owner: string; people: People }) {
+  const on = people.needs > 1,
+    tester = second.get()?.publicKey();
+  return (
+    <>
+      <ul className="ub-signers" aria-label={c.who}>
+        {people.all.map((k) => (
+          <li key={k}>
+            <b>{people.odd.includes(k) ? c.solo : k === owner ? c.you : k === tester ? c.tester : c.other}</b>
+            <code title={k}>
+              {k.slice(0, 8)}…{k.slice(-8)}
+            </code>
+          </li>
+        ))}
+      </ul>
+      <p className="ub-muted">{on ? c.known : c.others}</p>
+    </>
+  );
+}
+
 export function Two({
   lang,
+  owner,
   people,
   busy,
   onAsk,
@@ -35,6 +57,7 @@ export function Two({
   onUndo,
 }: {
   lang: Lang;
+  owner: string;
   people: People;
   busy: Busy;
   onAsk?: (who: string) => void;
@@ -42,7 +65,8 @@ export function Two({
   onUndo?: () => void;
 }) {
   const c = PEOPLE[lang].card,
-    on = people.needs > 1;
+    on = people.needs > 1,
+    shut = isShut(people);
   const saving = busy === "people" && (
     <>
       <i className="ub-spin" />
@@ -55,7 +79,8 @@ export function Two({
         <h2>{c.h}</h2>
         <em>{on ? c.isOn : c.tag}</em>
       </div>
-      <p>{on ? c.on : c.off}</p>
+      <p className={on && !shut ? "ub-warn" : undefined}>{shut ? c.on : on ? c.open : c.off}</p>
+      {people.all.length > 1 && <Signers c={c} owner={owner} people={people} />}
       <p className="ub-muted">{people.all.length > 2 ? c.three : c.needs}</p>
       {on && onUndo && (
         <button className="ub-btn" disabled={!!busy} onClick={onUndo}>

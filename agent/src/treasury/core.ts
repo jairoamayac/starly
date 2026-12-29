@@ -33,6 +33,7 @@ export {
   approveLink,
   orderIn,
   readOrder,
+  isShut,
   whoStays,
   withSecond,
   type Half,

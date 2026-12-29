@@ -6,14 +6,28 @@
  * One person signs an order and passes it on, in a link. The other one reads what the order
  * says in the order itself, never in the link's own words, and adds a second signature.
  */
-import { Account, Address, Operation, StrKey, TransactionBuilder, scValToNative, xdr } from "@stellar/stellar-sdk";
+import {
+  Account,
+  Address,
+  Operation,
+  SignerKey,
+  StrKey,
+  TransactionBuilder,
+  scValToNative,
+  xdr,
+} from "@stellar/stellar-sdk";
 import { accountBytes, addressOf, networkByDomain, validAddress, walletBytes } from "./addresses.ts";
 import type { TreasuryConfig } from "./config.ts";
 import { again, signWith, type Net, type Sent, type Signer } from "./network.ts";
 import { addr, fromUnits, toHex } from "./values.ts";
 
-/** Who can sign for an account, and how many of them it takes to change something. */
-export type People = { all: string[]; needs: number };
+/**
+ * Who can sign for an account, and how many of them it takes to change something. `odd` is whoever is not
+ * one person with one signature: a key that counts for two, or a signer that is not a key at all.
+ */
+export type People = { all: string[]; needs: number; odd: string[] };
+/** Two signatures are asked for, and nobody can give both alone. */
+export const isShut = (p: People) => p.needs > 1 && !p.odd.length;
 /** An order that one person signed: all the other one needs. `until` is when it stops being good. */
 export type Half = { order: string; hash: string; until: number };
 /** What an order would do, read from the order. Money is in dollars. */
@@ -80,10 +94,26 @@ const READ: Record<string, (a: any[]) => object> = {
   }),
   deposit: ([, amount]) => ({ amount: dollars(amount) }),
 };
+/** An account can also accept a secret word, a transaction written before or a signed text. All of them have a name. */
+const signerOf = (k: string): any =>
+  k[0] === "X"
+    ? { sha256Hash: StrKey.decodeSha256Hash(k) }
+    : k[0] === "T"
+      ? { preAuthTx: StrKey.decodePreAuthTx(k) }
+      : k[0] === "P"
+        ? { ed25519SignedPayload: k }
+        : { ed25519PublicKey: k };
+const nameOf = (s: any): string =>
+  s?.sha256Hash
+    ? StrKey.encodeSha256Hash(s.sha256Hash)
+    : s?.preAuthTx
+      ? StrKey.encodePreAuthTx(s.preAuthTx)
+      : (s?.ed25519SignedPayload ?? s?.ed25519PublicKey ?? "");
+const leaves = (k: string) => Operation.setOptions({ signer: { ...signerOf(k), weight: 0 } });
 /** Back to one person: first the account stops asking for two, and then the others leave. */
 const back = (others: string[]) => [
   Operation.setOptions({ lowThreshold: 0, medThreshold: 0, highThreshold: 0 }),
-  ...others.map((k) => Operation.setOptions({ signer: { ed25519PublicKey: k, weight: 0 } })),
+  ...others.map(leaves),
 ];
 /**
  * Whoever would still be able to give orders after going back to one person, besides the owner. The order
@@ -126,8 +156,8 @@ export function readOrder(order: string, { passphrase, asset }: Pick<TreasuryCon
     // Only two things are done this way, so it has to be one of them to the letter.
     const who = op.signer?.ed25519PublicKey ?? "";
     if (StrKey.isValidEd25519PublicKey(who) && sameOps(tx, [join(who)])) return { ...about, does: "add_person", who };
-    const others = tx.operations.slice(1).map((o: any) => o.signer?.ed25519PublicKey ?? "");
-    if (!others.length || !others.every((k: string) => StrKey.isValidEd25519PublicKey(k)) || !sameOps(tx, back(others)))
+    const others = tx.operations.slice(1).map((o: any) => nameOf(o.signer));
+    if (!others.length || !others.every(Boolean) || !sameOps(tx, back(others)))
       throw no("We cannot explain what it does.");
     return { ...about, does: "one_person", leave: others };
   }
@@ -175,25 +205,36 @@ const sameOps = (tx: any, ops: xdr.Operation[]) => {
 
 export function createPeople(net: Net, cfg: Pick<TreasuryConfig, "passphrase" | "asset">) {
   async function peopleOf(account: string): Promise<People> {
-    if (!StrKey.isValidEd25519PublicKey(account)) return { all: [account], needs: 1 };
+    if (!StrKey.isValidEd25519PublicKey(account)) return { all: [account], needs: 1, odd: [] };
     const e: any = await again(() => net.server.getAccountEntry(account)),
-      [own, , medium] = e.thresholds.value;
-    const others = e.signers
-      .filter((s: any) => s.weight > 0 && s.key.ed25519)
-      .map((s: any) => StrKey.encodeEd25519PublicKey((s.key.ed25519.value ?? s.key.ed25519) as any));
-    return { all: [...(own > 0 ? [account] : []), ...others], needs: Math.max(1, medium) };
+      [own, , medium, high] = e.thresholds.value;
+    const signers = [
+      { who: account, weight: own },
+      ...e.signers.map((s: any) => ({ who: SignerKey.encodeSignerKey(s.key), weight: s.weight })),
+    ].filter((x) => x.weight > 0);
+    return {
+      all: signers.map((x) => x.who),
+      needs: Math.max(1, Math.min(medium, high)),
+      odd: signers.filter((x) => x.weight > 1 || !StrKey.isValidEd25519PublicKey(x.who)).map((x) => x.who),
+    };
   }
   /**
    * From now on, two of these people have to agree. One signature turns it on; it takes two to undo it.
    * The low threshold is two as well: with one, a stolen key could use up the account's order numbers
    * and leave the treasury without orders for ever.
+   * Whoever could sign before and is not one of these people leaves in the same order: a thief may have
+   * left a key of theirs on the account, waiting for this day.
    */
-  const askForTwo = (owner: Signer, others: string[]): Promise<Sent> =>
-    net.send(
+  async function askForTwo(owner: Signer, others: string[]): Promise<Sent> {
+    const account = owner.actsFor ?? owner.publicKey(),
+      before = await peopleOf(account);
+    return net.send(
       owner,
+      ...before.all.filter((k) => k !== account && !others.includes(k)).map(leaves),
       ...others.map(join),
       Operation.setOptions({ masterWeight: 1, lowThreshold: 2, medThreshold: 2, highThreshold: 2 }),
     );
+  }
   /** One more person, so that a lost key does not leave everybody out. It takes two to do it. */
   const addPerson = (owner: Signer, who: string): Promise<Sent> => net.send(owner, join(who));
   /** Back to one person. It takes two to do it. */

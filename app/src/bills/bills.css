@@ -383,6 +383,22 @@
   background: var(--gold);
   color: #0f0f0f;
 }
+.ub-signers {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.ub-signers li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+.ub-signers code {
+  font-size: 13px;
+}
 .ub-lock details {
   margin-top: 14px;
 }

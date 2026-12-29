@@ -25,7 +25,7 @@ export default function Join({ lang }: { lang: Lang }) {
                 <code>{who}</code>
               </p>
               <Share c={{ ...COPY[lang], share: c.copy, copied: c.copied }} url={who} gold />
-              <small>{c.check(who.slice(-6))}</small>
+              <small>{c.check(who.slice(0, 8), who.slice(-8))}</small>
             </>
           ) : (
             <button

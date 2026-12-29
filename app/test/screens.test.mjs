@@ -206,13 +206,20 @@ test("the owner's own key is worth everything with one person, and nothing with 
   assert.match(stolen(false), /\$500\.00.*With one owner, your key is the whole treasury/);
   assert.match(stolen(true), /\$0\.00.*second person/);
   const card = (needs, more) =>
-    read(two.Two, { lang: "en", people: { all: ["GA", "GB"].slice(0, needs), needs }, busy: null, ...more });
+    read(two.Two, {
+      lang: "en",
+      owner: "GA",
+      people: { all: ["GA", "GB"].slice(0, needs), needs, odd: [] },
+      busy: null,
+      ...more,
+    });
   assert.match(card(1, { onAsk: nothing }), /Off.*Try it with a test person/);
   assert.match(card(2, { onUndo: nothing }), /On.*Go back to one person/);
   assert.match(card(2, { onAdd: nothing }), /If one of the two keys is lost.*Add a third person/);
   const three = read(two.Two, {
     lang: "en",
-    people: { all: ["GA", "GB", "GC"], needs: 2 },
+    owner: "GA",
+    people: { all: ["GA", "GB", "GC"], needs: 2, odd: [] },
     busy: null,
     onAdd: nothing,
     onUndo: nothing,
@@ -220,6 +227,12 @@ test("the owner's own key is worth everything with one person, and nothing with 
   assert.match(three, /Any two of the three/);
   assert.doesNotMatch(three, /Add a third person/);
   assert.doesNotMatch(card(1), /Try it/);
+  // Everybody with a key is named, and one that is enough alone is said to be.
+  assert.match(three, /You.*Another person.*Another person/);
+  const planted = (needs) => card(needs, { people: { all: ["GA", "GX"], needs, odd: ["GX"] } });
+  assert.match(planted(2), /This lock is not closed.*You.*Can sign alone/);
+  assert.doesNotMatch(planted(2), /takes nothing out/);
+  assert.match(planted(1), /only you and the person you add stay/);
 });
 test("the second person sees only what changes, with what there was before", () => {
   const rows = (order) => approve.rowsOf({ owner: "GO", treasury: id, ...order }, state(), people.en.page, usd),

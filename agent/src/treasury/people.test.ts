@@ -1,10 +1,29 @@
 /** What the second person reads before signing. An order that hides something has to be refused, not explained. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Account, Address, Contract, Keypair, Operation, StrKey, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import {
+  Account,
+  Address,
+  Contract,
+  Keypair,
+  Operation,
+  SignerKey,
+  StrKey,
+  TransactionBuilder,
+  xdr,
+} from "@stellar/stellar-sdk";
 import raw from "../../treasury.json" with { type: "json" };
 import { accountBytes, networkOf, throwaway, walletBytes } from "./addresses.ts";
-import { approveLink, createTreasury, orderIn, readOrder, toUnits, whoStays, type TreasuryConfig } from "./core.ts";
+import {
+  approveLink,
+  createTreasury,
+  isShut,
+  orderIn,
+  readOrder,
+  toUnits,
+  whoStays,
+  type TreasuryConfig,
+} from "./core.ts";
 import { addr, i128, policyVal, str, sym, venueVal } from "./values.ts";
 
 const { showcase, ...rest } = raw as any;
@@ -216,7 +235,7 @@ test("an order to go back to one person that leaves somebody else in is refused"
     [ana, eva, luis] = [0, 1, 2].map(() => Keypair.random()),
     entry = (all: Keypair[]) => ({
       thresholds: { value: [1, 2, 2, 2] },
-      signers: all.map((k) => ({ weight: 1, key: { ed25519: k.rawPublicKey() } })),
+      signers: all.map((k) => ({ weight: 1, key: SignerKey.decodeAddress(k.publicKey()) })),
     });
   const back = (leave: Keypair[]) => {
     const b = new TransactionBuilder(new Account(ana.publicKey(), "1"), {
@@ -242,6 +261,53 @@ test("an order to go back to one person that leaves somebody else in is refused"
   assert.equal(sent, 0);
   assert.deepEqual(whoStays(read(back([eva, luis])), people), []);
   await assert.rejects(t.approve(eva, back([eva, luis])), /sent/);
+});
+test("a key left on the account before the lock is seen, and leaves when the lock goes on", async () => {
+  const t = createTreasury(cfg),
+    [ana, eva, spy] = [0, 1, 2].map(() => Keypair.random()),
+    word = StrKey.encodeSha256Hash(Buffer.alloc(32, 7)),
+    later = StrKey.encodePreAuthTx(Buffer.alloc(32, 8));
+  const account = (needs: number, own: number, signers: [string, number][]) => {
+    t.server.getAccountEntry = async () =>
+      ({
+        thresholds: { value: [own, needs, needs, needs] },
+        signers: signers.map(([k, weight]) => ({ weight, key: SignerKey.decodeAddress(k) })),
+      }) as any;
+    return t.peopleOf(ana.publicKey());
+  };
+  assert.equal(isShut(await account(2, 1, [[eva.publicKey(), 1]])), true);
+  assert.equal(isShut(await account(0, 1, [])), false);
+  // Any of these gives an order alone, with the lock on.
+  assert.deepEqual((await account(2, 1, [[spy.publicKey(), 2]])).odd, [spy.publicKey()]);
+  assert.deepEqual((await account(2, 1, [[word, 2]])).odd, [word]);
+  assert.deepEqual((await account(2, 2, [[eva.publicKey(), 1]])).odd, [ana.publicKey()]);
+  const all: [string, number][] = [
+    [spy.publicKey(), 2],
+    [word, 1],
+    [later, 1],
+  ];
+  assert.deepEqual((await account(0, 1, all)).all, [ana.publicKey(), spy.publicKey(), word, later]);
+  t.server.getAccount = async () => new Account(ana.publicKey(), "1") as any;
+  let ops: any[] = [];
+  t.server.sendTransaction = async (tx: any) => {
+    ops = tx.operations;
+    throw new Error("sent");
+  };
+  await assert.rejects(t.askForTwo(ana, [eva.publicKey()]), /sent/);
+  assert.deepEqual(
+    ops.map((o) => o.signer?.weight),
+    [0, 0, 0, 1, undefined],
+  );
+  assert.equal(ops[3].signer.ed25519PublicKey, eva.publicKey());
+  assert.equal(ops[4].medThreshold, 2);
+  // And two people can take it out of an account that already asks for two.
+  const b = new TransactionBuilder(new Account(ana.publicKey(), "1"), { fee: "100", networkPassphrase: cfg.passphrase })
+    .addOperation(Operation.setOptions({ lowThreshold: 0, medThreshold: 0, highThreshold: 0 }))
+    .addOperation(Operation.setOptions({ signer: { sha256Hash: Buffer.alloc(32, 7), weight: 0 } }))
+    .addOperation(Operation.setOptions({ signer: { preAuthTx: Buffer.alloc(32, 8), weight: 0 } }))
+    .setTimeout(1800)
+    .build();
+  assert.deepEqual((read(b.toXDR()) as any).leave, [word, later]);
 });
 test("the owner cannot be the second person too", async () => {
   const t = createTreasury(cfg),
