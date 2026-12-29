@@ -240,6 +240,7 @@ test("the second person sees only what changes, with what there was before", () 
   assert.match(agent("CGATE", "GTHIEF567890"), /lock of signed bills, GTHIEF567890/);
   assert.doesNotMatch(agent("GTHIEF567890"), /signed bills/);
   assert.equal(rows({ does: "add_person", who: "GTHIEF567890" })[0].now, "GTHIEF567890");
+  assert.equal(rows({ does: "one_person", leave: ["GEVA", "GLUIS"] })[1].now, "GEVA, GLUIS");
   // The same address as another kind of place is another place.
   const v = { id: "v", name: "Blend", kind: "Blend", address: "CPOOL", allowed: true },
     at = state({ venues: [v] }),

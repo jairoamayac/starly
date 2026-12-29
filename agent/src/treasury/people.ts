@@ -36,7 +36,7 @@ export type Reading = { treasury?: string; owner: string; hash: string; until: n
   | { does: "owner_recall"; venue: string; amount: number; reason: string }
   | { does: "deposit"; amount: number }
   | { does: "add_person"; who: string }
-  | { does: "one_person" }
+  | { does: "one_person"; leave: string[] }
 );
 
 const dollars = (v: unknown) => fromUnits(v as bigint);
@@ -85,6 +85,12 @@ const back = (others: string[]) => [
   Operation.setOptions({ lowThreshold: 0, medThreshold: 0, highThreshold: 0 }),
   ...others.map((k) => Operation.setOptions({ signer: { ed25519PublicKey: k, weight: 0 } })),
 ];
+/**
+ * Whoever would still be able to give orders after going back to one person, besides the owner. The order
+ * says who leaves, and only the account knows who is in: a stolen key could write one that leaves itself out.
+ */
+export const whoStays = (r: Reading, people: People): string[] =>
+  r.does === "one_person" ? people.all.filter((k) => k !== r.owner && !r.leave.includes(k)) : [];
 /** The link that takes an order to the second person. What it says is read from the order, never from the link. */
 export const approveLink = (order: string) =>
   `#approve?o=${order.replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "")}`;
@@ -123,7 +129,7 @@ export function readOrder(order: string, { passphrase, asset }: Pick<TreasuryCon
     const others = tx.operations.slice(1).map((o: any) => o.signer?.ed25519PublicKey ?? "");
     if (!others.length || !others.every((k: string) => StrKey.isValidEd25519PublicKey(k)) || !sameOps(tx, back(others)))
       throw no("We cannot explain what it does.");
-    return { ...about, does: "one_person" };
+    return { ...about, does: "one_person", leave: others };
   }
   if (tx.operations?.length !== 1 || op.type !== "invokeHostFunction" || (op.source && op.source !== tx.source))
     throw no("It is not one order for a treasury.");
@@ -194,10 +200,13 @@ export function createPeople(net: Net, cfg: Pick<TreasuryConfig, "passphrase" | 
   const askForOne = (owner: Signer, others: string[]): Promise<Sent> => net.send(owner, ...back(others));
   /** The second signature. It sends the order, and whoever signed first is waiting for that same hash. */
   async function approve(who: Signer, order: string): Promise<{ hash: string }> {
-    const { owner } = readOrder(order, cfg),
+    const r = readOrder(order, cfg),
+      { owner } = r,
       tx: any = TransactionBuilder.fromXDR(order, cfg.passphrase);
     if (who.publicKey() === owner && !who.actsFor && tx.signatures.length)
       throw new Error("The same person cannot approve their own order");
+    if (r.does === "one_person" && whoStays(r, await peopleOf(owner)).length)
+      throw new Error("Do not sign this. It says one person, and it leaves somebody else in.");
     await who.ready?.();
     await signWith(who, tx);
     return net.submitSigned(tx.toXDR());

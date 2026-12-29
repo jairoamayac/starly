@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   orderIn,
   readOrder,
+  whoStays,
   type People,
   type Reading,
   type Signer,
@@ -112,7 +113,10 @@ export function rowsOf(
     case "add_person":
       return [{ k: f.joins, now: r.who }];
     case "one_person":
-      return [{ k: f.people, now: c.alone }];
+      return [
+        { k: f.people, now: c.alone },
+        { k: f.leave, now: r.leave.join(", ") },
+      ];
   }
 }
 
@@ -130,7 +134,9 @@ export default function Approve({ lang, link }: { lang: Lang; link: string }) {
   const [s, setS] = useState<TreasuryState | null>(null),
     [people, setPeople] = useState<People | null>(null),
     [behind, setBehind] = useState<string | null>(null),
-    [state, setState] = useState<"reading" | "ready" | "signing" | "done" | "already" | "late" | "odd">("reading"),
+    [state, setState] = useState<"reading" | "ready" | "signing" | "done" | "already" | "late" | "odd" | "stays">(
+      "reading",
+    ),
     [error, setError] = useState(""),
     [now, setNow] = useState(Date.now());
   const tester = second.get();
@@ -156,9 +162,11 @@ export default function Approve({ lang, link }: { lang: Lang; link: string }) {
           ? "already"
           : (there && there.owner !== r.owner) || (contract && !lock)
             ? "odd"
-            : Date.now() > r.until
-              ? "late"
-              : "ready",
+            : whoStays(r, all).length
+              ? "stays"
+              : Date.now() > r.until
+                ? "late"
+                : "ready",
       );
     };
     look().catch(() => on && setState("odd"));
@@ -211,8 +219,8 @@ export default function Approve({ lang, link }: { lang: Lang; link: string }) {
         ? c.already
         : late || state === "late"
           ? c.late
-          : state === "odd"
-            ? c.odd
+          : state === "odd" || state === "stays"
+            ? c[state]
             : c.h;
 
   return (

@@ -190,6 +190,22 @@ const asked = no(
 while (!left) await new Promise((r) => setTimeout(r, 200));
 stop.abort();
 must(/stopped waiting/.test((await asked) ?? ""), "Whoever asked can stop waiting, and ask for something else");
+// Somebody stole Luis's key, and asks to go back to one person without saying that it stays.
+let sly: Half | undefined;
+const given = new AbortController(),
+  hidden = no(
+    t.askForOne(
+      withSecond(luis, (h) => ((sly = h), given.signal), owner),
+      [eva.publicKey()],
+    ),
+  );
+while (!sly) await new Promise((r) => setTimeout(r, 200));
+must(
+  /leaves somebody else in/.test((await no(t.approve(eva, sly.order))) ?? ""),
+  "An order that hides who stays is refused",
+);
+given.abort();
+await hidden;
 const undone = await t.askForOne(
   passing(ana, (h) => {
     must(readOrder(h.order, cfg).does === "one_person", "The second person reads that the owner will be alone again");

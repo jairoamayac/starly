@@ -65,12 +65,13 @@ export function Two({
       {on && onAdd && people.all.length === 2 && (
         <details>
           <summary>{c.third}</summary>
-          <Who c={c} test={c.thirdTest} people={people} busy={busy} pick={second.another} onPick={onAdd} />
+          <Who c={c} lang={lang} test={c.thirdTest} people={people} busy={busy} pick={second.another} onPick={onAdd} />
         </details>
       )}
       {!on && onAsk && (
         <Who
           c={c}
+          lang={lang}
           test={saving || c.test}
           people={people}
           busy={busy}
@@ -85,6 +86,7 @@ export function Two({
 /** Who joins: somebody made up for trying it, or the account of a real person. */
 function Who({
   c,
+  lang,
   test,
   people,
   busy,
@@ -92,6 +94,7 @@ function Who({
   onPick,
 }: {
   c: Words["card"];
+  lang: Lang;
   test: ReactNode;
   people: People;
   busy: Busy;
@@ -105,6 +108,7 @@ function Who({
       <button className="ub-btn gold" disabled={!!busy} onClick={() => onPick(pick())}>
         {test}
       </button>
+      <Share c={{ ...COPY[lang], share: c.invite }} url={pageLink("#join")} />
       <form
         className="ub-one"
         onSubmit={(e) => {
@@ -118,13 +122,14 @@ function Who({
         <label className="ub-field">
           <span>{c.own}</span>
           <div>
-            <input value={who} placeholder="G…" maxLength={56} onChange={(e) => setWho(e.target.value)} />
+            <input value={who} placeholder="G…" maxLength={80} onChange={(e) => setWho(e.target.value)} />
           </div>
         </label>
         <button className="ub-btn" disabled={!!busy || !who.trim()}>
           {c.add}
         </button>
       </form>
+      <p className="ub-muted">{c.ownNote}</p>
       {bad && (
         <p className="ub-err" role="alert">
           {c.bad}

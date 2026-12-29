@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { Account, Address, Contract, Keypair, Operation, StrKey, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import raw from "../../treasury.json" with { type: "json" };
 import { accountBytes, networkOf, throwaway, walletBytes } from "./addresses.ts";
-import { approveLink, createTreasury, orderIn, readOrder, toUnits, type TreasuryConfig } from "./core.ts";
+import { approveLink, createTreasury, orderIn, readOrder, toUnits, whoStays, type TreasuryConfig } from "./core.ts";
 import { addr, i128, policyVal, str, sym, venueVal } from "./values.ts";
 
 const { showcase, ...rest } = raw as any;
@@ -210,6 +210,38 @@ test("going back to one person is only that, to the letter", () => {
     [calm, Operation.setOptions({ signer: { ed25519PublicKey: thief, weight: 0 }, homeDomain: "x.com" })],
   ])
     assert.throws(() => read(order(ops)), /Do not sign this/);
+});
+test("an order to go back to one person that leaves somebody else in is refused", async () => {
+  const t = createTreasury(cfg),
+    [ana, eva, luis] = [0, 1, 2].map(() => Keypair.random()),
+    entry = (all: Keypair[]) => ({
+      thresholds: { value: [1, 2, 2, 2] },
+      signers: all.map((k) => ({ weight: 1, key: { ed25519: k.rawPublicKey() } })),
+    });
+  const back = (leave: Keypair[]) => {
+    const b = new TransactionBuilder(new Account(ana.publicKey(), "1"), {
+      fee: "100",
+      networkPassphrase: cfg.passphrase,
+    }).addOperation(Operation.setOptions({ lowThreshold: 0, medThreshold: 0, highThreshold: 0 }));
+    for (const k of leave)
+      b.addOperation(Operation.setOptions({ signer: { ed25519PublicKey: k.publicKey(), weight: 0 } }));
+    const tx = b.setTimeout(1800).build();
+    tx.sign(luis);
+    return tx.toXDR();
+  };
+  let sent = 0;
+  t.server.getAccountEntry = async () => entry([eva, luis]) as any;
+  t.server.sendTransaction = async () => {
+    sent++;
+    throw new Error("sent");
+  };
+  // Luis's key was stolen, and whoever has it does not say that it stays.
+  const people = await t.peopleOf(ana.publicKey());
+  assert.deepEqual(whoStays(read(back([eva])), people), [luis.publicKey()]);
+  await assert.rejects(t.approve(eva, back([eva])), /leaves somebody else in/);
+  assert.equal(sent, 0);
+  assert.deepEqual(whoStays(read(back([eva, luis])), people), []);
+  await assert.rejects(t.approve(eva, back([eva, luis])), /sent/);
 });
 test("the owner cannot be the second person too", async () => {
   const t = createTreasury(cfg),

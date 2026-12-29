@@ -25,6 +25,7 @@ const Console = lazy(() => import("../console/Console"));
 const Bills = lazy(() => import("../bills/Bills"));
 const Sign = lazy(() => import("../bills/Sign"));
 const Approve = lazy(() => import("../people/Approve"));
+const Join = lazy(() => import("../people/Join"));
 /** A signed bill, back from the supplier: the treasury it was signed for. */
 const signedFor = (hash: string) => (hash.startsWith("#signed?") ? new URLSearchParams(hash.slice(8)).get("t") : null);
 /** What to open: with some rules, with a name (from the console), or whatever that account has. */
@@ -186,9 +187,11 @@ export default function Treasury() {
     delivered = !!billFor && projects.all().some((x) => x.id === billFor),
     signing = !delivered && (billFor !== null || address.startsWith("#sign?")),
     approving = address.startsWith("#approve?"),
+    joining = address === "#join",
     app = address === "#treasury" || delivered;
   const board = !!shared || (app && !making && !!demo);
-  const welcome = !shared && !credits && !bills && !signing && !approving && !inConsole && !(app && (making || demo));
+  const welcome =
+    !shared && !credits && !bills && !signing && !approving && !joining && !inConsole && !(app && (making || demo));
   // Sending needs the owner's key, so a view-only link does not offer it.
   const tabs = shared ? TABS.filter((t) => t !== "send") : TABS;
   const nav = (where: string) => (
@@ -301,6 +304,8 @@ export default function Treasury() {
           <Sign key={address} lang={lang} link={address} />
         ) : approving ? (
           <Approve key={address} lang={lang} link={address} />
+        ) : joining ? (
+          <Join lang={lang} />
         ) : inConsole ? (
           <Console
             lang={lang}
