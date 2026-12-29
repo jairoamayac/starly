@@ -7,7 +7,7 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, resolve, sep } from "node:path";
-import { createGateway, type GatewayOptions, type Reply } from "./gateway.ts";
+import type { Gateway, Reply } from "./gateway.ts";
 import type { Project, Store } from "./keys.ts";
 import { createMcp } from "./mcp.ts";
 
@@ -36,12 +36,13 @@ const TYPES: Record<string, string> = {
   ".json": "application/json",
 };
 
+/** Only this computer can reach it. */
+export const isLocal = (host: string) => ["127.0.0.1", "::1", "localhost"].includes(host);
 /** `site` is the built app. With it, the console opens on this same address and talks to this server. */
-export function serve(options: GatewayOptions, port: number, host = "127.0.0.1", site?: string) {
-  const gateway = createGateway(options),
-    { handle } = gateway,
+export function serve(gateway: Gateway, port: number, host = "127.0.0.1", site?: string) {
+  const { handle } = gateway,
     root = site && resolve(site);
-  const mcp = createMcp(gateway, ["127.0.0.1", "::1", "localhost"].includes(host));
+  const mcp = createMcp(gateway, isLocal(host));
   const file = (path: string) => {
     if (!root) return null;
     const full = resolve(root, `.${path === "/" ? "/index.html" : path}`),

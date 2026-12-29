@@ -11,7 +11,7 @@ import {
   type NetworkId,
 } from "../../../agent/src/treasury/crosschain";
 import type { Payee, TreasuryState } from "../../../agent/src/treasury/core";
-import type { Bill } from "../../../agent/src/treasury/pay";
+import { billNumber, sameBill, type Bill } from "../../../agent/src/treasury/rules";
 import { reasonIn, short, type Copy, type Lang } from "./copy";
 import { Trip } from "./Send";
 import { cross, testAccount, type Transfer, type Waiting } from "./session";
@@ -33,6 +33,7 @@ export function Pay({
   paid,
   error,
   refusal,
+  wasPaid,
   onApprove,
   onSet,
   onPay,
@@ -53,6 +54,8 @@ export function Pay({
   paid: number;
   error: ReactNode;
   refusal: ReactNode;
+  /** Stellar forgets which bills it paid after a day. This browser does not. */
+  wasPaid: (b: Bill) => boolean;
   onApprove: (p: NewPayee) => Promise<boolean>;
   onSet: (p: Payee, on: boolean) => void;
   onPay: (b: Bill) => void;
@@ -89,12 +92,14 @@ export function Pay({
   const submit = () => {
     if (!chosen) return;
     if (!(amount > 0 && amount <= 1_000_000)) return setBad(l.badAmount);
-    const label = reference.trim();
+    const label = billNumber(reference),
+      bill = { domain: chosen.domain, wallet: chosen.wallet, amount, reference: label };
     if (!label || new TextEncoder().encode(label).length > 64) return setBad(l.badRef);
-    if (bills.some((b) => b.reference === label && payeeKey(b) === payeeKey(chosen))) return setBad(l.twice);
+    if (bills.some((b) => sameBill(b, bill))) return setBad(l.twice);
+    if (wasPaid(bill)) return setBad(l.paidBefore);
     setBad("");
     setRef(null);
-    onPay({ domain: chosen.domain, wallet: chosen.wallet, amount, reference: label });
+    onPay(bill);
   };
 
   return (

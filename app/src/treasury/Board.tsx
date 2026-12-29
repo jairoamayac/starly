@@ -18,7 +18,8 @@ import {
   throwaway,
   walletBytes,
 } from "../../../agent/src/treasury/crosschain";
-import { decidePay, held, type Bill } from "../../../agent/src/treasury/pay";
+import { decidePay, held } from "../../../agent/src/treasury/pay";
+import { sameBill, type Bill } from "../../../agent/src/treasury/rules";
 import { Activity, record } from "./Activity";
 import { Pay, type NewPayee } from "./Pay";
 import { Send, isHalfway, type Order } from "./Send";
@@ -284,16 +285,28 @@ export function Board({
         });
       await payer.approve(owner(), id, networkOf(p.net), p.to, p.name);
     });
-  const same = (a: Bill, b: Bill) => payeeKey(a) === payeeKey(b) && a.reference === b.reference;
-  const drop = (b: Bill) => patch((d) => ({ bills: (d.bills ?? []).filter((x) => !same(x, b)) }));
+  /** A transfer that carries a bill, the agent's or the owner's. */
+  const billOfTrip = (x: Transfer): Bill | null => {
+    const to = networkOf(x.net),
+      bill = x.agent ?? x.bill;
+    return bill
+      ? { domain: to.domain, wallet: toHex(walletBytes(to, x.to)), amount: x.amount, reference: bill.reference }
+      : null;
+  };
+  const wasPaid = (b: Bill) =>
+    transfers.some((x) => {
+      const paid = billOfTrip(x);
+      return !!paid && sameBill(paid, b);
+    });
+  const drop = (b: Bill) => patch((d) => ({ bills: (d.bills ?? []).filter((x) => !sameBill(x, b)) }));
   /** The bill is saved first, so a closed tab never loses it, and the contract never pays it twice. */
   const pay = (b: Bill) => {
-    const mine = demo && newest().bills?.find((x) => x.sent && same(x, b));
+    const mine = demo && newest().bills?.find((x) => x.sent && sameBill(x, b));
     return mine
       ? payMine(mine)
       : run("pay", async () => {
           const keep = (why?: string) =>
-            patch((d) => ({ bills: [...(d.bills ?? []).filter((x) => !same(x, b)), { ...b, why }] }));
+            patch((d) => ({ bills: [...(d.bills ?? []).filter((x) => !sameBill(x, b)), { ...b, why }] }));
           keep();
           setNow("");
           const home = networkByDomain(b.domain)!.id === "stellar";
@@ -361,7 +374,7 @@ export function Board({
   const payMine = (seen: Waiting) => {
     setWay("you");
     return run("send", async () => {
-      const b = newest().bills?.find((x) => same(x, seen));
+      const b = newest().bills?.find((x) => sameBill(x, seen));
       if (!b) return; // another tab already paid it or removed it
       const to = networkByDomain(b.domain)!,
         home = to.id === "stellar",
@@ -378,7 +391,7 @@ export function Board({
         await payer.payAsOwner(owner(), id, b, (tx, at) => {
           sent = { tx, at };
           when = Date.now();
-          patch((d) => ({ bills: (d.bills ?? []).map((x) => (same(x, b) ? { ...x, sent } : x)) }));
+          patch((d) => ({ bills: (d.bills ?? []).map((x) => (sameBill(x, b) ? { ...x, sent } : x)) }));
         });
         seconds = Math.round((Date.now() - when) / 1000);
       }
@@ -395,7 +408,7 @@ export function Board({
         bill: { name: s!.payees.find((p) => payeeKey(p) === payeeKey(b))?.name ?? to.name, reference: b.reference },
       };
       // One save for both: the bill is either still waiting or already on its way, never both.
-      patch((d) => ({ transfers: [x, ...(d.transfers ?? [])], bills: (d.bills ?? []).filter((y) => !same(y, b)) }));
+      patch((d) => ({ transfers: [x, ...(d.transfers ?? [])], bills: (d.bills ?? []).filter((y) => !sameBill(y, b)) }));
       if (!home) await journey(order, x);
     });
   };
@@ -790,6 +803,7 @@ export function Board({
               paid={transfers.filter((x) => x.agent).length}
               error={err("pay", "approve", "payee_set", "payee")}
               refusal={last?.pay && last.code !== "ok" && checked}
+              wasPaid={wasPaid}
               onApprove={approve}
               onSet={(p, on) => run("payee_set", () => payer.setPayee(owner(), id, p, on))}
               onPay={pay}

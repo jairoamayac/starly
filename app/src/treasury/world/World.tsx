@@ -112,19 +112,22 @@ function Traveller({ story, centred }: { story: RefObject<Story>; centred: boole
     }
     if (!walking && chapter === 4) p.y += Math.abs(Math.sin(time * 2.4)) * 0.22;
 
+    // On a phone the words are above the scene. The shorter it is, the smaller and lower the scene.
+    const tall = size.width < 820,
+      short = tall ? T.MathUtils.clamp(800 / size.height, 1, 1.35) : 1;
+
     // The coin that keeps the beat, caught by the "u".
     if (coin.current) {
       const beat = Math.abs(Math.sin(time * 2.6));
       coin.current.visible = chapter !== 1 || walking;
-      coin.current.position.set(p.x + 0.02, p.y + 1.62 + 0.4 + (walking ? 0.35 : beat * 1.25), p.z);
+      coin.current.position.set(p.x + 0.02, p.y + 1.62 + 0.4 + (walking ? 0.35 : beat * (tall ? 0.6 : 1.25)), p.z);
       coin.current.rotation.set(time * (walking ? 0 : 1.3), 0.4, 0.2);
     }
 
     // Camera, and the picture moved aside so words and scene never overlap.
     const from = CAMERA[i],
       to = CAMERA[i + 1],
-      tall = size.width < 820,
-      back = tall ? 1.5 + (i === 3 ? f * 0.24 : 0) : 1;
+      back = tall ? (1.5 + (i === 3 ? f * 0.24 : 0)) * short : 1;
     tmp.look.lerpVectors(ISLAND[i], ISLAND[i + 1], f);
     tmp.cam
       .set(
@@ -142,7 +145,7 @@ function Traveller({ story, centred }: { story: RefObject<Story>; centred: boole
       size.width,
       size.height,
       tall ? 0 : -side * size.width * 0.21,
-      tall ? -size.height * 0.22 : 0,
+      tall ? -size.height * (0.22 + (short - 1) * 0.16) : 0,
       size.width,
       size.height,
     );

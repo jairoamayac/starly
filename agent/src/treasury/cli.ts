@@ -23,7 +23,8 @@ import { Horizon, Keypair, Operation, StrKey, TransactionBuilder } from "@stella
 import { again, createTreasury, decide, toHex, worstCase } from "./core.ts";
 import { PAY_NETWORKS, addressOf, createCrosschain, networkByDomain, payeeKey, validAddress } from "./crosschain.ts";
 import { OWNER_ENV, SERVER_ENV, holdsOwner, readCall, shown, splitOwner } from "./owner.ts";
-import { createPayer, held, type Bill } from "./pay.ts";
+import { createPayer, held } from "./pay.ts";
+import { billNumber, sameBill, type Bill } from "./rules.ts";
 
 const save = (file: string, text: string) => {
   appendFileSync(file, text, { mode: 0o600 });
@@ -43,8 +44,11 @@ const x = createCrosschain(t);
 const payer = createPayer(t, x);
 /** The agent's inbox: bills it has not paid yet. */
 const BILLS = ".bills.json";
-const bills = (): Bill[] => (existsSync(BILLS) ? JSON.parse(readFileSync(BILLS, "utf8")) : []);
-const keepBills = (b: Bill[]) => writeFileSync(BILLS, JSON.stringify(b, null, 2));
+/** Paid ones stay, marked: Stellar forgets which bills it paid after a day, and this file does not. */
+type Saved = Bill & { paid?: boolean };
+const saved = (): Saved[] => (existsSync(BILLS) ? JSON.parse(readFileSync(BILLS, "utf8")) : []);
+const bills = () => saved().filter((b) => !b.paid);
+const keepBills = (b: Saved[]) => writeFileSync(BILLS, JSON.stringify(b, null, 2));
 const [cmd = "status", arg, ...rest] = process.argv.slice(2);
 const usd = (n: number) => n.toFixed(4).padStart(12);
 
@@ -301,7 +305,16 @@ if (cmd === "sign") {
     const [amount, reference] = [Number(rest[0]), rest[1]];
     const p = (await t.state(id)).payees.find((q) => q.name === arg);
     if (!p || !(amount > 0) || !reference) throw new Error('usage: bill "NAME OF AN APPROVED PAYEE" AMOUNT REFERENCE');
-    keepBills([...bills(), { domain: p.domain, wallet: p.wallet, amount: Math.floor(amount * 100) / 100, reference }]);
+    const b = {
+        domain: p.domain,
+        wallet: p.wallet,
+        amount: Math.floor(amount * 100) / 100,
+        reference: billNumber(reference),
+      },
+      before = saved().find((q) => sameBill(q, b));
+    if (before)
+      throw new Error(`Bill ${b.reference} from ${p.name} ${before.paid ? "was already paid" : "is already waiting"}`);
+    keepBills([...saved(), b]);
     console.log(`saved; "npm run treasury -- agent" pays it`);
   } else if (cmd === "agent") {
     const agent = key("TREASURY_AGENT_SECRET");
@@ -318,7 +331,7 @@ if (cmd === "sign") {
               h ? t.link(h) : "",
             ),
           );
-          if (r.done) keepBills(bills().filter((q) => q.reference !== b.reference || payeeKey(q) !== payeeKey(b)));
+          if (r.done) keepBills(saved().map((q) => (sameBill(q, b) ? { ...q, paid: true } : q)));
         }
         const { plan, hash } = await t.step(agent, id, held(await t.state(id), bills()));
         console.log(

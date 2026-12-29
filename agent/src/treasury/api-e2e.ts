@@ -8,6 +8,7 @@ import { once } from "node:events";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { Asset, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import { serve } from "./api.ts";
+import { createGateway } from "./gateway.ts";
 import type { Project } from "./keys.ts";
 import { createTreasury } from "./core.ts";
 import { TESTNET, createUpbeat } from "./sdk.ts";
@@ -29,7 +30,7 @@ const store = {
   load: (id: string) => structuredClone(projects.get(id) ?? null),
   save: (id: string, p: Project) => void projects.set(id, p),
 };
-const server = serve({ upbeat, agents: { [demo.id]: demo.agent }, adminKey: admin, store }, 0);
+const server = serve(createGateway({ upbeat, agents: { [demo.id]: demo.agent }, adminKey: admin, store }), 0);
 let apiKey = "";
 await once(server, "listening");
 const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`,

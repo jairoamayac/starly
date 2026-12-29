@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { fileStore } from "./api.ts";
+import { Keypair } from "@stellar/stellar-sdk";
 import { createGateway } from "./gateway.ts";
 import { CAN, newProject, refusal, type ApiKey, type Project, type Store } from "./keys.ts";
 import { createMcp } from "./mcp.ts";
@@ -285,6 +286,67 @@ test("the limit of calls a minute holds when they all arrive at once", async () 
   clock.now += 61_000;
   assert.equal(await burst(), 5);
 });
+test("a bill is the same one however its number is written", async () => {
+  const { ask, sent, key } = setup(),
+    k = await key({ daily: 10 });
+  for (const n of ["INV-1", " inv-1 ", "Inv-1\n", "ＩＮＶ-1"])
+    assert.equal((await ask("POST", PAY, bill(10, n), k.secret)).status, 200, n);
+  assert.deepEqual([...new Set(sent.map((b) => b.reference))], ["INV-1"]);
+  assert.equal(billOf(bill(1, "inv  1") as any).reference, "INV 1");
+});
+test("a bill paid on Stellar stays paid after the network forgets it", async () => {
+  const to = Keypair.random().publicKey(),
+    local = (reference = "RENT-7") => ({ to, network: "stellar", amount: 5, reference }),
+    days = 2 * 86_400_000;
+  const s = setup();
+  assert.equal((await s.ask("POST", PAY, local())).body.status, "paid");
+  s.clock.now += days;
+  assert.deepEqual((await s.ask("POST", PAY, local("rent-7"))).body, { status: "already_paid" });
+  assert.equal((await s.ask("POST", `${PAY}/check`, local())).body.code, "already_paid");
+  assert.equal((await s.ask("POST", PAY, local("RENT-8"))).body.status, "paid");
+  assert.equal(s.sent.length, 2);
+  // Sent, and the answer never came: within the day the network still knows, and later nobody can tell.
+  let answers = false,
+    asked = 0;
+  const lost = setup({
+    pay: async () => {
+      asked++;
+      if (!answers) throw Object.assign(new Error("lost"), { hash: "h" });
+      return { status: "already_paid" };
+    },
+  });
+  assert.equal((await lost.ask("POST", PAY, local())).status, 504);
+  await lost.ask("POST", PAY, bill(1, "OTHER"));
+  lost.clock.now += days;
+  await lost.ask("POST", PAY, bill(1, "OTHER-2")); // cleans what is over a day old, and must leave the lost one
+  assert.equal((await lost.ask("POST", PAY, local())).body.error.code, "lost_payment");
+  assert.equal(asked, 3);
+  const soon = setup({
+    pay: async () => {
+      if (!answers) {
+        answers = true;
+        throw Object.assign(new Error("lost"), { hash: "h" });
+      }
+      return { status: "already_paid" };
+    },
+  });
+  await soon.ask("POST", PAY, local());
+  assert.equal((await soon.ask("POST", PAY, local())).body.status, "already_paid");
+  soon.clock.now += days;
+  assert.equal((await soon.ask("POST", PAY, local())).body.status, "already_paid");
+});
+test("the server's own review goes to the agent of that treasury, and is not a call of a key", async () => {
+  let looks = 0;
+  const { g, store } = setup({
+    review: async () => {
+      looks++;
+      return { do: "wait", reason: "Nothing idle" };
+    },
+  });
+  await g.review(EXAMPLE);
+  assert.deepEqual([looks, store.load(EXAMPLE)], [1, null]);
+  await assert.rejects(g.review(OTHER), /no agent key here/);
+});
 test("a network can be switched off or limited for every key, and for the console", async () => {
   const { ask, key } = setup(),
     k = await key({});
@@ -354,6 +416,16 @@ test("whoever reads in Spanish gets every no in Spanish", () => {
   no(key({ daily: 50 }));
   for (const rules of [{ on: false }, { maxPayment: 50 }, { daily: 50 }])
     no(null, { ...p, networks: { base: { on: true, maxPayment: null, daily: null, ...rules } } });
+  const lost = {
+    key: "k",
+    network: "stellar" as const,
+    bill: `stellar:${TO}:INV-1`,
+    amount: 60,
+    at: now - 90_000_000,
+    done: false,
+    lostAt: now - 90_000_000,
+  };
+  said.push(refusal({ ...p, spends: [lost] }, null, "pay", now, { ...b, network: "stellar" })!.reason);
   for (const over of [{ to: "x" }, { amount: -1 }, { reference: "" }, { amount: 1.0000001 }])
     assert.throws(
       () => billOf({ ...b, ...over }),

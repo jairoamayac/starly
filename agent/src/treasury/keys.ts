@@ -60,6 +60,8 @@ export type Project = {
   spends: Spend[];
   calls: Call[];
   days: Record<string, Day>;
+  /** Bills paid on Stellar, for good: there the network forgets them after a day. Of the other networks, the contract remembers. */
+  paid?: string[];
 };
 /** Where projects are kept: a file next to the server, or this browser. */
 export type Store = { list(): string[]; load(id: string): Project | null; save(id: string, p: Project): void };
@@ -76,12 +78,16 @@ export const newProject = (name = "My project"): Project => ({
 });
 export const NETWORK_OPEN: NetworkRules = { on: true, maxPayment: null, daily: null };
 const DAY = 86_400_000;
+/** Stellar tells whether a bill was paid for about a day. We stop asking an hour before that. */
+const FORGETS = DAY - 3_600_000;
 /** What the agent signs is good for one minute. Well after that, a payment that never appeared never will. */
 const LAPSED = 300_000;
 const usd = (n: number) => `$${Number(n.toFixed(2)).toLocaleString("en-US")}`;
 
 export type Bill = { network: NetworkId; to: string; reference: string; amount: number };
 export const billId = (b: Bill) => `${b.network}:${b.to}:${b.reference}`;
+/** Whether this project already paid that bill, however long ago. */
+export const wasPaid = (p: Project, b: Bill) => !!p.paid?.includes(billId(b));
 /** What left in the last 24 hours. A payment without an answer counts until we know. */
 export const spent = (p: Project, now: number, by: { key?: string; network?: string }, except?: string) =>
   p.spends
@@ -112,6 +118,17 @@ export function refusal(p: Project, key: ApiKey | null, action: Can, now: number
   if (!bill) return null;
   const net = p.networks[bill.network] ?? NETWORK_OPEN,
     id = billId(bill);
+  // Sent, never answered, and too late to ask Stellar: paying it again could be paying it twice.
+  if (
+    bill.network === "stellar" &&
+    !wasPaid(p, bill) &&
+    p.spends.some((s) => s.bill === id && s.lostAt !== undefined && now - s.at > FORGETS)
+  )
+    return no(
+      "lost_payment",
+      "This bill was sent before and the answer never came. Look for it in the activity. If it was not paid, send it with another reference",
+      409,
+    );
   if (!net.on) return no("network_off", `Payments to ${bill.network} are off in this project`);
   if (key && !key.networks.includes(bill.network)) return no("key_network", `This key may not pay on ${bill.network}`);
   for (const [who, max] of [
@@ -134,7 +151,7 @@ export function refusal(p: Project, key: ApiKey | null, action: Can, now: number
 
 /** Counts a payment before it is sent, so two at once cannot both fit in the same room. */
 export function hold(p: Project, key: string, bill: Bill, now: number) {
-  p.spends = p.spends.filter((s) => now - s.at < DAY);
+  p.spends = p.spends.filter((s) => now - s.at < DAY || (s.network === "stellar" && s.lostAt !== undefined));
   const id = billId(bill),
     before = p.spends.find((s) => s.bill === id);
   if (!before)
@@ -164,6 +181,7 @@ export type End = "paid" | "before" | "unpaid" | "lost" | "unsent";
 export function settle(p: Project, bill: Bill, end: End, now: number) {
   const id = billId(bill),
     s = p.spends.find((x) => x.bill === id);
+  if (bill.network === "stellar" && (end === "paid" || end === "before") && !wasPaid(p, bill)) (p.paid ??= []).push(id);
   if (!s) return;
   s.open = Math.max(0, (s.open ?? 1) - 1);
   if (s.done) return;

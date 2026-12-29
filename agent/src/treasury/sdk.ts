@@ -33,7 +33,7 @@ import {
 import { openDemo, type SetupStep } from "./demo.ts";
 import { createPayer } from "./pay.ts";
 import { outlook, type Change, type Outlook } from "./risk.ts";
-import { REPLACED, rulesOf, type Bill, type PayPlan, type VenueKind } from "./rules.ts";
+import { REPLACED, billNumber, rulesOf, type Bill, type PayPlan, type VenueKind } from "./rules.ts";
 
 export { Refused, type Arrival, type NetworkId, type Outlook, type Policy, type SetupStep };
 
@@ -50,7 +50,7 @@ export type Payment = {
   to: string;
   /** In dollars, up to 7 decimals. */
   amount: number;
-  /** Your invoice number. It is what stops the same bill being paid twice. */
+  /** Your invoice number, in capitals or not. It is what stops the same bill being paid twice. */
   reference: string;
   network?: NetworkId;
 };
@@ -114,7 +114,11 @@ export function billOf(p: Payment): Bill {
     amount = dollars(p.amount);
   if (net.kind !== "stellar" && Math.abs(amount * 1e6 - Math.round(amount * 1e6)) > 1e-3)
     throw new BadRequest(`${net.name} takes up to 6 decimals`);
-  return { ...key, amount, reference: label("reference", p.reference) };
+  return {
+    ...key,
+    amount,
+    reference: label("reference", typeof p.reference === "string" ? billNumber(p.reference) : p.reference),
+  };
 }
 const LIMITS = ["cap", "periodSeconds", "minIdle", "maxPayment", "maxFee", "minPrice"];
 /** A misspelt limit must not pass in silence: the owner would sign believing it is there. */

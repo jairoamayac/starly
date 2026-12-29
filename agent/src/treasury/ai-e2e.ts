@@ -11,6 +11,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { serve } from "./api.ts";
+import { createGateway } from "./gateway.ts";
 import type { Project } from "./keys.ts";
 import { createUpbeat } from "./sdk.ts";
 
@@ -34,7 +35,7 @@ const store = {
   load: (id: string) => structuredClone(projects.get(id) ?? null),
   save: (id: string, p: Project) => void projects.set(id, p),
 };
-const server = serve({ upbeat, agents: { [demo.id]: demo.agent }, adminKey: admin, store }, 0);
+const server = serve(createGateway({ upbeat, agents: { [demo.id]: demo.agent }, adminKey: admin, store }), 0);
 await once(server, "listening");
 const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 const made = (await fetch(`${url}/v1/treasuries/${demo.id}/keys`, {

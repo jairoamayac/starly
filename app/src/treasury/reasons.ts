@@ -55,6 +55,10 @@ export function reasonIn(lang: "en" | "es", r: string): string {
     [/^Only (\S+) of the (\S+) a day of this key is left$/, "A esta llave le quedan $1 de sus $2 al día"],
     [/^Only (\S+) of the (\S+) a day of (\S+) is left$/, "Quedan $1 de los $2 al día hacia $3"],
     [
+      /^This bill was sent before and the answer never came\. .+$/,
+      "Esta factura ya se envió y la respuesta nunca llegó. Búscala en la actividad. Si no se pagó, mándala con otro número",
+    ],
+    [
       /^There is no agent key here for that treasury: it can only be read$/,
       "Aquí no está la llave del agente de esa tesorería: solo se puede leer",
     ],
@@ -72,7 +76,7 @@ export function reasonIn(lang: "en" | "es", r: string): string {
     [/^The operation failed on the network$/, "La red no aceptó la operación"],
     [
       /^It was sent, but the network has not answered\. .+$/,
-      "Se envió, pero la red no ha respondido. Envía lo mismo otra vez: una factura nunca se paga dos veces",
+      "Se envió, pero la red no ha respondido. Envía lo mismo otra vez: si ya se pagó, no se paga de nuevo",
     ],
   ];
   for (const [re, to] of rules) if (re.test(r)) return r.replace(re, to);

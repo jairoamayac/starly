@@ -271,7 +271,7 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 64,
-                    "description": "Your invoice number. The same one is never paid twice (on Stellar, for about a day)"
+                    "description": "Your invoice number. Capitals and spaces around it do not matter. Once it is paid, the same one is not paid again"
                   }
                 },
                 "required": [
@@ -409,7 +409,7 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 64,
-                    "description": "Your invoice number. The same one is never paid twice (on Stellar, for about a day)"
+                    "description": "Your invoice number. Capitals and spaces around it do not matter. Once it is paid, the same one is not paid again"
                   }
                 },
                 "required": [

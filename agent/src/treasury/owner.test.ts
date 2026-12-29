@@ -57,11 +57,19 @@ test("the server does not start with the owner's key in its file or around it", 
       join(dir, ".env.treasury"),
       `TREASURY_ID=${EXAMPLE}\nTREASURY_OWNER_SECRET=${owner.secret()}\nTREASURY_AGENT_SECRET=${Keypair.random().secret()}\n`,
     );
+    const env = `TREASURY_ID=${EXAMPLE}\nTREASURY_AGENT_SECRET=${Keypair.random().secret()}\n`;
     for (const r of [run(), (rmSync(join(dir, ".env.treasury")), run({ TREASURY_OWNER_SECRET: owner.secret() }))]) {
       assert.equal(r.status, 1);
       assert.match(r.stderr, /owner's key is within reach/);
       assert.ok(!r.stderr.includes(owner.secret()) && !r.stdout.includes(owner.secret()));
     }
+    // Apart, but on the same computer: other computers must not reach it.
+    writeFileSync(join(dir, ".env.treasury"), env);
+    writeFileSync(join(dir, ".env.owner"), `TREASURY_OWNER_SECRET=${owner.secret()}\n`);
+    const open = run({ HOST: "0.0.0.0" });
+    assert.equal(open.status, 1);
+    assert.match(open.stderr, /owner's key is on this computer/);
+    assert.ok(!open.stderr.includes(owner.secret()));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

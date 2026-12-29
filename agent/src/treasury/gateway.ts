@@ -17,6 +17,7 @@ import {
   rulesFrom,
   settle,
   spent,
+  wasPaid,
   type End,
   type ApiKey,
   type Can,
@@ -126,8 +127,14 @@ export function createGateway({ upbeat, agents, adminKey, store, now = Date.now 
       can: "check",
       run: async (c) => {
         const bill = paymentOf(c.body),
-          no = refusal(project(c.id), c.by, "check", now(), bill);
-        return ok(no ? { allowed: false, code: no.code, reason: no.reason, fee: 0 } : treasury(c.id).check(bill));
+          p = project(c.id),
+          no = refusal(p, c.by, "check", now(), bill);
+        if (no) return ok({ allowed: false, code: no.code, reason: no.reason, fee: 0 });
+        return ok(
+          wasPaid(p, bill)
+            ? { allowed: false, code: "already_paid", reason: `Bill ${bill.reference} is already paid`, fee: 0 }
+            : treasury(c.id).check(bill),
+        );
       },
     },
     "POST /v1/treasuries/{id}/payments": {
@@ -136,11 +143,14 @@ export function createGateway({ upbeat, agents, adminKey, store, now = Date.now 
         const bill = paymentOf(c.body),
           t = mine(c.id);
         // Checked and counted in one go: two payments at once cannot use the same room.
-        change(c.id, (p) => {
+        const before = change(c.id, (p) => {
           const no = refusal(p, c.by, "pay", now(), bill);
           if (no) throw new Stop(no);
+          if (wasPaid(p, bill)) return true;
           hold(p, c.by?.id ?? CONSOLE, bill, now());
+          return false;
         });
+        if (before) return ok({ status: "already_paid" });
         const ended = (how: End) => change(c.id, (p) => settle(p, bill, how, now()));
         try {
           const r = await t.pay(bill);
@@ -348,7 +358,7 @@ export function createGateway({ upbeat, agents, adminKey, store, now = Date.now 
           return fail(
             504,
             "unknown",
-            "It was sent, but the network has not answered. Send the same request again: a bill is never paid twice.",
+            "It was sent, but the network has not answered. Send the same request again: if it was paid, it is not paid again.",
             { tx: e.hash },
           );
         return fail(502, "network", String(e?.message ?? "The network did not answer").slice(0, 200));
@@ -379,9 +389,12 @@ export function createGateway({ upbeat, agents, adminKey, store, now = Date.now 
     }
     return reply;
   }
+  /** The agent's own work, for whoever runs the server to repeat: looks once and puts idle money to work. In turn with the payments. */
+  const review = async (id: string) => mine(id).review();
   return {
     handle,
     who,
+    review,
     routes: Object.keys(routes).map((r) =>
       r.replace("{sub}", r.includes("arrivals") ? "{tx}" : r.includes("networks") ? "{network}" : "{key}"),
     ),
@@ -392,7 +405,7 @@ export type Gateway = ReturnType<typeof createGateway>;
 /** Checked by the kit itself, and with the network always written. */
 function paymentOf(body: any): Payment & { network: NetworkId } {
   const p = { to: body.to, amount: body.amount, reference: body.reference, network: body.network ?? "stellar" };
-  billOf(p);
-  // One way to write each address, so that upper and lower case are the same bill.
-  return /^0x/i.test(p.to) ? { ...p, to: p.to.toLowerCase() } : p;
+  const { reference } = billOf(p);
+  // One way to write each address and each number, so that upper and lower case are the same bill.
+  return { ...p, reference, to: /^0x/i.test(p.to) ? p.to.toLowerCase() : p.to };
 }

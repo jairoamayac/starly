@@ -371,7 +371,10 @@ const en = {
         "A bill with hidden orders",
         "It can only pay people the owner approved. A new address inside a bill gets nothing.",
       ],
-      ["An AI that makes a mistake", "The same bill is never paid twice, and its key stops at the amount you set."],
+      [
+        "An AI that makes a mistake",
+        "A bill that was paid is not paid again, and its key stops at the amount you set.",
+      ],
       ["A key that leaks", "Revoke it here and it stops at once. Under it, the contract still keeps your limits."],
     ] as [string, string][],
   },
@@ -835,7 +838,7 @@ const es: typeof en = {
       ],
       [
         "Una IA que se equivoca",
-        "La misma factura nunca se paga dos veces, y su llave se detiene en el monto que pusiste.",
+        "Una factura pagada no se paga otra vez, y su llave se detiene en el monto que pusiste.",
       ],
       [
         "Una llave que se filtra",

@@ -186,8 +186,12 @@ export function decide(s: TreasuryState, hold = 0): Plan {
   };
 }
 
+/** One way to write the number of a bill, so that "INV-1", "inv-1" and " INV-1 " are the same bill. */
+export const billNumber = (s: string) => s.normalize("NFKC").trim().replace(/\s+/g, " ").toUpperCase();
 /** Something to pay. The reference (an invoice number) is what stops it being paid twice. */
 export type Bill = { domain: number; wallet: string; amount: number; reference: string };
+export const sameBill = (a: Bill, b: Bill) =>
+  payeeKey(a) === payeeKey(b) && billNumber(a.reference) === billNumber(b.reference);
 export type PayPlan =
   | Extract<Plan, { do: "wait" | "allocate" | "recall" }>
   | { do: "pay"; code: "pay"; name: string; amount: number; fee: number; reason: string };
