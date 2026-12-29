@@ -371,7 +371,9 @@ export function createNetwork(cfg: NetworkConfig) {
       });
     const data = base.transactionData
       .appendFootprint(reads, writes)
-      .setResources(40_000_000, 100_000, writes.length ? 5_000 : 0)
+      // A little over what the biggest order that goes through takes. A block shares 400,000 bytes of reading
+      // among everybody: with 100,000 here, a few refusals at once filled it and the rest were left out.
+      .setResources(20_000_000, 2_000, writes.length ? 5_000 : 0)
       .setResourceFee("5000000")
       .build();
     const tx = (await build(op)).setSorobanData(data).build();
