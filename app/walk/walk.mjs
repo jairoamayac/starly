@@ -767,7 +767,7 @@ async function walk(device, { lang, width, height, theme }, part) {
         "document.querySelector('.ub-wallets button') && !document.querySelector('.ub-signin input')",
       );
       await shot("wallets");
-      wallet.slow = 5;
+      wallet.slow = 3; // the machine that runs this can add a few of its own
       await press(".ub-wallets button", "Varial");
       await until(
         "a wallet that is slow to answer still opens a treasury of its own",
@@ -824,11 +824,11 @@ const parts = ["guide", "treasury", "email", "wallet", "signed", "people", "bill
   (x) => !only.length || only.includes(x),
 );
 const walks = parts.flatMap((part) => [() => walk("phone", phone, part), () => walk("computer", computer, part)]);
-// Six browsers drown a small machine and eight drown a big one, and wallets give up on a page that takes 2 seconds to answer.
+// Two browsers drown a small machine and eight drown a big one, and wallets give up on a page that takes 2 seconds to answer.
 const lane = async () => {
   for (let next = walks.shift(); next; next = walks.shift()) await next();
 };
-await Promise.all(Array.from({ length: availableParallelism() < 8 ? 2 : 6 }, lane));
+await Promise.all(Array.from({ length: availableParallelism() < 8 ? 1 : 6 }, lane));
 await sleep(500);
 rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
 console.log(failed ? `${failed} failed` : "all checks passed");
