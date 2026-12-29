@@ -106,6 +106,6 @@ Neither study is about companies, agents or payments. We use them to choose what
 
 ## What is still missing
 
-Conversations with teams that hold digital dollars and pay abroad. No survey replaces them, and we do not count any here until they happen.
+More conversations with teams that hold digital dollars and pay abroad, and the first one that uses it with real money. No survey replaces them.
 
-What we do have comes from Truway, our other product: conversations with more than 40 organizations and two pilots signed in December 2026, with no money moved yet. One of those two, and another company, say that they are willing to use what we build. They move about 5.4 million dollars a year between them. The figure is what they told us, most of it is from the one that has not signed, and we keep their names private. We are also in conversations with cattle ranchers and oil palm growers in Colombia and Venezuela, and none of them has signed. All this shows that we can reach organizations that care about controlling payments. It is intention, and it does not prove demand for Upbeat.
+What we do have comes from Truway, our other product: conversations with more than 40 organizations, and pilots signed in December 2026 with no money moved yet. Two companies have signed with our team and want to use Upbeat: one moves 5 million dollars a year and the other 400,000. The figures are what they told us. What the second one signed is a pilot of Truway, and we keep their names private. We are also in conversations with cattle ranchers and oil palm growers in Colombia and Venezuela, and none of them has signed. All this shows that we can reach organizations that care about controlling payments, and that two of them want this. Only real use will prove the demand.

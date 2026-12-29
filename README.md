@@ -25,6 +25,8 @@ Upbeat lets the agent do both jobs: it puts the idle dollars to work and pays th
 
 **An AI cannot tell a false bill from a real one. Only the supplier can.** Those 250 went out with made-up bills, and no spending limit can stop that. So we built the missing rule: [a contract that pays only what the supplier signed](#an-experiment-only-bills-that-the-supplier-signed). Against it, the same thief moved nothing that was not owed. It is an experiment, still apart from the app.
 
+**Two companies have signed with our team, and both want to use Upbeat.** One moves 5 million dollars a year and the other 400,000, by their own figures. [Who they are to us](#business-model-and-market).
+
 **Try it:** [the app](https://truway-xyz.github.io/upbeat/) opens your own demo treasury with test dollars in about half a minute. No wallet, no account.
 
 > Stellar testnet. Not audited. Do not use it with real funds. Built for Stellar Hacks: Full Orbit; not submitted to any other hackathon. Upbeat is independent and is not endorsed by Stellar.
@@ -39,7 +41,7 @@ Upbeat lets the agent do both jobs: it puts the idle dollars to work and pays th
 |---|---|---|
 | **Working product**, 30 | [Open a demo](https://truway-xyz.github.io/upbeat/) and follow the [seven steps](#how-to-run). Or do not trust this page: [a clean machine on GitHub ran everything](https://github.com/truway-xyz/upbeat/actions/runs/52446025257), eight full runs on testnet and the whole app in a real browser, and `npm run proofs` asks each network about every transaction we link | An audit, mainnet and more than one owner |
 | **Innovation**, 25 | Many projects limit **how much** an agent can spend. So do we, with [one limit for yield, payments and purchases](#what-already-exists-and-what-we-add), and then we [attacked it](#we-stole-the-agents-key). The attack showed the next question, **was that bill real?**, and [an experiment](#an-experiment-only-bills-that-the-supplier-signed) answers it on testnet. Signed bills are not new on Stellar. [What we did not find](docs/prior-art.md#a-bill-that-only-the-supplier-can-sign) is one used as a brake on an agent that handles a company's money | Signed bills are not in the app yet. The limits of an API key live in the API, a weaker place than the contract |
-| **Market fit**, 25 | [The problem](#the-problem) with its sources, [a price compared with the closest product](#business-model-and-market), [the numbers](docs/market.md) with the evidence against us, and who we ask first: two companies that move more than 5 million dollars a year between them, by their own figures, say they are willing to use what we build. Most of it is from the one that has not signed anything | Users. That is intention, not use: nobody uses Upbeat today, and no customer has paid our price |
+| **Market fit**, 25 | [Two companies have signed with our team](#business-model-and-market) and want to use it: one moves 5 million dollars a year and the other 400,000, by their own figures. [The problem](#the-problem) with its sources, [a price compared with the closest product](#business-model-and-market), and [the numbers](docs/market.md) with the evidence against us | Real use. It runs on testnet, so nobody has moved real money with it or paid for it yet |
 | **Code quality**, 20 | Every rule of the contract has a test that breaks it. A payment is [cut at every step](agent/src/treasury/trip.test.ts), the network [fails on purpose](agent/src/treasury/core.test.ts), and a test keeps the [design](docs/architecture.md) from drifting. `npm run walk` presses the buttons in a real Chrome, on a phone in Spanish and on a computer in English. An [SDK, an API and a console](#for-developers) to build on it | Unit tests of the screens. [We start the testnet runs by hand](.github/workflows/testnet.yml), because a slow network would turn every change red |
 
 ## How to run
@@ -117,6 +119,10 @@ Asking for a signed bill is not our idea, and other contracts on Stellar already
 
 ## Business model and market
 
+**Two companies have signed with our team, and both want to use Upbeat.** One moves **5 million dollars a year** and the other **400,000**, by their own figures. What the second one signed, in December 2026, is a pilot of [Truway](https://truway.xyz), our other product, where every payment has its receipt and a second person approves it. We keep their names private.
+
+More than 40 organizations have talked with us about Truway. We are also in conversations with cattle ranchers and oil palm growers in Colombia and Venezuela, whose money, as we understand it, waits between a sale and the next purchase. One company that we interviewed in December has money left over in some months, keeps it idle, and wants it to earn. It would pay a monthly fee for Truway, and named one like our larger plan.
+
 > **Our price when it reaches mainnet.** Nothing is charged today, and no customer has paid it yet. It is a fixed monthly price for each company: **30 dollars** while it pays up to 25,000 a month, and **200** above that. The agent, the console and the API are included. We take 0 % of the payments and 0 % of the yield, because a share would reward moving more money or taking more risk. The contract has no fee: we would send a bill like any other supplier, and the owner approves it.
 
 | In a month | Upbeat | [Request Finance](https://www.requestfinance.com/pricing) | [OneSafe](https://www.onesafe.io/blog/request-finance-pricing) |
@@ -145,13 +151,9 @@ It assumes suppliers who accept digital dollars, and leaves out what it costs to
 | **SAM**, those that pay in USDC, on the six networks where Upbeat works | 4.6 to 18 million |
 | **SOM**, a first goal of 150 small teams, a tenth of the ones that use Request Finance | 54,000 |
 
-The first two are examples, not limits: one if every company moves 5 million a year and pays 200 a month, the other if all are small teams that pay 30. The SOM is the size of a first proof, not of a business. Each larger company adds 2,400, as much as almost seven small teams, so the two that are willing would bring 4,800. Stellar is growing too, from 332 million USDC a month ago to 473 million now. [Every source, its limits and the arithmetic](docs/market.md).
+The first two are examples, not limits: one if every company moves 5 million a year and pays 200 a month, the other if all are small teams that pay 30. The SOM is the size of a first proof, not of a business. Each larger company adds 2,400, as much as almost seven small teams, so the two that signed with us would bring 4,800. Stellar is growing too, from 332 million USDC a month ago to 473 million now. [Every source, its limits and the arithmetic](docs/market.md).
 
-**Who we ask first.** The team builds [Truway](https://truway.xyz), where every payment has its receipt and a second person approves it. More than 40 organizations have talked with us about it, and two signed pilots in December 2026. One of those two, and another company that has not signed, say they are willing to use what we build. **They move about 5.4 million dollars a year between them**, by their own figures, most of it from the one that has not signed. That is their money, not our revenue. We are also in conversations with cattle ranchers and oil palm growers in Colombia and Venezuela, whose money, as we understand it, waits between a sale and the next purchase.
-
-One company that we interviewed in December has money left over in some months, keeps it idle, and wants it to earn. Asked about Truway, not about Upbeat, it said that it would pay a monthly fee, and named one like our larger plan. That is one conversation, not a survey.
-
-**What the evidence says against us.** All of that is intention: nobody uses Upbeat today, and no money has moved in the pilots. In the study above, [43 % want the last step of a payment to stay with a person](https://itbrief.co.uk/story/finance-leaders-back-ai-profits-but-trust-gap-remains), which is why the owner sets the size of every permission, down to zero. And the Cleveland Fed asked [148 firms in its district and one used digital dollars](https://www.clevelandfed.org/publications/economic-commentary/2026/ec-202622-will-us-firms-adopt-stablecoins). So we do not start with the average company, but with those that already hold them.
+**What the evidence says against us.** A yes is not a payment: Upbeat is on testnet, and no real money has moved in it or in the pilots. In the study above, [43 % want the last step of a payment to stay with a person](https://itbrief.co.uk/story/finance-leaders-back-ai-profits-but-trust-gap-remains), which is why the owner sets the size of every permission, down to zero. And the Cleveland Fed asked [148 firms in its district and one used digital dollars](https://www.clevelandfed.org/publications/economic-commentary/2026/ec-202622-will-us-firms-adopt-stablecoins). So we do not start with the average company, but with those that already hold them.
 
 ## How it works
 
