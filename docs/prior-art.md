@@ -23,12 +23,16 @@ Agents with limits are not a new idea on Stellar, and we did not invent it:
 
 Asking for a signed bill is not our idea. The [x402 extension for offers and receipts](https://docs.x402.org/extensions/offer-receipt) lets a service sign what it charges, [AP2](https://ap2-protocol.org/ap2/specification/), started by Google, has the shop sign each purchase, and [ERC-8409](https://eips.ethereum.org/EIPS/eip-8409), a draft, defines a signed quote on Ethereum. As we read them, they leave a proof of what was asked, and none of them makes the payer's contract refuse without it. That refusal is what [our experiment](adr/0010-bills-signed-by-the-supplier.md) tries on Stellar.
 
-On 29 December 2026 we looked for another contract on Stellar that refuses a bill its supplier did not sign:
+Contracts on Stellar already check signed bills. We read the code of these three on 29 December 2026:
 
-- In [Raven](https://raven.stellar.org), with several searches over projects, repositories and 1,493 hackathon entries. The nearest are about something else: [ProofPay](https://dorahacks.io/buidl/45883) and [BatchGuard](https://dorahacks.io/buidl/46476) release money when a private proof is right.
-- Raven has no entries of this event yet, so we also looked for signatures in the README of eleven projects about bills or treasuries on GitHub, most of them from this event. None says that its contract asks for a bill signed by the supplier.
-- The nearest of all is [Rollcall](https://github.com/tokyob12/Stellar-Rollcall), from this event: whoever gets paid signs **where** they want the money, once, and its contract on Stellar checks that signature. The amounts come from the company, and approvers sign them. In our experiment the supplier signs **how much, for which bill and until when**, each time, because the thief we worry about has the agent's key and a real supplier's address.
+- [Waxbill](https://github.com/oopsitsfay/waxbill), from this month: the merchant signs each invoice, and `pay_invoice` refuses one that was altered. It protects a customer, who approves the payment, and the money goes into the merchant's own contract.
+- [Relief Chain](https://github.com/ejay-detera/relief-chain), from July: a shop gets paid from an aid fund with an invoice that the shop signed, and only if the person who receives the aid approves it. The contract holds the money and pays an approved shop, so it is the nearest to ours.
+- [Shade](https://github.com/ShadeProtocol/shade-stellar-contract), a payment gateway: a merchant can create an invoice with a signature that the contract checks.
 
-We found none. It is a search and not a proof, and somebody may have built it with other words.
+And [Rollcall](https://github.com/tokyob12/Stellar-Rollcall), from this event, checks a signature of whoever gets paid on **where** they want the money, once. The amounts come from the company.
+
+In all of them a person approves the payment. In our experiment **an agent** orders it, and we suppose that its key was stolen. The supplier's signature is the brake: the gate reads from it who to pay, so there is no field where a thief can write another address. The supplier signs with the wallet they already have on another network, and gets paid there.
+
+We did not find that combination in [Raven](https://raven.stellar.org), with several searches over projects, repositories and 1,493 hackathon entries, nor in the README of eleven projects about bills or treasuries on GitHub. Raven has no entries of this event yet. It is a search and not a proof: our first one missed Waxbill and Relief Chain.
 
 Most of them protect what an agent **spends**, and each of the newest ones covers a part of the rest. What Upbeat adds is in the [README](../README.md#what-already-exists-and-what-we-add).

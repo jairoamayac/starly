@@ -6,15 +6,16 @@ Checked on 28 and 29 December 2026. "Read" means we opened the source itself. Wh
 
 | | Calculation | Result |
 |---|---|---|
-| TAM | 226,000,000,000 × 0.10 % | 226,000,000 a year |
-| In USDC, on every network | 226,000,000,000 × 20 % × 0.10 % | 45,200,000 a year |
-| SAM, on the six networks where Upbeat pays | 45,200,000,000 × 14,750,261,879 ÷ 69,176,677,267 × 0.10 % | 9,640,000 a year |
-| Of that, what corresponds to Stellar today | 45,200,000,000 × 472,807,872 ÷ 69,176,677,267 × 0.10 % | 309,000 a year |
-| One team | 23,800,000 a month × 12 ÷ 1,500 teams | 190,400 a year in payments |
-| What that team would pay | 12 × (30 + 0.10 % × (15,867 − 10,000)) | 430 a year |
-| SOM | 150 teams × 430.40 | 64,560 a year |
+| Payments in the TAM | 226,000,000,000 | 226,000,000,000 a year |
+| Payments in the SAM: in USDC, on the six networks where Upbeat works | 226,000,000,000 × 20 % × 14,750,261,879 ÷ 69,176,677,267 | 9,637,812,000 a year |
+| One small team | 23,800,000 a month × 12 ÷ 1,500 teams | 190,400 a year in payments |
+| TAM, if every company moves 5 million and pays 200 a month | 226,000,000,000 ÷ 5,000,000 × 2,400 | 108,480,000 a year |
+| TAM, if all are small teams that pay 30 a month | 226,000,000,000 ÷ 190,400 × 360 | 427,311,000 a year |
+| SAM, the same two ways | 9,637,812,000 ÷ 5,000,000 × 2,400, and ÷ 190,400 × 360 | 4,626,000 and 18,223,000 a year |
+| Of that, what corresponds to Stellar today | 45,200,000,000 × 472,807,872 ÷ 69,176,677,267, the same two ways | 148,000 and 584,000 a year |
+| SOM | 150 small teams × 360 | 54,000 a year |
 
-All of them measure what Upbeat would earn at a price that is still a draft: 30 dollars a month with 10,000 dollars of payments included, and 0.10 % above that. The TAM and the SAM count only the 0.10 %, without the monthly fee, because we do not know how many companies there are behind those payments.
+All of them measure what Upbeat would earn at a price that is still a draft: 30 dollars a month for a company that pays up to 25,000 a month, and 200 above that. Nobody publishes how many companies there are behind those payments, so we divide the payments by two sizes of company and show both results.
 
 ### What one team would gain
 
@@ -25,33 +26,37 @@ An invented team, with real rates: 60,000 dollars that wait and 10 payments abro
 | The money that waits, at a bank | 60,000 × 0.07 % | 42 a year |
 | The same, in Blend's USDC pool on Stellar | 60,000 × 1.235 % and × 6.031 % | 741 and 3,618 a year |
 | 120 wires | 120 × 40 | 4,800 a year |
-| 120 payments with Upbeat | 12 × (30 + 0.10 % × 10,000) + 120 × 0.087 | 490 a year |
+| 120 payments with Request Finance, 20,000 a month | 10 × 50 billed yearly, or 12 × 50 | 500 or 600 a year |
+| 120 payments with Upbeat | 12 × 30 + 120 × 0.087 | 370 a year |
+
+The yield has a limit that we have to say. If 150 teams put 60,000 each to work, that is 9 million, and the pool held 4.1 million on 29 December. More money makes the rate fall: it was 1.2 % on 24 December, with 14.5 million in the pool, and 6.0 % the day after, with 3.3. So the agent compares several places, and our price does not depend on the yield.
 
 ## The price, and why
 
-We compared four ways to charge, for three sizes of company. Dollars a year:
+We compared five ways to charge, for three sizes of company. Dollars a year:
 
 | | A team that pays 190,400 | A company that pays 400,000 | A company that pays 5 million | What goes wrong |
 |---|---|---|---|---|
 | A flat fee of 30 a month | 360 | 360 | 360 | The largest pays the same as the smallest |
-| 0.30 % of each payment, our first idea | 571 | 1,200 | 15,000 | The closest product charges the largest 7,200, so it would not choose us |
+| 0.30 % of each payment, our first idea | 571 | 1,200 | 15,000 | Request Finance charges the largest 6,000 to 7,200, and others send digital dollars for a flat fee |
+| 30 a month with 10,000 included, and 0.10 % above | 430 | 640 | 5,240 | Nobody knows the bill in advance, and we would earn more when the agent pays more |
 | 10 cents for each signature, 20 payments a month | 24 | 24 | 24 | Companies make few and large payments. It fits a wallet, not a treasury |
-| **30 a month with 10,000 included, and 0.10 % above** | 430 | 640 | 5,240 | From 580,000 a month it costs more than the closest product. Those would need a price of their own |
+| **30 a month up to 25,000 in payments a month, and 200 above** | 360 | 2,400 | 2,400 | It jumps at once. A company just above 25,000 feels it most |
 
-What others charge:
+What others charge, read on 29 December 2026:
 
-| Product | Price | Read? |
-|---|---|---|
-| Request Finance, bills and payroll in digital dollars, the closest | 50 a month for up to 25,000 in payments, 300 for up to 250,000, 600 for up to a million. Access to the API starts in the plan of 600 | In [OneSafe](https://www.onesafe.io/blog/request-finance-pricing), a competitor, on 24 December 2026. The official page refuses automated reading, and [another review](https://stablecoininsider.org/request-finance-review/) gives the same plans without those limits |
-| OneSafe, accounts for companies in digital dollars | 29 and 99 a month | The same page |
-| Turnkey, wallets for agents | 10 cents for each signature, down to 0.15 cents, or 99 a month | [Yes](https://www.turnkey.com/pricing) |
-| Mercury, a bank account for startups | 0, 29.90 and 299 a month | [Yes](https://mercury.com/pricing) |
-| Safe, shared accounts | 189 and 669 euros a month | [Yes](https://safe.global/pricing) |
-| Rho, cash that earns | 0.15 % to 0.60 % a year of what is invested | [Yes](https://www.rho.co/help-center/treasury) |
+| Product | Price |
+|---|---|
+| [Request Finance](https://www.requestfinance.com/pricing), bills and payroll in digital dollars, the closest | 50 a month for up to 25,000 in payments, 300 for up to 250,000, 600 for up to a million. Two months free if billed yearly. The API starts in the plan of 600. Its page announces "yield rewards" as something to come |
+| OneSafe, accounts for companies in digital dollars | 29 and 99 a month, and sending USDC is free in both. In [its own comparison](https://www.onesafe.io/blog/request-finance-pricing), of 24 December |
+| [Turnkey](https://www.turnkey.com/pricing), wallets for agents | 25 signatures a month free and then 10 cents each, or 99 a month and 5 cents each. Down to 0.15 cents for the largest |
+| [Mercury](https://mercury.com/pricing), a bank account for startups | 0, 29.90 and 299 a month |
+| [Safe](https://safe.global/pricing), shared accounts | 189 and 669 euros a month |
+| [Rho](https://www.rho.co/help-center/treasury), cash that earns | 0.15 % to 0.60 % a year of what is invested |
 
-A fee plus a part that grows with use is also the most common way to charge: 37 % of 230 software and AI companies, from 25 % a year before ([Growth Unhinged](https://www.growthunhinged.com/p/the-state-of-b2b-monetization-in-2026), April and May 2026).
+So sending digital dollars is close to free, and nobody will pay us a percentage for it. The price has to rest on what those two do not offer, as far as we found: an agent inside limits that a contract enforces, idle money that earns, and an API from the first plan.
 
-**What a customer told us.** One company that we interviewed in December 2026 called 0.1 % to 0.2 % of each movement acceptable, up to 0.5 % payable, and 0.7 % the ceiling, and said that it would pay a monthly fee. We asked about Truway, our other product, and not about Upbeat. It is one conversation.
+**What a customer told us.** One company that we interviewed in December 2026 said that it would pay a monthly fee, and named one like our larger plan. It also accepted a small percentage of each movement. We asked about Truway, our other product, and not about Upbeat. It is one conversation.
 
 **What we do not know.** If anybody pays it. The first company that pays 30 dollars will say more than this table.
 
