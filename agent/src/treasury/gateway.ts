@@ -107,7 +107,16 @@ export function createGateway({ upbeat, agents, adminKey, store, now = Date.now 
     }));
 
   const routes: Record<string, Route> = {
-    "GET /v1/treasuries/{id}": { can: "read", run: (c) => ok(treasury(c.id).state()) },
+    "GET /v1/treasuries/{id}": {
+      can: "read",
+      run: async (c) => {
+        const state = await treasury(c.id).state();
+        if (!c.by) return ok(state);
+        const { maxPayment, daily, networks, id } = c.by,
+          leftToday = daily === null ? null : Math.max(0, daily - spent(project(c.id), now(), { key: id }));
+        return ok({ ...state, yourKey: { maxPayment, daily, leftToday, networks } });
+      },
+    },
     "GET /v1/treasuries/{id}/activity": { can: "read", run: (c) => ok(treasury(c.id).activity()) },
     "GET /v1/treasuries/{id}/risk": {
       can: "read",

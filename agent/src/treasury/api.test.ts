@@ -202,6 +202,10 @@ test("what was refused gives its room back; what has no answer keeps it", async 
   assert.deepEqual([late.status, late.body.error.tx], [504, "abc"]);
   assert.equal(await used(), 40);
   assert.equal((await pay(20, "B")).body.error.code, "over_key_day");
+  // And the key can read what is left for it. The owner's look has nothing of a key.
+  const { yourKey } = (await ask("GET", HOME, undefined, k.secret)).body;
+  assert.deepEqual([yourKey.daily, yourKey.leftToday], [50, 10]);
+  assert.equal((await ask("GET", HOME)).body.yourKey, undefined);
   // The same bill again fits in its own room, whatever the letters of the address.
   mode = "already_paid";
   assert.equal((await ask("POST", PAY, bill(40, "A", { to: TO.toLowerCase() }), k.secret)).status, 200);

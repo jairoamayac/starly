@@ -132,9 +132,7 @@
                     "maxLength": 40
                   }
                 },
-                "required": [
-                  "name"
-                ]
+                "required": ["name"]
               },
               "example": {
                 "name": "Treasury of my company"
@@ -157,10 +155,7 @@
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "id",
-                    "name"
-                  ]
+                  "required": ["id", "name"]
                 }
               }
             }
@@ -216,9 +211,7 @@
             }
           }
         },
-        "tags": [
-          "Manage"
-        ]
+        "tags": ["Manage"]
       }
     },
     "/v1/treasuries/{id}/payments/check": {
@@ -248,14 +241,7 @@
                 "properties": {
                   "network": {
                     "type": "string",
-                    "enum": [
-                      "stellar",
-                      "base",
-                      "solana",
-                      "arc",
-                      "arbitrum",
-                      "avalanche"
-                    ],
+                    "enum": ["stellar", "base", "solana", "arc", "arbitrum", "avalanche"],
                     "default": "stellar"
                   },
                   "to": {
@@ -283,11 +269,7 @@
                     "description": "With a signature: the last second it can be paid, as the supplier signed it"
                   }
                 },
-                "required": [
-                  "to",
-                  "amount",
-                  "reference"
-                ]
+                "required": ["to", "amount", "reference"]
               },
               "example": {
                 "network": "base",
@@ -395,14 +377,7 @@
                 "properties": {
                   "network": {
                     "type": "string",
-                    "enum": [
-                      "stellar",
-                      "base",
-                      "solana",
-                      "arc",
-                      "arbitrum",
-                      "avalanche"
-                    ],
+                    "enum": ["stellar", "base", "solana", "arc", "arbitrum", "avalanche"],
                     "default": "stellar"
                   },
                   "to": {
@@ -430,11 +405,7 @@
                     "description": "With a signature: the last second it can be paid, as the supplier signed it"
                   }
                 },
-                "required": [
-                  "to",
-                  "amount",
-                  "reference"
-                ]
+                "required": ["to", "amount", "reference"]
               },
               "example": {
                 "network": "base",
@@ -569,14 +540,7 @@
                 "properties": {
                   "network": {
                     "type": "string",
-                    "enum": [
-                      "stellar",
-                      "base",
-                      "solana",
-                      "arc",
-                      "arbitrum",
-                      "avalanche"
-                    ],
+                    "enum": ["stellar", "base", "solana", "arc", "arbitrum", "avalanche"],
                     "default": "stellar"
                   },
                   "to": {
@@ -590,10 +554,7 @@
                     "description": "The invoice number of that bill"
                   }
                 },
-                "required": [
-                  "to",
-                  "reference"
-                ]
+                "required": ["to", "reference"]
               },
               "example": {
                 "network": "base",
@@ -613,9 +574,7 @@
                   "properties": {
                     "status": {
                       "type": "string",
-                      "enum": [
-                        "already_paid"
-                      ]
+                      "enum": ["already_paid"]
                     },
                     "network": {
                       "type": "string"
@@ -1048,14 +1007,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": [
-                "stellar",
-                "base",
-                "solana",
-                "arc",
-                "arbitrum",
-                "avalanche"
-              ]
+              "enum": ["stellar", "base", "solana", "arc", "arbitrum", "avalanche"]
             },
             "description": "Adds a link to the arrival"
           }
@@ -1158,9 +1110,7 @@
                     "description": "The signed transaction"
                   }
                 },
-                "required": [
-                  "xdr"
-                ]
+                "required": ["xdr"]
               },
               "example": {
                 "xdr": "AAAA…"
@@ -1183,10 +1133,7 @@
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "tx",
-                    "link"
-                  ]
+                  "required": ["tx", "link"]
                 },
                 "example": {
                   "tx": "9f…",
@@ -1393,12 +1340,7 @@
                         "type": "number"
                       }
                     },
-                    "required": [
-                      "id",
-                      "name",
-                      "canMove",
-                      "keys"
-                    ]
+                    "required": ["id", "name", "canMove", "keys"]
                   }
                 }
               }
@@ -1455,9 +1397,7 @@
             }
           }
         },
-        "tags": [
-          "Manage"
-        ]
+        "tags": ["Manage"]
       }
     },
     "/v1/treasuries/{id}/keys": {
@@ -1543,9 +1483,7 @@
             }
           }
         },
-        "tags": [
-          "Manage"
-        ]
+        "tags": ["Manage"]
       },
       "post": {
         "operationId": "createKey",
@@ -1573,15 +1511,8 @@
               },
               "example": {
                 "name": "Payroll",
-                "can": [
-                  "read",
-                  "check",
-                  "pay"
-                ],
-                "networks": [
-                  "base",
-                  "stellar"
-                ],
+                "can": ["read", "check", "pay"],
+                "networks": ["base", "stellar"],
                 "maxPayment": 50,
                 "daily": 200
               }
@@ -1650,9 +1581,7 @@
             }
           }
         },
-        "tags": [
-          "Manage"
-        ]
+        "tags": ["Manage"]
       }
     },
     "/v1/treasuries/{id}/keys/{key}": {
@@ -1777,9 +1706,7 @@
             }
           }
         },
-        "tags": [
-          "Manage"
-        ]
+        "tags": ["Manage"]
       }
     },
     "/v1/treasuries/{id}/usage": {
@@ -1862,9 +1789,7 @@
             }
           }
         },
-        "tags": [
-          "Manage"
-        ]
+        "tags": ["Manage"]
       }
     },
     "/v1/treasuries/{id}/networks": {
@@ -1950,9 +1875,7 @@
             }
           }
         },
-        "tags": [
-          "Manage"
-        ]
+        "tags": ["Manage"]
       }
     },
     "/v1/treasuries/{id}/networks/{network}": {
@@ -1978,14 +1901,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "enum": [
-                "stellar",
-                "base",
-                "solana",
-                "arc",
-                "arbitrum",
-                "avalanche"
-              ]
+              "enum": ["stellar", "base", "solana", "arc", "arbitrum", "avalanche"]
             }
           }
         ],
@@ -2066,9 +1982,7 @@
             }
           }
         },
-        "tags": [
-          "Manage"
-        ]
+        "tags": ["Manage"]
       }
     }
   },
@@ -2097,15 +2011,10 @@
                 "type": "string"
               }
             },
-            "required": [
-              "code",
-              "message"
-            ]
+            "required": ["code", "message"]
           }
         },
-        "required": [
-          "error"
-        ]
+        "required": ["error"]
       },
       "Treasury": {
         "type": "object",
@@ -2138,12 +2047,7 @@
                 "type": "number"
               }
             },
-            "required": [
-              "total",
-              "ready",
-              "working",
-              "earned"
-            ]
+            "required": ["total", "ready", "working", "earned"]
           },
           "limits": {
             "type": "object",
@@ -2176,14 +2080,7 @@
                 "type": "string"
               }
             },
-            "required": [
-              "cap",
-              "periodSeconds",
-              "minIdle",
-              "used",
-              "left",
-              "resetsAt"
-            ]
+            "required": ["cap", "periodSeconds", "minIdle", "used", "left", "resetsAt"]
           },
           "recipients": {
             "type": "array",
@@ -2203,12 +2100,7 @@
                   "type": "boolean"
                 }
               },
-              "required": [
-                "network",
-                "to",
-                "name",
-                "allowed"
-              ]
+              "required": ["network", "to", "name", "allowed"]
             }
           },
           "places": {
@@ -2229,41 +2121,23 @@
                   "type": "number"
                 },
                 "yearlyRate": {
-                  "type": [
-                    "number",
-                    "null"
-                  ]
+                  "type": ["number", "null"]
                 },
                 "kind": {
                   "type": "string",
-                  "enum": [
-                    "Blend",
-                    "Defindex"
-                  ]
+                  "enum": ["Blend", "Defindex"]
                 },
                 "address": {
                   "type": "string"
                 },
                 "available": {
-                  "type": [
-                    "number",
-                    "null"
-                  ]
+                  "type": ["number", "null"]
                 },
                 "lentOut": {
-                  "type": [
-                    "number",
-                    "null"
-                  ]
+                  "type": ["number", "null"]
                 }
               },
-              "required": [
-                "id",
-                "name",
-                "allowed",
-                "amount",
-                "yearlyRate"
-              ]
+              "required": ["id", "name", "allowed", "amount", "yearlyRate"]
             }
           },
           "ifAgentKeyIsStolen": {
@@ -2279,17 +2153,32 @@
                 "type": "number"
               }
             },
-            "required": [
-              "toStrangers",
-              "toRecipientsNow",
-              "toRecipientsAfterReset"
-            ]
+            "required": ["toStrangers", "toRecipientsNow", "toRecipientsAfterReset"]
+          },
+          "yourKey": {
+            "type": "object",
+            "description": "Only with an API key: its own limits, inside those of the treasury. The smaller one counts. Null means that only the treasury's limit applies.",
+            "properties": {
+              "maxPayment": {
+                "type": ["number", "null"]
+              },
+              "daily": {
+                "type": ["number", "null"]
+              },
+              "leftToday": {
+                "type": ["number", "null"]
+              },
+              "networks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": ["maxPayment", "daily", "leftToday", "networks"]
           },
           "dollar": {
-            "type": [
-              "object",
-              "null"
-            ],
+            "type": ["object", "null"],
             "properties": {
               "usd": {
                 "type": "number"
@@ -2333,22 +2222,14 @@
             "type": "number"
           }
         },
-        "required": [
-          "allowed",
-          "code",
-          "reason",
-          "fee"
-        ]
+        "required": ["allowed", "code", "reason", "fee"]
       },
       "Paid": {
         "type": "object",
         "properties": {
           "status": {
             "type": "string",
-            "enum": [
-              "paid",
-              "already_paid"
-            ]
+            "enum": ["paid", "already_paid"]
           },
           "tx": {
             "type": "string"
@@ -2374,17 +2255,11 @@
                   "type": "string"
                 }
               },
-              "required": [
-                "from",
-                "amount",
-                "tx"
-              ]
+              "required": ["from", "amount", "tx"]
             }
           }
         },
-        "required": [
-          "status"
-        ]
+        "required": ["status"]
       },
       "NotPaid": {
         "type": "object",
@@ -2402,24 +2277,14 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "status",
-          "code",
-          "reason",
-          "retry"
-        ]
+        "required": ["status", "code", "reason", "retry"]
       },
       "Arrival": {
         "type": "object",
         "properties": {
           "state": {
             "type": "string",
-            "enum": [
-              "sent",
-              "confirmed",
-              "arrived",
-              "failed"
-            ]
+            "enum": ["sent", "confirmed", "arrived", "failed"]
           },
           "tx": {
             "type": "string"
@@ -2428,20 +2293,14 @@
             "type": "string"
           }
         },
-        "required": [
-          "state"
-        ]
+        "required": ["state"]
       },
       "Review": {
         "type": "object",
         "properties": {
           "do": {
             "type": "string",
-            "enum": [
-              "allocate",
-              "recall",
-              "wait"
-            ]
+            "enum": ["allocate", "recall", "wait"]
           },
           "code": {
             "type": "string"
@@ -2465,11 +2324,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "do",
-          "code",
-          "reason"
-        ]
+        "required": ["do", "code", "reason"]
       },
       "Activity": {
         "type": "object",
@@ -2505,11 +2360,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "kind",
-          "at",
-          "tx"
-        ]
+        "required": ["kind", "at", "tx"]
       },
       "Unsigned": {
         "type": "object",
@@ -2524,11 +2375,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "xdr",
-          "signer",
-          "networkPassphrase"
-        ]
+        "required": ["xdr", "signer", "networkPassphrase"]
       },
       "OwnerAction": {
         "type": "object",
@@ -2550,14 +2397,7 @@
           },
           "network": {
             "type": "string",
-            "enum": [
-              "stellar",
-              "base",
-              "solana",
-              "arc",
-              "arbitrum",
-              "avalanche"
-            ]
+            "enum": ["stellar", "base", "solana", "arc", "arbitrum", "avalanche"]
           },
           "to": {
             "type": "string"
@@ -2603,18 +2443,13 @@
           },
           "kind": {
             "type": "string",
-            "enum": [
-              "Blend",
-              "Defindex"
-            ]
+            "enum": ["Blend", "Defindex"]
           },
           "address": {
             "type": "string"
           }
         },
-        "required": [
-          "do"
-        ]
+        "required": ["do"]
       },
       "Outlook": {
         "type": "object",
@@ -2649,10 +2484,7 @@
             "description": "What could be brought back this minute"
           },
           "biggest": {
-            "type": [
-              "object",
-              "null"
-            ],
+            "type": ["object", "null"],
             "properties": {
               "name": {
                 "type": "string"
@@ -2686,13 +2518,7 @@
             "type": "array",
             "items": {
               "type": "string",
-              "enum": [
-                "read",
-                "check",
-                "pay",
-                "review",
-                "prepare"
-              ]
+              "enum": ["read", "check", "pay", "review", "prepare"]
             },
             "description": "New keys start with read and check"
           },
@@ -2700,29 +2526,16 @@
             "type": "array",
             "items": {
               "type": "string",
-              "enum": [
-                "stellar",
-                "base",
-                "solana",
-                "arc",
-                "arbitrum",
-                "avalanche"
-              ]
+              "enum": ["stellar", "base", "solana", "arc", "arbitrum", "avalanche"]
             },
             "description": "Where it may pay. New keys start with none"
           },
           "maxPayment": {
-            "type": [
-              "number",
-              "null"
-            ],
+            "type": ["number", "null"],
             "description": "Most per payment. Null leaves the contract's limit"
           },
           "daily": {
-            "type": [
-              "number",
-              "null"
-            ],
+            "type": ["number", "null"],
             "description": "Most in 24 hours"
           },
           "perMinute": {
@@ -2732,16 +2545,11 @@
             "default": 60
           },
           "expiresAt": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           }
         },
-        "required": [
-          "name"
-        ]
+        "required": ["name"]
       },
       "KeyChange": {
         "type": "object",
@@ -2754,13 +2562,7 @@
             "type": "array",
             "items": {
               "type": "string",
-              "enum": [
-                "read",
-                "check",
-                "pay",
-                "review",
-                "prepare"
-              ]
+              "enum": ["read", "check", "pay", "review", "prepare"]
             },
             "description": "New keys start with read and check"
           },
@@ -2768,29 +2570,16 @@
             "type": "array",
             "items": {
               "type": "string",
-              "enum": [
-                "stellar",
-                "base",
-                "solana",
-                "arc",
-                "arbitrum",
-                "avalanche"
-              ]
+              "enum": ["stellar", "base", "solana", "arc", "arbitrum", "avalanche"]
             },
             "description": "Where it may pay. New keys start with none"
           },
           "maxPayment": {
-            "type": [
-              "number",
-              "null"
-            ],
+            "type": ["number", "null"],
             "description": "Most per payment. Null leaves the contract's limit"
           },
           "daily": {
-            "type": [
-              "number",
-              "null"
-            ],
+            "type": ["number", "null"],
             "description": "Most in 24 hours"
           },
           "perMinute": {
@@ -2800,19 +2589,12 @@
             "default": 60
           },
           "expiresAt": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "state": {
             "type": "string",
-            "enum": [
-              "on",
-              "paused",
-              "revoked"
-            ],
+            "enum": ["on", "paused", "revoked"],
             "description": "Revoked is for good"
           }
         },
@@ -2832,13 +2614,7 @@
             "type": "array",
             "items": {
               "type": "string",
-              "enum": [
-                "read",
-                "check",
-                "pay",
-                "review",
-                "prepare"
-              ]
+              "enum": ["read", "check", "pay", "review", "prepare"]
             },
             "description": "New keys start with read and check"
           },
@@ -2846,29 +2622,16 @@
             "type": "array",
             "items": {
               "type": "string",
-              "enum": [
-                "stellar",
-                "base",
-                "solana",
-                "arc",
-                "arbitrum",
-                "avalanche"
-              ]
+              "enum": ["stellar", "base", "solana", "arc", "arbitrum", "avalanche"]
             },
             "description": "Where it may pay. New keys start with none"
           },
           "maxPayment": {
-            "type": [
-              "number",
-              "null"
-            ],
+            "type": ["number", "null"],
             "description": "Most per payment. Null leaves the contract's limit"
           },
           "daily": {
-            "type": [
-              "number",
-              "null"
-            ],
+            "type": ["number", "null"],
             "description": "Most in 24 hours"
           },
           "perMinute": {
@@ -2878,10 +2641,7 @@
             "default": 60
           },
           "expiresAt": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time"
           },
           "hint": {
@@ -2898,22 +2658,13 @@
             "type": "boolean"
           },
           "lastUsedAt": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "spentToday": {
             "type": "number"
           }
         },
-        "required": [
-          "id",
-          "name",
-          "can",
-          "networks",
-          "state"
-        ]
+        "required": ["id", "name", "can", "networks", "state"]
       },
       "NewKey": {
         "allOf": [
@@ -2928,9 +2679,7 @@
                 "description": "Shown only this time"
               }
             },
-            "required": [
-              "secret"
-            ]
+            "required": ["secret"]
           }
         ]
       },
@@ -2941,17 +2690,11 @@
             "type": "boolean"
           },
           "maxPayment": {
-            "type": [
-              "number",
-              "null"
-            ],
+            "type": ["number", "null"],
             "description": "Most per payment, for every key"
           },
           "daily": {
-            "type": [
-              "number",
-              "null"
-            ],
+            "type": ["number", "null"],
             "description": "Most in 24 hours, for every key"
           }
         },
@@ -2962,43 +2705,24 @@
         "properties": {
           "network": {
             "type": "string",
-            "enum": [
-              "stellar",
-              "base",
-              "solana",
-              "arc",
-              "arbitrum",
-              "avalanche"
-            ]
+            "enum": ["stellar", "base", "solana", "arc", "arbitrum", "avalanche"]
           },
           "on": {
             "type": "boolean"
           },
           "maxPayment": {
-            "type": [
-              "number",
-              "null"
-            ],
+            "type": ["number", "null"],
             "description": "Most per payment"
           },
           "daily": {
-            "type": [
-              "number",
-              "null"
-            ],
+            "type": ["number", "null"],
             "description": "Most in 24 hours"
           },
           "spentToday": {
             "type": "number"
           }
         },
-        "required": [
-          "network",
-          "on",
-          "maxPayment",
-          "daily",
-          "spentToday"
-        ]
+        "required": ["network", "on", "maxPayment", "daily", "spentToday"]
       },
       "Usage": {
         "type": "object",
@@ -3015,10 +2739,7 @@
             "description": "The last 300, newest first"
           }
         },
-        "required": [
-          "days",
-          "calls"
-        ]
+        "required": ["days", "calls"]
       }
     }
   }

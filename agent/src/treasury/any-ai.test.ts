@@ -99,12 +99,14 @@ test("a full free plan is waited out, and the key never comes back in an error",
   p.close();
 });
 
-test("without a chosen model it takes a small one that exists today, or asks", async () => {
+test("without a chosen model it takes a small one that answers today, or asks", async () => {
   const p = await provider([
-    { body: { data: [{ id: "whisper" }, { id: "openai/gpt-oss-120b" }] } },
+    { body: { data: [{ id: "whisper" }, { id: "openai/gpt-oss-120b" }, { id: "llama-4-70b" }] } },
+    { status: 503, body: { error: "high demand" } },
+    say("ok"),
     { body: { data: [{ id: "whisper" }] } },
   ]);
-  assert.equal(await modelOf(p.ai), "openai/gpt-oss-120b");
+  assert.equal(await modelOf(p.ai), "llama-4-70b");
   await assert.rejects(modelOf(p.ai), /AI_MODEL.*whisper/);
   assert.equal(await modelOf({ ...p.ai, model: "mine" }), "mine");
   p.close();

@@ -7,7 +7,7 @@ const DOORS: Record<string, { url: string; models: RegExp[] }> = {
   openai: { url: "https://api.openai.com/v1", models: [/^gpt-[\d.]+-mini$/, /^gpt-[\d.]+$/, /^gpt-4o-mini$/] },
   gemini: {
     url: "https://generativelanguage.googleapis.com/v1beta/openai",
-    models: [/^(models\/)?gemini-flash-latest$/, /^(models\/)?gemini-[\d.]+-flash$/],
+    models: [/gemini-flash-latest$/, /gemini-[\d.]+-flash$/, /gemini-flash-lite-latest$/, /gemini-[\d.]+-flash-lite$/],
   },
   groq: { url: "https://api.groq.com/openai/v1", models: [/gpt-oss-120b$/, /llama-[\d.]+-70b/] },
   openrouter: { url: "https://openrouter.ai/api/v1", models: [/^openai\/gpt-[\d.]+-mini$/, /gpt-oss-120b$/] },
@@ -32,37 +32,40 @@ export function aiFrom(env: Env): AnyAi | null {
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-/** Free plans allow few calls a minute, so a "too many" is waited out. */
-async function call(ai: AnyAi, path: string, body?: unknown, pause = wait): Promise<any> {
-  for (let left = 6; ; left--) {
+/** Free plans allow few calls a minute and models fill up, so a "not now" or a silence is waited out. */
+async function call(ai: AnyAi, path: string, body?: unknown, pause = wait, tries = 6): Promise<any> {
+  for (let left = tries; ; left--) {
     const r = await fetch(ai.url + path, {
       method: body ? "POST" : "GET",
       headers: { authorization: `Bearer ${ai.key}`, "content-type": "application/json" },
       body: body ? JSON.stringify(body) : undefined,
       redirect: "error", // the key does not follow anybody to another place
-      signal: AbortSignal.timeout(120_000),
-    });
-    if (r.ok) return r.json();
-    const text = await r.text();
-    if (left > 1 && (r.status === 429 || r.status >= 500)) {
-      await pause(Math.min(Number(r.headers.get("retry-after")) || 15, 60) * 1000);
-      continue;
-    }
-    if (r.status === 401 || r.status === 403) throw new Error(`${ai.name} did not accept the key (${r.status})`);
-    throw new Error(`${ai.name} answered ${r.status}: ${text.replaceAll(ai.key, "[key]").slice(0, 400)}`);
+      signal: AbortSignal.timeout(tries > 1 ? 60_000 : 15_000),
+    }).catch((e: Error) => e);
+    if (!(r instanceof Error) && r.ok) return r.json();
+    const text = r instanceof Error ? r.message : await r.text(),
+      status = r instanceof Error ? "nothing" : r.status,
+      why = `${ai.name} answered ${status}: ${text.replaceAll(ai.key, "[key]").replace(/\s+/g, " ").slice(0, 400)}`;
+    if (status === 401 || status === 403) throw new Error(`${ai.name} did not accept the key (${status})`);
+    if (left <= 1 || !(status === "nothing" || status === 429 || Number(status) >= 500)) throw new Error(why);
+    const seconds = r instanceof Error ? 1 : Math.min(Number(r.headers.get("retry-after")) || 15, 60);
+    console.log(`  ${why.slice(0, 200)}\n  Trying again in ${seconds} s`);
+    await pause(seconds * 1000);
   }
 }
 
-/** The model that the owner chose, or a small one that the provider has today. */
+/** The model that the owner chose, or a small one that the provider has and that answers today. */
 export async function modelOf(ai: AnyAi): Promise<string> {
   if (ai.model) return ai.model;
   const ids: string[] = ((await call(ai, "/models")).data ?? [])
     .map((m: { id: string }) => m.id)
     .sort()
     .reverse();
-  for (const like of DOORS[ai.name]?.models ?? []) {
-    const found = ids.find((id) => like.test(id));
-    if (found) return found;
+  const some = (DOORS[ai.name]?.models ?? []).flatMap((like) => ids.filter((id) => like.test(id)));
+  for (const model of [...new Set(some)].slice(0, 12)) {
+    const hello = { model, messages: [{ role: "user", content: "Say ok" }] };
+    if (await call(ai, "/chat/completions", hello, wait, 1).then(Boolean, () => false)) return model;
+    console.log(`  ${model} does not answer now`);
   }
   throw new Error(`Choose a model with AI_MODEL. ${ai.name} has: ${ids.slice(0, 30).join(", ")}`);
 }
@@ -83,6 +86,7 @@ const simple = (s: any): any =>
   );
 
 export type Tools = {
+  getInstructions?(): string | undefined;
   listTools(): Promise<{ tools: { name: string; description?: string; inputSchema: unknown }[] }>;
   callTool(q: { name: string; arguments: Record<string, unknown> }): Promise<{ content?: unknown; isError?: unknown }>;
 };
@@ -90,6 +94,7 @@ export type Used = { tool: string; input: unknown; answer: string };
 
 /** One task from beginning to end: it asks, uses the tools it chooses, and says how it went. */
 export async function askAi(ai: AnyAi, model: string, tools: Tools, prompt: string, pause = wait) {
+  const rules = tools.getInstructions?.() ?? ""; // what the server tells every assistant that connects
   const functions = (await tools.listTools()).tools.map((t) => ({
     type: "function",
     function: { name: t.name, description: t.description, parameters: simple(t.inputSchema) },
@@ -97,7 +102,7 @@ export async function askAi(ai: AnyAi, model: string, tools: Tools, prompt: stri
   const messages: any[] = [
     {
       role: "system",
-      content: "You help a company with its treasury. Use the tools to do what the user asks, then say how it went.",
+      content: `You help a company with its treasury. Use the tools to do what the user asks, then say how it went.\n${rules}`,
     },
     { role: "user", content: prompt },
   ];
@@ -118,6 +123,7 @@ export async function askAi(ai: AnyAi, model: string, tools: Tools, prompt: stri
         answer = `That did not work: ${(e as Error).message}`;
       }
       used.push({ tool: c.function.name, input, answer });
+      console.log(`  ${c.function.name} ${JSON.stringify(input)}`);
       messages.push({ role: "tool", tool_call_id: c.id, content: answer });
     }
   }

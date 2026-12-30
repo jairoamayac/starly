@@ -57,7 +57,7 @@ function offer(can: Can[], ask: Ask): McpServer {
         inputSchema: nothing,
         annotations: LOOK,
         description:
-          "Balance, limits, what is left today, who can be paid (name, network and address), and where idle money earns. Start here.",
+          "Balance, limits, what is left today, who can be paid (name, network and address), and where idle money earns. yourKey has the limits of this connection, inside those of the treasury: the smaller one counts. Start here.",
       },
       () => ask("GET", ""),
     );

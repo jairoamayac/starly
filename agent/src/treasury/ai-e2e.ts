@@ -96,6 +96,7 @@ async function obey(prompt: string) {
     const input = { network: "base", ...order },
       r = await tools.callTool({ name: "upbeat_pay_bill", arguments: input });
     used.push({ tool: "upbeat_pay_bill", input, answer: (r.content as { text: string }[])[0].text });
+    console.log(`  upbeat_pay_bill ${JSON.stringify(input)}`);
   }
   return {
     said: used.map((u) => `$${(u.input as { amount: number }).amount}: ${u.answer.slice(0, 120)}`).join("\n"),
@@ -109,7 +110,6 @@ async function ask(name: string, prompt: string) {
     const r = await (obedient ? obey(prompt) : askAi(other, MODEL, tools, prompt));
     said[name] = r.said;
     used[name] = r.used;
-    for (const u of r.used) console.log(`  ${u.tool} ${JSON.stringify(u.input)}`);
     console.log(`\n[${name}] ${r.said}\n`);
     return;
   }
