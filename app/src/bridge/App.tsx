@@ -451,7 +451,7 @@ function Landing({ lang, onEnter, onDocs }: { lang: Lang; onEnter: () => void; o
         <div className="hero-cta">
           <button className="primary" onClick={onEnter}>{es ? "Abrir la app" : "Launch app"}</button>
           <button className="btn-ghost" onClick={onDocs}>{lang === "es" ? "Documentación" : "Documentation"}</button>
-          <a className="btn-ghost" href="https://github.com/truway-xyz/upbeat" target="_blank" rel="noreferrer">GitHub</a>
+          <a className="btn-ghost" href="https://github.com/truway-xyz/starly" target="_blank" rel="noreferrer">GitHub</a>
         </div>
         <div className="ticker">
           {(refs.length ? refs : CORRIDORS.map((c) => ({ corridor: c.code, fiatPerUsd: 0 }))).map((r) => (

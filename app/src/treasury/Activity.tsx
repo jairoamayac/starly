@@ -337,7 +337,7 @@ export function Activity({
 function download(csv: string) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-  a.download = `upbeat-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `starly-${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }

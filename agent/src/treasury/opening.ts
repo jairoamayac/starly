@@ -101,6 +101,7 @@ export function createOpening(cfg: TreasuryConfig, net: Net) {
   /**
    * The treasuries of an account, written on the account itself: the contract and the ledger
    * where it began. That is how a person finds them from another computer, with no server of ours.
+   * The notes keep the product's first name, Upbeat: with another one, nobody would find theirs again.
    */
   const NOTES = Array.from({ length: 10 }, (_, i) => `upbeat.${i + 1}`);
   async function treasuriesOf(account: string): Promise<{ id: string; fromLedger: number; note: string }[]> {

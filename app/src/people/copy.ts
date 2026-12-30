@@ -52,7 +52,7 @@ const en = {
   },
   join: {
     h: "Somebody wants to approve with you",
-    lead: "They keep a treasury in Upbeat, and each change will need your yes too. Come in with your email or your wallet to get the account you will approve with. It costs nothing, and this page never sees its key.",
+    lead: "They keep a treasury in Starly, and each change will need your yes too. Come in with your email or your wallet to get the account you will approve with. It costs nothing, and this page never sees its key.",
     go: "Come in",
     yours: "This is your account.",
     send: "Copy it and send it to whoever invited you. They still have to add you.",
@@ -195,7 +195,7 @@ const es: Words = {
   },
   join: {
     h: "Alguien quiere aprobar contigo",
-    lead: "Tiene una tesorería en Upbeat, y cada cambio va a necesitar también tu sí. Entra con tu correo o tu billetera para tener la cuenta con la que vas a aprobar. No cuesta nada, y esta página nunca ve su llave.",
+    lead: "Tiene una tesorería en Starly, y cada cambio va a necesitar también tu sí. Entra con tu correo o tu billetera para tener la cuenta con la que vas a aprobar. No cuesta nada, y esta página nunca ve su llave.",
     go: "Entrar",
     yours: "Esta es tu cuenta.",
     send: "Cópiala y envíasela a quien te invitó. Todavía falta que te agregue.",

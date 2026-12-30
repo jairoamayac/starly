@@ -1,35 +1,35 @@
 <p align="center">
-  <a href="https://truway-xyz.github.io/upbeat/"><picture>
+  <a href="https://truway-xyz.github.io/starly/"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/logo-dark.svg">
-    <img src="docs/img/logo.svg" alt="Upbeat, built on Stellar" height="72">
+    <img src="docs/img/logo.svg" alt="Starly, built on Stellar" height="72">
   </picture></a>
 </p>
 
 <h3 align="center">A treasury on Stellar that an agent runs, inside limits a contract enforces.</h3>
 
 <p align="center">
-  <a href="https://truway-xyz.github.io/upbeat/"><b>Open the app</b></a> ·
-  <a href="https://truway-xyz.github.io/upbeat/#console"><b>Developer console</b></a> ·
+  <a href="https://truway-xyz.github.io/starly/"><b>Open the app</b></a> ·
+  <a href="https://truway-xyz.github.io/starly/#console"><b>Developer console</b></a> ·
   <a href="#what-the-judges-ask"><b>What the judges ask</b></a> ·
   <a href="#how-to-run"><b>How to run</b></a> ·
   <a href="docs/architecture.md"><b>Architecture</b></a>
 </p>
 
-<p align="center"><a href="https://truway-xyz.github.io/upbeat/"><img src="docs/img/home.webp" alt="The home page of Upbeat: Idle cash, now upbeat" width="820"></a></p>
+<p align="center"><a href="https://truway-xyz.github.io/starly/"><img src="docs/img/home.webp" alt="The home page of Starly: Idle cash, shining" width="820"></a></p>
 
 **For companies whose digital dollars wait between one bill and the next.** That money sits in an account that pays almost nothing, somebody sends each payment by hand, and nobody dares to give an agent the keys.
 
-Upbeat lets the agent do both jobs: it puts the idle dollars to work and pays the bills, on Stellar and on five other networks. A Soroban contract holds the money and enforces the owner's limits. If the agent is wrong, tricked or stolen, the limits still hold.
+Starly lets the agent do both jobs: it puts the idle dollars to work and pays the bills, on Stellar and on five other networks. A Soroban contract holds the money and enforces the owner's limits. If the agent is wrong, tricked or stolen, the limits still hold.
 
 **We gave the agent's key to a thief.** The first screen said that 250 dollars could leave, only to an approved supplier. Exactly 250 left, and [the thief got 0](#we-stole-the-agents-key).
 
-**Try it:** [the app](https://truway-xyz.github.io/upbeat/) opens your own demo treasury with test dollars in about half a minute. No wallet, no account.
+**Try it:** [the app](https://truway-xyz.github.io/starly/) opens your own demo treasury with test dollars in about half a minute. No wallet, no account.
 
-**Two companies have signed with our team, and both are willing to use this agent to make the idle money of their own treasuries earn.** One moves 5 million dollars a year and the other 400,000, by their own figures: that is movement, not idle money. Neither has bought Upbeat yet, and it still runs on test money. [What we can say about them](#business-model-and-market).
+**Two companies have signed with our team, and both are willing to use this agent to make the idle money of their own treasuries earn.** One moves 5 million dollars a year and the other 400,000, by their own figures: that is movement, not idle money. Neither has bought Starly yet, and it still runs on test money. [What we can say about them](#business-model-and-market).
 
-**Two more locks, if you want them, and no single key can take money out.** With one, the agent [pays only bills that the supplier signed](#one-more-lock-only-bills-that-the-supplier-signed) ([try to cheat it](https://truway-xyz.github.io/upbeat/#bills)). With the other, [each change of the owner needs a second person](#then-we-stole-the-owners-key).
+**Two more locks, if you want them, and no single key can take money out.** With one, the agent [pays only bills that the supplier signed](#one-more-lock-only-bills-that-the-supplier-signed) ([try to cheat it](https://truway-xyz.github.io/starly/#bills)). With the other, [each change of the owner needs a second person](#then-we-stole-the-owners-key).
 
-> Stellar testnet. Not audited. Do not use it with real funds. Built for Stellar Hacks: Full Orbit; not submitted to any other hackathon. Upbeat is independent and is not endorsed by Stellar.
+> Stellar testnet. Not audited. Do not use it with real funds. Built for Stellar Hacks: Full Orbit; not submitted to any other hackathon. Starly is independent and is not endorsed by Stellar. It was called Upbeat until 30 December 2026, and the bills that suppliers sign still carry that name, because it is written in the contract that checks them.
 
 | The most a thief could take, on the first screen | The agent pays, you follow the trip | Move a limit and see what you expose |
 |---|---|---|
@@ -39,18 +39,18 @@ Upbeat lets the agent do both jobs: it puts the idle dollars to work and pays th
 
 | | What you can check | What is still missing |
 |---|---|---|
-| **Working product**, 30 | [Open a demo](https://truway-xyz.github.io/upbeat/) and follow the [steps](#how-to-run). Or do not trust this page: [a clean machine on GitHub ran](https://github.com/truway-xyz/upbeat/actions/runs/52594119971) nine full runs on testnet, the agent by itself with no page open, the whole app in a real browser and `npm run proofs`, which asks each network about every transaction we link. Only `x402:stellar` runs apart, because the shop is not ours | An audit and mainnet |
+| **Working product**, 30 | [Open a demo](https://truway-xyz.github.io/starly/) and follow the [steps](#how-to-run). Or do not trust this page: [a clean machine on GitHub ran](https://github.com/truway-xyz/starly/actions/runs/52594119971) nine full runs on testnet, the agent by itself with no page open, the whole app in a real browser and `npm run proofs`, which asks each network about every transaction we link. Only `x402:stellar` runs apart, because the shop is not ours | An audit and mainnet |
 | **Innovation**, 25 | Many projects limit **how much** an agent can spend, and so do we. We also asked if the bill is real, and what happens if the stolen key is the owner's: [two locks inside the treasury](#what-already-exists-and-what-we-add) answer that. [We say who did each part first](docs/prior-art.md), and what we did not find anywhere: a company's bill that is paid only with **the supplier's signature**, made with the wallet where they get paid on another network, while the rest of the money earns | No real supplier has signed a bill yet. The limits of an API key live in the API, a weaker place than the contract |
 | **Market fit**, 25 | [Two companies willing to use it](#business-model-and-market), [the problem](#the-problem) with its sources, [a price compared with the closest products](#business-model-and-market), and [the numbers](docs/market.md) with the evidence against us | Real use: nobody has moved real money with it or paid for it yet |
 | **Code quality**, 20 | Every rule of the contract has a test that breaks it, [thousands of random orders](contracts/policy-treasury/src/test.rs) cannot break any, a payment is [cut at every step](agent/src/treasury/trip.test.ts), and a test keeps the [design](docs/architecture.md) from drifting. `npm run walk` presses the buttons in a real Chrome | [We start the testnet runs by hand](.github/workflows/testnet.yml). The code of our [first module](docs/bridge.md) is still here, apart |
 
 ## How to run
 
-Open [the page](https://truway-xyz.github.io/upbeat/), or run it yourself. You need Node.js 22 or later. Nothing else: no wallet, no account, no API key.
+Open [the page](https://truway-xyz.github.io/starly/), or run it yourself. You need Node.js 22 or later. Nothing else: no wallet, no account, no API key.
 
 ```bash
-git clone https://github.com/truway-xyz/upbeat.git
-cd upbeat/app && npm install && npm run dev     # http://localhost:5173
+git clone https://github.com/truway-xyz/starly.git
+cd starly/app && npm install && npm run dev     # http://localhost:5173
 ```
 
 1. **Open a demo treasury.** In about half a minute your browser creates test accounts, deploys your own contract and deposits test dollars.
@@ -62,7 +62,7 @@ cd upbeat/app && npm install && npm run dev     # http://localhost:5173
 
 **Rules** shows what a thief could take with each key, and has both locks. **Send** takes any bill: one of 120 dollars is over the limit, so the agent waits and says why. **Activity** shows what moved, who signed it and why.
 
-**[Signed bills](https://truway-xyz.github.io/upbeat/#bills)** lets you play both sides in one browser: sign as the supplier, let the agent pay, and try to steal in four ways.
+**[Signed bills](https://truway-xyz.github.io/starly/#bills)** lets you play both sides in one browser: sign as the supplier, let the agent pay, and try to steal in four ways.
 
 "See one running" opens [this treasury](https://stellar.expert/explorer/testnet/contract/CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K) instead.
 
@@ -88,7 +88,7 @@ And paying the wrong person is an old problem. In 2025 people in the United Stat
 
 Losing hurts about twice as much as winning pleases, so the first screen shows **what you cannot lose**, not only what you earn. [The studies behind the design, and what they do not prove](docs/market.md#the-research-on-people).
 
-## What Upbeat gives you
+## What Starly gives you
 
 - **Idle money works, and bills get paid.** You approve each recipient and each place once. The agent brings back only what a bill needs. A bill can carry the day to pay it, so its money can stay at work until then.
 - **You know the worst case.** At any second you see the most that could leave if a key were stolen, the agent's or yours.
@@ -98,7 +98,7 @@ Losing hurts about twice as much as winning pleases, so the first screen shows *
 | Bank account and a person | No | Rarely | There is no agent |
 | Agent with its own funded account | Yes | If programmed | Everything in that account can go |
 | Agent with an allowance | Yes | No, the money stays with you | Everything up to the allowance can go, to anyone |
-| **Upbeat** | Yes, to people you approved, while the page is open or [your server](#for-developers) runs. A free clock [can invest the idle part](docs/always-on.md) | Yes | A stranger gets 0, and there is a ceiling for the rest |
+| **Starly** | Yes, to people you approved, while the page is open or [your server](#for-developers) runs. A free clock [can invest the idle part](docs/always-on.md) | Yes | A stranger gets 0, and there is a ceiling for the rest |
 
 ## What already exists and what we add
 
@@ -120,13 +120,13 @@ Asking for a signature is not our idea. The five closest contracts on Stellar:
 | [Pakta](https://github.com/devmondoss/pakta), which also checks the order and the receipt | A company's bills, on Stellar | Its own checker, not the supplier |
 | [CounterSign](https://github.com/OlsOls4/countersign), in this event | A company's invoices, on Stellar | The supplier, with a new key made for this |
 | [Clear to Pay](https://github.com/joezzy-web3/ctp-stellar), in this event | One order at a time, with its money locked, on Stellar | The supplier, with their account on Stellar |
-| **Upbeat, with the lock on** | A company's bills, on four other networks | **The supplier**, with the wallet they already have and where they get paid |
+| **Starly, with the lock on** | A company's bills, on four other networks | **The supplier**, with the wallet they already have and where they get paid |
 
 The signature does not prove that the work was done. And what we did not find is only [a search, of 29 December 2026](docs/prior-art.md#a-bill-that-only-the-supplier-can-sign), not a proof.
 
 ## Business model and market
 
-**Two companies have signed with our team, and both are willing to use this agent to make the idle money of their own treasuries earn.** One moves **5 million dollars a year** and the other **400,000**, by their own figures. We have not measured how much of it waits. Who they are and what they signed stays private. Being willing is not buying: neither has paid for Upbeat, and no real money has moved with it yet.
+**Two companies have signed with our team, and both are willing to use this agent to make the idle money of their own treasuries earn.** One moves **5 million dollars a year** and the other **400,000**, by their own figures. We have not measured how much of it waits. Who they are and what they signed stays private. Being willing is not buying: neither has paid for Starly, and no real money has moved with it yet.
 
 We also build [Truway](https://truway.xyz), and more than 40 organizations have talked with us about it.
 
@@ -134,7 +134,7 @@ We also build [Truway](https://truway.xyz), and more than 40 organizations have 
 >
 > **Trying it is free**, with no card and no account. Developers would pay **for each payment**, at a price that is not set yet ([what others charge](docs/market.md#and-for-developers)).
 
-| In a month | Upbeat | [Request Finance](https://www.requestfinance.com/pricing) | [OneSafe](https://www.onesafe.io/blog/request-finance-pricing) |
+| In a month | Starly | [Request Finance](https://www.requestfinance.com/pricing) | [OneSafe](https://www.onesafe.io/blog/request-finance-pricing) |
 |---|---|---|---|
 | Paying 25,000 in digital dollars | 30 | 50, or 42 billed yearly | 29 |
 | Paying 417,000, 5 million a year | 200 | 600, or 500 | 29 |
@@ -233,7 +233,7 @@ One person asks for a change and copies a link. The other opens it and sees what
 
 ## For developers
 
-Each treasury is a project in [the console](https://truway-xyz.github.io/upbeat/#console): one key per app, with its own permissions, networks, limits and expiry date, its calls and refusals, and what moving a limit earns and exposes. The **contract** keeps the treasury's limits, and nobody can skip them. The **API** checks each key's own limits, inside those. If someone takes your server, they get past the second fence and not the first.
+Each treasury is a project in [the console](https://truway-xyz.github.io/starly/#console): one key per app, with its own permissions, networks, limits and expiry date, its calls and refusals, and what moving a limit earns and exposes. The **contract** keeps the treasury's limits, and nobody can skip them. The **API** checks each key's own limits, inside those. If someone takes your server, they get past the second fence and not the first.
 
 - **[Read a treasury from your code](docs/developers.md#read-a-treasury-from-your-code)**, without a key.
 - **[Run the HTTP API](docs/developers.md#run-the-http-api)** next to your backend. There is [no server of ours](docs/adr/0007-keys-as-a-second-fence.md), so your keys stay with you. Every route is in [`openapi.json`](agent/openapi.json).

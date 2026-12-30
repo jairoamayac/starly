@@ -34,18 +34,18 @@ const set = new Contract(EXAMPLE).call("set_agent", new Address(agent).toScVal()
 
 test("the owner's key leaves the server's file, with its treasury, and nothing else moves", () => {
   const old =
-    "TREASURY_ID=C1\nTREASURY_OWNER_SECRET=one\nTREASURY_AGENT_SECRET=a1\nUPBEAT_API_KEY=k\nTREASURY_ID=C2\nTREASURY_OWNER_SECRET=two\nTREASURY_AGENT_SECRET=a2\n";
+    "TREASURY_ID=C1\nTREASURY_OWNER_SECRET=one\nTREASURY_AGENT_SECRET=a1\nSTARLY_API_KEY=k\nTREASURY_ID=C2\nTREASURY_OWNER_SECRET=two\nTREASURY_AGENT_SECRET=a2\n";
   const { server, owner: apart } = splitOwner(old);
   assert.equal(
     server,
-    "TREASURY_ID=C1\nTREASURY_AGENT_SECRET=a1\nUPBEAT_API_KEY=k\nTREASURY_ID=C2\nTREASURY_AGENT_SECRET=a2\n",
+    "TREASURY_ID=C1\nTREASURY_AGENT_SECRET=a1\nSTARLY_API_KEY=k\nTREASURY_ID=C2\nTREASURY_AGENT_SECRET=a2\n",
   );
   assert.equal(apart, "TREASURY_OWNED=C1\nTREASURY_OWNER_SECRET=one\nTREASURY_OWNED=C2\nTREASURY_OWNER_SECRET=two\n");
   assert.ok(holdsOwner(old) && !holdsOwner(server));
   assert.deepEqual(splitOwner(server), { server, owner: "" });
 });
 test("the server does not start with the owner's key in its file or around it", () => {
-  const dir = mkdtempSync(join(tmpdir(), "upbeat-owner-")),
+  const dir = mkdtempSync(join(tmpdir(), "starly-owner-")),
     run = (env = {}) =>
       spawnSync(
         process.execPath,

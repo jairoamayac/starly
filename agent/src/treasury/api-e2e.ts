@@ -11,7 +11,7 @@ import { serve } from "./api.ts";
 import { createGateway } from "./gateway.ts";
 import type { Project } from "./keys.ts";
 import { createTreasury } from "./core.ts";
-import { TESTNET, createUpbeat } from "./sdk.ts";
+import { TESTNET, createStarly } from "./sdk.ts";
 
 const began = Date.now(),
   checks: { check: string; ok: boolean; note?: string }[] = [];
@@ -20,17 +20,17 @@ const check = (name: string, ok: boolean, note = "") => {
   console.log(`${ok ? "ok  " : "FAIL"} ${name}  ${note}`);
 };
 
-const upbeat = createUpbeat(),
+const starly = createStarly(),
   t = createTreasury(TESTNET);
-const demo = await upbeat.openDemo();
-const admin = "upbeat_admin_only-for-this-end-to-end-run",
+const demo = await starly.openDemo();
+const admin = "starly_admin_only-for-this-end-to-end-run",
   projects = new Map<string, Project>();
 const store = {
   list: () => [...projects.keys()],
   load: (id: string) => structuredClone(projects.get(id) ?? null),
   save: (id: string, p: Project) => void projects.set(id, p),
 };
-const server = serve(createGateway({ upbeat, agents: { [demo.id]: demo.agent }, adminKey: admin, store }), 0);
+const server = serve(createGateway({ starly, agents: { [demo.id]: demo.agent }, adminKey: admin, store }), 0);
 let apiKey = "";
 await once(server, "listening");
 const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
@@ -154,10 +154,10 @@ const use = async (name: string, args = {}) => {
   return { wrong: !!r.isError, body: JSON.parse((r.content as { text: string }[])[0].text) };
 };
 const tools = (await ai.listTools()).tools.map((x) => x.name),
-  seen = (await use("upbeat_get_treasury")).body;
+  seen = (await use("starly_get_treasury")).body;
 check(
   "an AI connects and sees only what its key may do",
-  tools.includes("upbeat_pay_bill") && !tools.includes("upbeat_put_to_work"),
+  tools.includes("starly_pay_bill") && !tools.includes("starly_put_to_work"),
   `${tools.length} tools`,
 );
 const its = {
@@ -166,16 +166,16 @@ const its = {
   amount: 3,
   reference: "ORDER-AI-1",
 };
-const asked = (await use("upbeat_check_payment", its)).body,
-  aiPaid = (await use("upbeat_pay_bill", its)).body,
-  aiAgain = (await use("upbeat_pay_bill", its)).body;
+const asked = (await use("starly_check_payment", its)).body,
+  aiPaid = (await use("starly_pay_bill", its)).body,
+  aiAgain = (await use("starly_pay_bill", its)).body;
 check(
   "it checks, pays, and the same bill is not paid twice",
   asked.allowed && aiPaid.status === "paid" && aiAgain.status === "already_paid",
   aiPaid.link,
 );
-const aiOver = await use("upbeat_pay_bill", { ...its, amount: 5, reference: "ORDER-AI-2" }),
-  aiOther = await use("upbeat_pay_bill", { ...stranger, reference: "ORDER-AI-3", amount: 1 });
+const aiOver = await use("starly_pay_bill", { ...its, amount: 5, reference: "ORDER-AI-2" }),
+  aiOther = await use("starly_pay_bill", { ...stranger, reference: "ORDER-AI-3", amount: 1 });
 check(
   "its limits stop it",
   aiOver.wrong && aiOver.body.code === "over_key_payment" && aiOther.wrong && aiOther.body.code === "key_network",

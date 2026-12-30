@@ -2,7 +2,7 @@
  * npm run api: the HTTP API and its console, for the treasury saved by "npm run treasury -- create"
  * or "join". It also does the agent's own work, once a minute: idle money goes to earn.
  * The first run makes an admin key, for the console, and a first key for your code. Both stay in
- * .env.treasury. The keys you create later live in .upbeat-api.json, only as hashes. Git ignores both.
+ * .env.treasury. The keys you create later live in .starly-api.json, only as hashes. Git ignores both.
  * The owner's key is in another file. This never opens it, and does not start if it finds it in
  * its own, or if other computers can reach it while the owner's key is in this same folder. It cannot
  * see other folders.
@@ -13,7 +13,7 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { fileStore, isLocal, serve } from "./api.ts";
 import { createGateway, newSecret } from "./gateway.ts";
 import { OWNER_ENV, SERVER_ENV as ENV, holdsOwner } from "./owner.ts";
-import { NETWORK_IDS, createUpbeat } from "./sdk.ts";
+import { NETWORK_IDS, createStarly } from "./sdk.ts";
 
 const SITE = fileURLToPath(new URL("../../../app/dist", import.meta.url));
 const stop = (why: string) => {
@@ -49,10 +49,10 @@ const keep = (name: string, value: string) => {
   console.log(`${name} saved in agent/${ENV}`);
   return value;
 };
-const adminKey = process.env.UPBEAT_ADMIN_KEY ?? keep("UPBEAT_ADMIN_KEY", newSecret("admin"));
-const upbeat = createUpbeat(),
-  store = fileStore(".upbeat-api.json");
-const gateway = createGateway({ upbeat, agents: { [id]: agent }, adminKey, store });
+const adminKey = process.env.STARLY_ADMIN_KEY ?? keep("STARLY_ADMIN_KEY", newSecret("admin"));
+const starly = createStarly(),
+  store = fileStore(".starly-api.json");
+const gateway = createGateway({ starly, agents: { [id]: agent }, adminKey, store });
 if (!store.load(id)?.keys.length) {
   const r = await gateway.handle(
     "POST",
@@ -66,10 +66,10 @@ if (!store.load(id)?.keys.length) {
       daily: 100,
     }),
   );
-  keep("UPBEAT_API_KEY", (r.body as { secret: string }).secret);
+  keep("STARLY_API_KEY", (r.body as { secret: string }).secret);
   console.log("That first key pays up to $50 at once and $100 a day. Change it in the console.");
 }
-upbeat
+starly
   .treasury(id)
   .state()
   .then(
@@ -97,7 +97,7 @@ const site = existsSync(`${SITE}/index.html`) ? SITE : undefined;
 serve(gateway, Number(PORT), HOST, site)
   .on("listening", () => {
     console.log(
-      `Upbeat API on http://${HOST}:${PORT} for ${id}\n${site ? `Console: http://${HOST}:${PORT}/#console   (it asks for UPBEAT_ADMIN_KEY)` : "For the console, build the app once: cd ../app && npm install && npm run build"}`,
+      `Starly API on http://${HOST}:${PORT} for ${id}\n${site ? `Console: http://${HOST}:${PORT}/#console   (it asks for STARLY_ADMIN_KEY)` : "For the console, build the app once: cd ../app && npm install && npm run build"}`,
     );
     if (REVIEW !== "off") void work();
   })

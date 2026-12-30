@@ -22,7 +22,7 @@ export function testSupplier(): Supplier {
 }
 /** A test wallet that stays in this browser, so that a second bill comes from the same person. */
 export function myTestWallet(): Supplier {
-  const KEY = "upbeat_supplier",
+  const KEY = "starly_supplier",
     key = localStorage.getItem(KEY);
   if (key) return { key, address: addressOf(secp256k1.getPublicKey(key, false)) };
   const made = testSupplier();

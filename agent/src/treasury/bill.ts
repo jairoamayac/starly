@@ -88,7 +88,10 @@ export function readBill(link: string): Sent | null {
 /** The refusals of the gate itself. The rest are the treasury's. */
 export const GATE_REFUSALS: Record<string, string> = { "#101": "BillExpired", "#102": "BadBill" };
 
-/** What the supplier's wallet is asked to sign: EIP-712, so it shows each field. */
+/**
+ * What the supplier's wallet is asked to sign: EIP-712, so it shows each field. The name is the
+ * product's first one, Upbeat, because the gates on the network only accept a bill signed with it.
+ */
 export const typedBill = (treasury: string, b: BillToPay) =>
   ({
     domain: { name: "Upbeat", version: "1" },

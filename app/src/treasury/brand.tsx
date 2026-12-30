@@ -1,8 +1,9 @@
-/** Upbeat's mark and the official Stellar logo, side by side. */
+/** Starly's mark and the official Stellar logo, side by side. */
 
-/** Beat, flat: a "u" whose right arm goes up. The 3D one in world/clay.tsx has the same outline. */
+/** Starly, flat: a "u" whose right arm goes up. The 3D one in world/clay.tsx has the same outline. */
 const BODY =
   "M10 29Q10 24 15 24H19Q24 24 24 29V31a8 8 0 0 0 16 0V22Q40 18.6 42.6 16.5L50 10.6Q54 7.6 54 13V34a22 22 0 0 1-44 0Z";
+const STAR = "M0-10 2.35-3.24 9.51-3.09 3.8 1.24 5.88 8.09 0 4-5.88 8.09-3.8 1.24-9.51-3.09-2.35-3.24Z";
 const Face = () => (
   <>
     <path d={BODY} fill="#fdda24" stroke="#fdda24" strokeWidth="4" strokeLinejoin="round" />
@@ -14,12 +15,16 @@ const Face = () => (
 export const Mark = ({ size = 40 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden>
     <rect width="64" height="64" rx="19" fill="var(--mark)" />
-    <g transform="translate(9.6 9.2) scale(0.7)">
+    <g transform="translate(6.6 7.6) scale(0.7)">
       <Face />
+    </g>
+    <g transform="translate(47.6 47)" fill="#fff" strokeLinejoin="round">
+      <path d={STAR} stroke="var(--mark)" strokeWidth="5" />
+      <path d={STAR} stroke="#fff" strokeWidth="1.6" />
     </g>
   </svg>
 );
-/** Beat hopping while something loads. */
+/** Starly hopping while something loads. */
 export const Hop = ({ size = 96 }: { size?: number }) => (
   <svg className="ub-hop" width={size} height={size * 1.12} viewBox="0 0 64 72" aria-hidden>
     <ellipse className="shade" cx="32" cy="69" rx="16" ry="2.4" />

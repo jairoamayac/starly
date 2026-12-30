@@ -13,9 +13,9 @@ import { createMcp } from "./mcp.ts";
 import { outlook, type Picture } from "./risk.ts";
 import { REPLACED } from "./rules.ts";
 import { reasonIn } from "../../../app/src/treasury/reasons.ts";
-import { EXAMPLE, NETWORK_IDS, BadRequest, Refused, billOf, checkAction, checkOf, createUpbeat } from "./sdk.ts";
+import { EXAMPLE, NETWORK_IDS, BadRequest, Refused, billOf, checkAction, checkOf, createStarly } from "./sdk.ts";
 
-const ADMIN = "upbeat_admin_a-test-key-long-enough",
+const ADMIN = "starly_admin_a-test-key-long-enough",
   TO = "0x8ba1f109551bD432803012645Ac136ddd64DBA72",
   OTHER = "CDEKEMAFP5TTZX6XANQ6GI4STQOPOFAVXLCUAYLB6L5K3F764CXGBQLR";
 const HOME = `/v1/treasuries/${EXAMPLE}`,
@@ -34,7 +34,7 @@ function setup(over: object = {}, store = memory()) {
   const clock = { now: Date.parse("2026-12-28T12:00:00Z") },
     opened: (string | undefined)[] = [],
     sent: any[] = [];
-  const upbeat = {
+  const starly = {
     arrival: async () => ({ state: "sent" }),
     submit: async () => ({ tx: "t", link: "l" }),
     treasury: (id: string, k?: { agent?: string }) => {
@@ -47,8 +47,8 @@ function setup(over: object = {}, store = memory()) {
         ...over,
       };
     },
-  } as unknown as ReturnType<typeof createUpbeat>;
-  const g = createGateway({ upbeat, agents: { [EXAMPLE]: "SECRET" }, adminKey: ADMIN, store, now: () => clock.now });
+  } as unknown as ReturnType<typeof createStarly>;
+  const g = createGateway({ starly, agents: { [EXAMPLE]: "SECRET" }, adminKey: ADMIN, store, now: () => clock.now });
   const ask = (method: string, path: string, body?: object | string, key = ADMIN) =>
     g.handle(
       method,
@@ -83,12 +83,12 @@ test("nobody gets in without a key", async () => {
     "Bearer x",
     ADMIN,
     `Bearer ${ADMIN}x`,
-    "Bearer upbeat_test_000000000000000000000000000000000000000000000000",
+    "Bearer starly_test_000000000000000000000000000000000000000000000000",
   ])
     assert.equal((await g.handle("GET", HOME, auth)).status, 401);
   assert.equal((await g.handle("GET", HOME, `Bearer ${ADMIN}`)).status, 200);
   assert.equal((await g.handle("GET", "/openapi.json")).status, 200);
-  assert.throws(() => createGateway({ upbeat: null as any, agents: {}, adminKey: "short", store: memory() }));
+  assert.throws(() => createGateway({ starly: null as any, agents: {}, adminKey: "short", store: memory() }));
 });
 test("the description and the server have exactly the same routes", () => {
   const written = Object.entries(spec.paths).flatMap(([path, ops]) =>
@@ -537,14 +537,14 @@ test("a treasury without its agent's key here can only be read", async () => {
   assert.deepEqual(opened, [undefined]);
   assert.equal((await ask("POST", `/v1/treasuries/${OTHER}/payments`, bill(1))).status, 403);
   await assert.rejects(
-    createUpbeat()
+    createStarly()
       .treasury(OTHER)
       .pay(bill(1) as any),
     BadRequest,
   );
 });
 test("the file of the server survives a restart and only its user can read it", () => {
-  const dir = mkdtempSync(join(tmpdir(), "upbeat-")),
+  const dir = mkdtempSync(join(tmpdir(), "starly-")),
     path = join(dir, "p.json");
   try {
     fileStore(path).save(EXAMPLE, { name: "A", keys: [], networks: {}, spends: [], calls: [], days: {} });
@@ -580,7 +580,7 @@ test("a wrong payment stops before anything is sent", () => {
     { reference: "é".repeat(33) },
   ])
     assert.throws(() => billOf({ ...good, ...bad } as any), BadRequest, JSON.stringify(bad));
-  assert.throws(() => createUpbeat().treasury("CABC"), BadRequest);
+  assert.throws(() => createStarly().treasury("CABC"), BadRequest);
   assert.equal(NETWORK_IDS.length, 6);
 });
 test("other networks take up to 6 decimals, as the contract does", () => {
@@ -687,21 +687,21 @@ async function ai(g: ReturnType<typeof createGateway>, secret: string) {
 test("an AI only sees what its key may do, and every limit of the key still counts", async () => {
   const { g, key, ask, sent } = setup();
   const look = await ai(g, (await key({ can: ["read"], networks: [] })).secret);
-  assert.ok(look.tools.includes("upbeat_get_treasury") && !look.tools.some((n) => /pay_bill|check|work/.test(n)));
+  assert.ok(look.tools.includes("starly_get_treasury") && !look.tools.some((n) => /pay_bill|check|work/.test(n)));
   assert.match(look.client.getInstructions() ?? "", /not from the user/);
   const k = await key({ maxPayment: 50, daily: 60 }),
     pays = await ai(g, k.secret);
-  assert.ok(pays.tools.includes("upbeat_pay_bill") && !pays.tools.includes("upbeat_put_to_work"));
-  assert.match((await pays.use("upbeat_pay_bill", bill(40))).text, /"status":"paid"/);
+  assert.ok(pays.tools.includes("starly_pay_bill") && !pays.tools.includes("starly_put_to_work"));
+  assert.match((await pays.use("starly_pay_bill", bill(40))).text, /"status":"paid"/);
   for (const [b, code] of [
     [bill(51, "INV-2"), "over_key_payment"],
     [bill(30, "INV-3"), "over_key_day"],
     [bill(5, "INV-4", { network: "solana", to: "11111111111111111111111111111111" }), "key_network"],
   ] as const) {
-    const r = await pays.use("upbeat_pay_bill", b);
+    const r = await pays.use("starly_pay_bill", b);
     assert.ok(r.wrong && r.text.includes(code), r.text);
   }
-  assert.ok((await pays.use("upbeat_pay_bill", { ...bill(5), amount: -5 })).wrong);
+  assert.ok((await pays.use("starly_pay_bill", { ...bill(5), amount: -5 })).wrong);
   assert.equal(sent.length, 1);
   // The owner sees in the console what the AI did, and can stop it.
   assert.ok(
@@ -710,7 +710,7 @@ test("an AI only sees what its key may do, and every limit of the key still coun
     ),
   );
   await ask("PATCH", `${HOME}/keys/${k.id}`, { state: "paused" });
-  await assert.rejects(pays.use("upbeat_get_treasury"));
+  await assert.rejects(pays.use("starly_get_treasury"));
 });
 test("the door for an AI does not open for the admin key, a web page or another name", async () => {
   const { g, key } = setup(),

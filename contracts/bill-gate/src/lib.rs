@@ -1,4 +1,4 @@
-//! Upbeat's bill gate. **Experimental.**
+//! Starly's bill gate. **Experimental.**
 //!
 //! A treasury cannot tell its agent from a thief who has the agent's key: both sign the same
 //! way. So here the key is not enough to send money out. This contract takes the agent's place

@@ -1,6 +1,6 @@
 [package]
 name = "bill-gate"
-description = "Experimental: the agent of an Upbeat treasury can only pay a bill that the supplier signed with the wallet that gets paid."
+description = "Experimental: the agent of a Starly treasury can only pay a bill that the supplier signed with the wallet that gets paid."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

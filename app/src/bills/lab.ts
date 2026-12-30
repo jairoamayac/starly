@@ -34,7 +34,7 @@ export const base = networkOf("base");
 /** The most that a bill of this test can ask for, and what the thief tries to turn it into. */
 export const MOST = 90;
 const RAISED = 100;
-const KEY = "upbeat_bills";
+const KEY = "starly_bills";
 export const saved = {
   get(): Lab | null {
     try {

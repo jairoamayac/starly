@@ -6,18 +6,18 @@ import { Canvas } from "@react-three/fiber";
 import { useRef, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import * as T from "three";
-import { Bars, Beat, C, Coin, Coins, Gate, Jar, Puck, Receipt, heap, pose, stack, type Pose } from "./clay";
+import { Bars, Starly, C, Coin, Coins, Gate, Jar, Puck, Receipt, heap, pose, stack, type Pose } from "./clay";
 import { useStudioLight } from "./light";
 import "../treasury.css"; // for the brand font on the name tags
 import World, { Networks } from "./World";
 
 function Still({ p = {} }: { p?: Partial<Pose> }) {
   const d = useRef(pose(p));
-  return <Beat drive={d} />;
+  return <Starly drive={d} />;
 }
 type Shot = { cam: [number, number, number]; look: [number, number, number]; el: ReactNode };
 const SHOTS: Record<string, Shot> = {
-  beat: {
+  starly: {
     cam: [1.2, 2.2, 9],
     look: [0, 1.75, 0],
     el: (
@@ -130,7 +130,7 @@ function Set({ shot }: { shot: Shot }) {
 }
 // The opening scene itself, shown while the 3D loads: wide for computers, tall for phones.
 const poster = new URLSearchParams(location.search).get("shot")?.startsWith("poster");
-const shot = SHOTS[new URLSearchParams(location.search).get("shot") ?? "beat"];
+const shot = SHOTS[new URLSearchParams(location.search).get("shot") ?? "starly"];
 createRoot(document.getElementById("root")!).render(
   poster ? (
     <div style={{ position: "fixed", inset: 0 }}>

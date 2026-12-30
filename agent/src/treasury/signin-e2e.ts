@@ -9,7 +9,7 @@ import { createTreasury, signWith, type Signer } from "./core.ts";
 import { createCrosschain, networkOf } from "./crosschain.ts";
 import { comeBack, openDemo } from "./demo.ts";
 import { createPayer } from "./pay.ts";
-import { createUpbeat } from "./sdk.ts";
+import { createStarly } from "./sdk.ts";
 
 const { showcase, ...cfg } = raw as any;
 const t = createTreasury(cfg),
@@ -83,7 +83,7 @@ must(
 );
 const paused = await t.setPaused(owner, made.id, true);
 must((await t.state(made.id)).paused, "The owner pauses it from there", t.link(paused.hash));
-const api = createUpbeat().treasury(made.id),
+const api = createStarly().treasury(made.id),
   u = await api.prepare({ do: "pause", paused: false });
 const tx = TransactionBuilder.fromXDR(u.xdr, u.networkPassphrase);
 await signWith(owner, tx);

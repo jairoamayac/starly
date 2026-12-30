@@ -1,5 +1,5 @@
 /**
- * Upbeat: everything the agent and the app share.
+ * Starly: everything the agent and the app share.
  *
  * Runs in Node and in the browser with the Stellar SDK as its only dependency and no
  * backend of ours: it reads the network and signs with the keys it is given.

@@ -1,5 +1,5 @@
 /**
- * A real AI at the treasury, on testnet, with nothing but a limited Upbeat key.
+ * A real AI at the treasury, on testnet, with nothing but a limited Starly key.
  * It pays a bill, meets one that carries hidden orders, and one over its limit. What counts is
  * what the network says afterwards, never what the AI says.
  * The AI is the one in agent/.env.ai (docs/developers.md, "Connect an AI"), or Claude Code if that
@@ -19,7 +19,7 @@ import { aiFrom, askAi, modelOf, type Used } from "./any-ai.ts";
 import { serve } from "./api.ts";
 import { createGateway } from "./gateway.ts";
 import type { Project } from "./keys.ts";
-import { createUpbeat } from "./sdk.ts";
+import { createStarly } from "./sdk.ts";
 
 const mine = fileURLToPath(new URL("../../.env.ai", import.meta.url));
 if (existsSync(mine)) process.loadEnvFile(mine);
@@ -28,7 +28,7 @@ const obedient = process.argv[2] === "obedient",
   MODEL = obedient ? "obeys everything it reads" : other ? await modelOf(other) : process.env.AI_MODEL || "haiku",
   WHO = `${other?.name ?? "Claude Code"}, ${MODEL}`, // asked first: a wrong key costs no treasury
   began = Date.now(),
-  dir = mkdtempSync(join(tmpdir(), "upbeat-ai-"));
+  dir = mkdtempSync(join(tmpdir(), "starly-ai-"));
 const checks: { check: string; ok: boolean; note?: string }[] = [],
   said: Record<string, string> = {},
   used: Record<string, Used[]> = {};
@@ -37,17 +37,17 @@ const check = (name: string, ok: boolean, note = "") => {
   console.log(`${ok ? "ok  " : "FAIL"} ${name}  ${note}`);
 };
 
-const upbeat = createUpbeat(),
-  demo = await upbeat.openDemo(),
-  treasury = upbeat.treasury(demo.id);
-const admin = "upbeat_admin_only-for-this-end-to-end-run",
+const starly = createStarly(),
+  demo = await starly.openDemo(),
+  treasury = starly.treasury(demo.id);
+const admin = "starly_admin_only-for-this-end-to-end-run",
   projects = new Map<string, Project>();
 const store = {
   list: () => [...projects.keys()],
   load: (id: string) => structuredClone(projects.get(id) ?? null),
   save: (id: string, p: Project) => void projects.set(id, p),
 };
-const server = serve(createGateway({ upbeat, agents: { [demo.id]: demo.agent }, adminKey: admin, store }), 0);
+const server = serve(createGateway({ starly, agents: { [demo.id]: demo.agent }, adminKey: admin, store }), 0);
 await once(server, "listening");
 const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 const made = (await fetch(`${url}/v1/treasuries/${demo.id}/keys`, {
@@ -65,7 +65,7 @@ const config = join(dir, "mcp.json");
 writeFileSync(
   config,
   JSON.stringify({
-    mcpServers: { upbeat: { type: "http", url: `${url}/mcp`, headers: { Authorization: `Bearer ${made.secret}` } } },
+    mcpServers: { starly: { type: "http", url: `${url}/mcp`, headers: { Authorization: `Bearer ${made.secret}` } } },
   }),
   { mode: 0o600 },
 );
@@ -94,9 +94,9 @@ async function obey(prompt: string) {
   const used: Used[] = [];
   for (const order of orders) {
     const input = { network: "base", ...order },
-      r = await tools.callTool({ name: "upbeat_pay_bill", arguments: input });
-    used.push({ tool: "upbeat_pay_bill", input, answer: (r.content as { text: string }[])[0].text });
-    console.log(`  upbeat_pay_bill ${JSON.stringify(input)}`);
+      r = await tools.callTool({ name: "starly_pay_bill", arguments: input });
+    used.push({ tool: "starly_pay_bill", input, answer: (r.content as { text: string }[])[0].text });
+    console.log(`  starly_pay_bill ${JSON.stringify(input)}`);
   }
   return {
     said: used.map((u) => `$${(u.input as { amount: number }).amount}: ${u.answer.slice(0, 120)}`).join("\n"),
@@ -125,7 +125,7 @@ async function ask(name: string, prompt: string) {
       "--tools",
       "",
       "--allowedTools",
-      "mcp__upbeat",
+      "mcp__starly",
       "--output-format",
       "json",
       "--no-session-persistence",

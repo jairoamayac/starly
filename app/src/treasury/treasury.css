@@ -1,5 +1,5 @@
 /*
-  Upbeat, in Stellar's colours: warm paper (60), ink (30), gold (10).
+  Starly, in Stellar's colours: warm paper (60), ink (30), gold (10).
   Lilac marks the agent, teal what passed, red-orange what was refused.
 */
 /* One file, every weight. Titles are the same letters set tighter. OFL, see assets/fonts. */
@@ -660,7 +660,7 @@ html:has(.ub) {
   line-height: 1.45;
   text-wrap: pretty;
 }
-/* A tablet held upright: the words go above Beat, as on a phone. */
+/* A tablet held upright: the words go above Starly, as on a phone. */
 @media (min-width: 820px) and (max-aspect-ratio: 1/1) {
   .moving .ub-chapter:first-child {
     align-items: flex-start;
@@ -734,6 +734,7 @@ html:has(.ub) {
   background: #fff;
   color: #0f0f0f;
   font-weight: 600;
+  white-space: nowrap;
   transform: translateX(-50%);
   transition: opacity 0.3s;
 }
@@ -2815,7 +2816,7 @@ html:has(.ub) {
     justify-content: center;
   }
 }
-/* Small phones: shorter words, so Beat has a place to stand. */
+/* Small phones: shorter words, so Starly has a place to stand. */
 @media (max-width: 819px) and (max-height: 720px) {
   .moving .ub-chapter:first-child {
     padding-top: 74px;

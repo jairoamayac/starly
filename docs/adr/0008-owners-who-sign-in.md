@@ -22,7 +22,7 @@ Options 1 and 3, next to the demo and not instead of it. Whoever has a wallet us
 - Opening a treasury asks a wallet for two approvals, only for what is the owner's to decide: to write it down on their account, and to approve the supplier.
 - What a wallet returns is not trusted: only the signature is taken, and it has to be theirs and for the transaction we prepared.
 - Google is one more way into the same Privy account: the button shows only when the app in Privy has it on, so the page never offers a door that is closed.
-- Privy lives in its own package, [`account/`](../../account). The app loads it, or the wallets, when somebody signs in, so the page weighs the same for the rest, and nobody installs it to build or test Upbeat.
+- Privy lives in its own package, [`account/`](../../account). The app loads it, or the wallets, when somebody signs in, so the page weighs the same for the rest, and nobody installs it to build or test Starly.
 - The treasuries of an owner are written on their own Stellar account: the contract and where it began. We keep no list.
 - The agent's key never travels. On a new computer the owner names a new agent, and the old one stops working.
 

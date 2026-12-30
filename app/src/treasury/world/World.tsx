@@ -1,11 +1,11 @@
 /**
- * The guided story behind the welcome page. Beat walks from island to island as the page
+ * The guided story behind the welcome page. Starly walks from island to island as the page
  * scrolls: `story.t` goes from 0 (first screen) to 4 (last), and everything follows from it.
  */
 import { createRoot, extend, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import * as T from "three";
-import { Bars, Beat, C, Coin, Coins, Gate, Jar, Puck, Tag, HEAVY, clay, heap, pose, seeded, stack } from "./clay";
+import { Bars, Starly, C, Coin, Coins, Gate, Jar, Puck, Tag, HEAVY, clay, heap, pose, seeded, stack } from "./clay";
 import { useStudioLight } from "./light";
 import { SKY, where, type Story } from "./path";
 import { file } from "../store";
@@ -69,7 +69,7 @@ function Traveller({ story, centred }: { story: RefObject<Story>; centred: boole
     const { i, f } = where(story.current.t),
       p = drive.current;
 
-    // Beat: three hops between islands, each landing on something.
+    // Starly: three hops between islands, each landing on something.
     const u = Math.min(f * (STONES + 1), STONES + 0.9999),
       k = Math.floor(u),
       h = u - k,
@@ -116,7 +116,7 @@ function Traveller({ story, centred }: { story: RefObject<Story>; centred: boole
     const tall = size.width < 820,
       short = tall ? T.MathUtils.clamp(800 / size.height, 1, 1.35) : 1;
 
-    // The coin that keeps the beat, caught by the "u".
+    // The coin that keeps time, caught between its arms.
     if (coin.current) {
       const beat = Math.abs(Math.sin(time * 2.6));
       coin.current.visible = chapter !== 1 || walking;
@@ -158,7 +158,7 @@ function Traveller({ story, centred }: { story: RefObject<Story>; centred: boole
   }, -1);
   return (
     <>
-      <Beat drive={drive} />
+      <Starly drive={drive} />
       <Coin ref={coin} scale={1.15} />
     </>
   );
@@ -361,7 +361,7 @@ function Night({ story }: { story: RefObject<Story> }) {
   );
 }
 
-/** The path shows up as Beat needs it. */
+/** The path shows up as Starly needs it. */
 function Stones({ story, leg, at }: { story: RefObject<Story>; leg: number; at: T.Vector3[] }) {
   const g = useRef<T.Group>(null);
   useFrame(() =>
@@ -382,7 +382,7 @@ function Stones({ story, leg, at }: { story: RefObject<Story>; leg: number; at: 
   );
 }
 
-/** An island is only drawn while Beat is on it or on the way. */
+/** An island is only drawn while Starly is on it or on the way. */
 function Island({ story, n, children }: { story: RefObject<Story>; n: number; children: ReactNode }) {
   const g = useRef<T.Group>(null);
   useFrame(() => {
@@ -443,7 +443,7 @@ function Scene({ story, centred, onWarm }: { story: RefObject<Story>; centred: b
   );
   const lure = useMemo(() => heap(60, 1.1, 8), []);
   useFrame(() => {
-    // The key light travels with Beat, so one small shadow map is enough for the whole path.
+    // The key light travels with Starly, so one small shadow map is enough for the whole path.
     const { i, f } = where(story.current.t),
       l = sun.current!;
     l.target.position.lerpVectors(ISLAND[i], ISLAND[i + 1], f);

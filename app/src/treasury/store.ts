@@ -9,7 +9,7 @@ import type { Trip } from "../../../agent/src/treasury/trip";
 import raw from "../../../agent/treasury.json";
 
 /** Your own server is showing this page (npm run api), not the public site. */
-export const onServer = !!document.querySelector('meta[name="upbeat-server"]');
+export const onServer = !!document.querySelector('meta[name="starly-server"]');
 /** A file of `public/`, wherever the page is served from. */
 export const file = (path: string) => `${import.meta.env.BASE_URL}${path}`;
 
@@ -62,7 +62,7 @@ export type Demo = {
   /** The name that its suppliers read when they are asked for a signed bill. */
   company?: string;
 };
-const KEY = "upbeat_demo";
+const KEY = "starly_demo";
 const OLD_KEY = "confluence_demo_treasury"; // demos opened before the product was renamed
 export const demoStore = {
   get(): Demo | null {
@@ -85,7 +85,7 @@ export const demoStore = {
  * here with their keys. The full list is written before the active one changes, so a closed
  * tab in between can repeat a treasury but never lose one.
  */
-const REST = "upbeat_projects";
+const REST = "starly_projects";
 export const projects = {
   all(): Demo[] {
     let rest: Demo[] = [];

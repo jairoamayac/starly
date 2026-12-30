@@ -1,4 +1,4 @@
-//! Upbeat's policy treasury.
+//! Starly's policy treasury.
 //!
 //! A team deposits dollars, writes the rules, and names an agent. The agent can
 //! put idle money to work, bring it back and pay on other networks, and nothing else:

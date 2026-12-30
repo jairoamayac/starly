@@ -12,7 +12,7 @@ import { SKY, type Story as Route } from "./world/path";
 
 const World = lazy(() => import("./world/World"));
 const Grain = lazy(() => import("@paper-design/shaders-react").then((m) => ({ default: m.GrainGradient })));
-const PICTURES = ["beat", "sleep", "work", "stop", "send"];
+const PICTURES = ["starly", "sleep", "work", "stop", "send"];
 const NIGHT = [1, 4]; // chapters with a dark sky
 /** Waits for a quiet moment, so nothing here ever delays a tap or the first paint. */
 const calm = () =>

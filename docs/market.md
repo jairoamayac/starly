@@ -7,7 +7,7 @@ Checked on 28 and 29 December 2026. "Read" means we opened the source itself. Wh
 | | Calculation | Result |
 |---|---|---|
 | Payments in the TAM | 226,000,000,000 | 226,000,000,000 a year |
-| Payments in the SAM: in USDC, on the six networks where Upbeat works | 226,000,000,000 × 20 % × 14,750,261,879 ÷ 69,176,677,267 | 9,637,812,000 a year |
+| Payments in the SAM: in USDC, on the six networks where Starly works | 226,000,000,000 × 20 % × 14,750,261,879 ÷ 69,176,677,267 | 9,637,812,000 a year |
 | One small team | 23,800,000 a month × 12 ÷ 1,500 teams | 190,400 a year in payments |
 | TAM, if every company moves 5 million and pays 200 a month | 226,000,000,000 ÷ 5,000,000 × 2,400 | 108,480,000 a year |
 | TAM, if all are small teams that pay 30 a month | 226,000,000,000 ÷ 190,400 × 360 | 427,311,000 a year |
@@ -15,7 +15,7 @@ Checked on 28 and 29 December 2026. "Read" means we opened the source itself. Wh
 | Of that, what corresponds to Stellar today | 45,200,000,000 × 472,807,872 ÷ 69,176,677,267, the same two ways | 148,000 and 584,000 a year |
 | SOM | 150 small teams × 360 | 54,000 a year |
 
-All of them measure what Upbeat would earn at our price, which no customer has paid yet: 30 dollars a month for a company that pays up to 25,000 a month, and 200 above that. Nobody publishes how many companies there are behind those payments, so we divide the payments by two sizes of company and show both results. They are two examples, not a lowest and a highest: a company that pays just above 25,000 a month also pays us 200, and would make the figure bigger, and one much larger than 5 million would make it smaller.
+All of them measure what Starly would earn at our price, which no customer has paid yet: 30 dollars a month for a company that pays up to 25,000 a month, and 200 above that. Nobody publishes how many companies there are behind those payments, so we divide the payments by two sizes of company and show both results. They are two examples, not a lowest and a highest: a company that pays just above 25,000 a month also pays us 200, and would make the figure bigger, and one much larger than 5 million would make it smaller.
 
 ### What one team would gain
 
@@ -27,7 +27,7 @@ An invented team, with real rates: 60,000 dollars that wait and 10 payments abro
 | The same, in Blend's USDC pool on Stellar | 60,000 × 1.235 % and × 6.031 % | 741 and 3,618 a year |
 | 120 wires | 120 × 40 | 4,800 a year |
 | 120 payments with Request Finance, 20,000 a month | 10 × 50 billed yearly, or 12 × 50 | 500 or 600 a year |
-| 120 payments with Upbeat | 12 × 30 + 120 × 0.087 | 370 a year |
+| 120 payments with Starly | 12 × 30 + 120 × 0.087 | 370 a year |
 
 The yield has a limit that we have to say. If 150 teams put 60,000 each to work, that is 9 million, and the pool held 4.1 million on 29 December. More money makes the rate fall: it was 1.2 % on 24 December, with 14.5 million in the pool, and 6.0 % the day after, with 3.3. So the agent compares several places, and our price does not depend on the yield.
 
@@ -66,7 +66,7 @@ That is what the two companies that signed with our team are willing to use. It 
 | 30 a month, 360 a year | 5,969 dollars waiting | 29,150 |
 | 200 a month, 2,400 a year | 39,794 | 194,332 |
 
-**With less than that waiting, Upbeat does not pay for itself with the yield alone.** We do not know yet how much money each of the two has waiting: 5 million and 400,000 is what they move in a year. We have to ask them before we charge anybody.
+**With less than that waiting, Starly does not pay for itself with the yield alone.** We do not know yet how much money each of the two has waiting: 5 million and 400,000 is what they move in a year. We have to ask them before we charge anybody.
 
 What else such a company can use:
 
@@ -75,12 +75,12 @@ What else such a company can use:
 | [Mercury Treasury](https://mercury.com/treasury), read on 29 December 2026 | After its fee, from 250,000 dollars: 3.60 %, 3.85 % or 4.15 %, by where it is invested. More with larger balances | A company of the United States with more than 250,000 dollars in Mercury, located in one of 12 countries. Colombia and Venezuela are not among them | A broker. Not insured by the FDIC. SIPC covers up to 500,000 if the broker fails |
 | [Coinbase Business](https://www.coinbase.com/business/treasury) | 3.60 %, in a search result. Its page did not let us in, so check it | We could not confirm the countries | Coinbase, which sets the rate |
 | [USDY, from Ondo](https://docs.ondo.finance/general-access-products/usdy/at-a-glance), which is [on Stellar](https://stellar.org/press/ondo-finance-launches-usdy-on-stellar) too | [3.85 %](https://ondo.finance/usdy) on 29 December 2026, with no fee of its own | Not for the United States, Canada or Venezuela, among [others](https://docs.ondo.finance/ondo-stocks/eligibility). Colombia is on neither of its lists. On Stellar you ask its support team, from 5,000 dollars, and they review each request | An issuer in the British Virgin Islands, backed by Treasury bills and bank deposits |
-| Blend or DeFindex, by hand | The same as Upbeat, without our price | Anybody who holds USDC on Stellar | The same contracts. Somebody of the company has to watch the rates and sign each move |
-| Upbeat, with Blend's USDC pool | 1.2 % one day and 6.0 % the next, less our price | Anybody who holds USDC on Stellar | A contract. Nobody insures it, and lending can lose money |
+| Blend or DeFindex, by hand | The same as Starly, without our price | Anybody who holds USDC on Stellar | The same contracts. Somebody of the company has to watch the rates and sign each move |
+| Starly, with Blend's USDC pool | 1.2 % one day and 6.0 % the next, less our price | Anybody who holds USDC on Stellar | A contract. Nobody insures it, and lending can lose money |
 
 So **a company of the United States with 250,000 dollars to spare is better off with the first one**: it pays a steadier rate and takes less risk. And **money that nobody will touch for months, outside the United States, is better off in USDY**, for the same two reasons, if Ondo accepts the company.
 
-Upbeat is for the money in between: the dollars that will pay suppliers next week or next month. They earn until the day of the bill, an agent watches them and pays, and nobody has to trust it. USDY could be one more place inside the treasury. It is not today: on Stellar each entry and exit goes through a person, and an agent cannot wait for that to pay a bill.
+Starly is for the money in between: the dollars that will pay suppliers next week or next month. They earn until the day of the bill, an agent watches them and pays, and nobody has to trust it. USDY could be one more place inside the treasury. It is not today: on Stellar each entry and exit goes through a person, and an agent cannot wait for that to pay a bill.
 
 ### And for developers
 
@@ -102,7 +102,7 @@ There is a hole to close first. A company with ten large bills could take the pr
 |---|---|---|---|
 | 226 billion a year between companies, up 733 % | [McKinsey and Artemis](https://www.mckinsey.com/industries/financial-services/our-insights/stablecoins-in-payments-what-the-raw-transaction-numbers-miss) | No: the page did not open for us. We read it in [PaymentsJournal](https://www.paymentsjournal.com/stablecoins-expand-in-payments-yet-most-activity-remains-internal/), which cites it | It is an estimate for 2025, and other studies measure it in other ways. Artemis estimated only [36 billion a year](https://www.theblock.co/post/356231/b2b-stablecoin-payments-surge-to-36-billion-annual-pace-survey-finds) in May 2025, with a narrower sample. With that one, every TAM, SAM and Stellar figure above would be six times smaller |
 | About 80 % moves in USDT | [Artemis, May 2025](https://about.artemis.ai/resources/what-are-stablecoins-used-for) | Yes | A sample of 20 payment firms, early 2025. The remaining 20 % is not all USDC, so our SAM may be high for that sample. Other reports give USDC a bigger share |
-| 473 million USDC on Stellar, 14,750 million on the six networks where Upbeat pays, and 69,177 million in total. On Stellar there were 332 million a month before | [DefiLlama](https://defillama.com/stablecoin/usd-coin), from its public API on 29 December 2026 | Yes | It says where dollars are, not where they are paid. Using it as a share of payments is our assumption. The six are Stellar, Base, Solana, Arc, Arbitrum and Avalanche |
+| 473 million USDC on Stellar, 14,750 million on the six networks where Starly pays, and 69,177 million in total. On Stellar there were 332 million a month before | [DefiLlama](https://defillama.com/stablecoin/usd-coin), from its public API on 29 December 2026 | Yes | It says where dollars are, not where they are paid. Using it as a share of payments is our assumption. The six are Stellar, Base, Solana, Arc, Arbitrum and Avalanche |
 | 23.8 million in January 2026, in 4,034 payments | [Request Finance](https://www.request.finance/post/request-finance-in-numbers-january-2026) | No: the site refuses automated reading. From the text a search engine shows | Published by the company itself |
 | More than 1,500 finance teams | [Request Finance](https://request.finance/) | No, same reason | No date, and not all may be active. If fewer are, each one moves more than we assume |
 | 1.5 % to accept digital dollars | [Stripe](https://stripe.com/pricing) | Yes | It is a fee for charging customers, not for paying suppliers. It shows what companies already pay, not an equal service |
@@ -145,4 +145,4 @@ Neither study is about companies, agents or payments. We use them to choose what
 
 More conversations with teams that hold digital dollars and pay abroad, and the first one that uses it with real money. No survey replaces them.
 
-What we do have comes from Truway, our other product: conversations with more than 40 organizations. Two companies have signed with our team and are willing to use this agent to make the idle money of their own treasuries earn: one moves 5 million dollars a year and the other 400,000. The figures are what they told us, and they are what the companies move, not what sits idle. Who they are and what they signed stays private. Being willing is not buying: neither has paid for Upbeat, and no real money has moved yet. We are also in conversations with cattle ranchers and oil palm growers in Colombia and Venezuela, and none of them has signed. All this shows that we can reach organizations that care about controlling payments, and that two of them want this. Only real use will prove the demand.
+What we do have comes from Truway, our other product: conversations with more than 40 organizations. Two companies have signed with our team and are willing to use this agent to make the idle money of their own treasuries earn: one moves 5 million dollars a year and the other 400,000. The figures are what they told us, and they are what the companies move, not what sits idle. Who they are and what they signed stays private. Being willing is not buying: neither has paid for Starly, and no real money has moved yet. We are also in conversations with cattle ranchers and oil palm growers in Colombia and Venezuela, and none of them has signed. All this shows that we can reach organizations that care about controlling payments, and that two of them want this. Only real use will prove the demand.

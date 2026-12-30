@@ -1,6 +1,6 @@
 [package]
 name = "policy-treasury"
-description = "Upbeat treasury: an owner sets the limits, an agent puts idle dollars to work inside them, and the contract refuses everything else."
+description = "Starly treasury: an owner sets the limits, an agent puts idle dollars to work inside them, and the contract refuses everything else."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

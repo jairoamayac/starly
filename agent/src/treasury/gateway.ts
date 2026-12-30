@@ -26,11 +26,11 @@ import {
   type Project,
   type Store,
 } from "./keys.ts";
-import { BadRequest, NETWORK_IDS, Refused, billOf, type NetworkId, type Payment, type Upbeat } from "./sdk.ts";
+import { BadRequest, NETWORK_IDS, Refused, billOf, type NetworkId, type Payment, type Starly } from "./sdk.ts";
 
 export type Reply = { status: number; body: unknown };
 export type GatewayOptions = {
-  upbeat: Pick<Upbeat, "treasury" | "arrival" | "submit">;
+  starly: Pick<Starly, "treasury" | "arrival" | "submit">;
   /** The agent's key of each treasury that may be moved from here. Never the owner's. */
   agents: Record<string, string>;
   /** Opens everything, including the keys. Only for the console. */
@@ -56,7 +56,7 @@ export const sha256 = async (s: string) =>
     .join("");
 const random = (bytes: number) =>
   [...crypto.getRandomValues(new Uint8Array(bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
-export const newSecret = (kind: "key" | "admin") => `upbeat_${kind === "admin" ? "admin" : "test"}_${random(24)}`;
+export const newSecret = (kind: "key" | "admin") => `starly_${kind === "admin" ? "admin" : "test"}_${random(24)}`;
 /** What keys.ts says is wrong with a request is the caller's mistake. */
 const asked = <T>(f: () => T): T => {
   try {
@@ -66,14 +66,14 @@ const asked = <T>(f: () => T): T => {
   }
 };
 
-export function createGateway({ upbeat, agents, adminKey, store, now = Date.now }: GatewayOptions) {
+export function createGateway({ starly, agents, adminKey, store, now = Date.now }: GatewayOptions) {
   if (adminKey.length < 24) throw new Error("The admin key needs at least 24 characters");
   const admin = sha256(adminKey);
   // One object per treasury, so that its payments keep going one after another.
-  const open = new Map<string, ReturnType<Upbeat["treasury"]>>();
+  const open = new Map<string, ReturnType<Starly["treasury"]>>();
   const treasury = (id: string) => {
-    if (!Object.hasOwn(agents, id)) return upbeat.treasury(id); // only to read
-    if (!open.has(id)) open.set(id, upbeat.treasury(id, { agent: agents[id] }));
+    if (!Object.hasOwn(agents, id)) return starly.treasury(id); // only to read
+    if (!open.has(id)) open.set(id, starly.treasury(id, { agent: agents[id] }));
     return open.get(id)!;
   };
   const mine = (id: string) => {
@@ -130,7 +130,7 @@ export function createGateway({ upbeat, agents, adminKey, store, now = Date.now 
         if (!/^[0-9a-f]{64}$/.test(c.key)) throw new BadRequest("That is not a transaction of Stellar");
         if (network && !NETWORK_IDS.includes(network as NetworkId))
           throw new BadRequest(`network must be one of ${NETWORK_IDS.join(", ")}`);
-        return ok(upbeat.arrival(c.key, (network as NetworkId) ?? undefined));
+        return ok(starly.arrival(c.key, (network as NetworkId) ?? undefined));
       },
     },
     "POST /v1/treasuries/{id}/payments/check": {
@@ -187,7 +187,7 @@ export function createGateway({ upbeat, agents, adminKey, store, now = Date.now 
       can: "prepare",
       run: (c) => {
         if (typeof c.body.xdr !== "string") throw new BadRequest("xdr is missing");
-        return ok(upbeat.submit(c.body.xdr));
+        return ok(starly.submit(c.body.xdr));
       },
     },
 

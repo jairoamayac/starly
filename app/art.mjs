@@ -11,7 +11,7 @@ const SIZE = { "poster-wide": [1800, 900], "poster-tall": [700, 900] };
 const shots =
   process.argv.length > 3
     ? process.argv.slice(3)
-    : ["beat", "work", "stop", "back", "send", "record", "sleep", "poster-wide", "poster-tall"];
+    : ["starly", "work", "stop", "back", "send", "record", "sleep", "poster-wide", "poster-tall"];
 const out = "public/art",
   tmp = mkdtempSync(join(tmpdir(), "art-")),
   port = 9345;

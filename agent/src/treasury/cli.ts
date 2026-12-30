@@ -1,5 +1,5 @@
 /**
- * Upbeat from the terminal (testnet).
+ * Starly from the terminal (testnet).
  *
  *   npm run treasury -- create         new treasury with fresh testnet keys (the owner's goes to .env.owner)
  *   npm run treasury -- join ID        a new agent, made here, for a treasury you already have; its owner approves it

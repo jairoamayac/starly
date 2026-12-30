@@ -1,4 +1,4 @@
-/** The clay everything is made of, and the pieces: Beat (our character), coins, places, gate, jar. */
+/** The clay everything is made of, and the pieces: Starly (our character), coins, places, gate, jar. */
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import * as T from "three";
@@ -243,9 +243,9 @@ export function heap(n: number, radius: number, seed = 3): Spot[] {
   });
 }
 
-// ----------------------------------------------------------------------- Beat
+// ----------------------------------------------------------------------- Starly
 
-/** What Beat is doing. The story writes it every frame; still pictures set it once. */
+/** What Starly is doing. The story writes it every frame; still pictures set it once. */
 export type Pose = {
   x: number;
   y: number;
@@ -302,7 +302,7 @@ function bodyGeometry() {
   return (bodyG = g.translate(0, 0, -3.5).scale(0.05, 0.05, 0.05));
 }
 const arc = (from: number, to: number, r: number) => new T.TorusGeometry(r, 0.032, 10, 24, to - from).rotateZ(from);
-export function Beat({ drive, color = C.gold }: { drive: RefObject<Pose>; color?: string }) {
+export function Starly({ drive, color = C.gold }: { drive: RefObject<Pose>; color?: string }) {
   const root = useRef<T.Group>(null),
     body = useRef<T.Group>(null),
     eyes = useRef<T.Group>(null),
@@ -442,7 +442,7 @@ export function Block({
   const g = useMemo(() => roundedBox(...size, r), [size.join(), r]);
   return <mesh geometry={g} material={clay(color)} castShadow receiveShadow {...rest} />;
 }
-/** A place that pays: the bars of the beat, growing. */
+/** A place that pays: bars that grow. */
 export function Bars({
   color,
   heights = [0.7, 1.2, 1.7],

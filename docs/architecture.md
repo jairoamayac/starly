@@ -1,12 +1,12 @@
 # Architecture
 
-Upbeat has one job: let software move a company's money without trusting the software. Everything else follows from that.
+Starly has one job: let software move a company's money without trusting the software. Everything else follows from that.
 
 ## Who talks to whom
 
 ```mermaid
 flowchart TB
-  owner([Owner]) -- "sets limits, approves people" --> up[Upbeat]
+  owner([Owner]) -- "sets limits, approves people" --> up[Starly]
   up -- "holds the money and the rules on" --> st[(Stellar)]
   up -- "earns on" --> y[Blend and DeFindex]
   up -- "asks the dollar's price to" --> r[Reflector]

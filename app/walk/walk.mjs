@@ -16,7 +16,7 @@ import { extname, join } from "node:path";
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
 
 const here = new URL(".", import.meta.url).pathname,
-  dir = mkdtempSync(join(tmpdir(), "upbeat-walk-"));
+  dir = mkdtempSync(join(tmpdir(), "starly-walk-"));
 // Only the agent has viem. It signs as MetaMask would, with code that is not ours.
 const { generatePrivateKey, privateKeyToAccount } = createRequire(join(here, "../../agent/package.json"))(
   "viem/accounts",
@@ -234,7 +234,7 @@ async function walk(device, { lang, width, height, theme }, part) {
         (await cmd("Runtime.evaluate", { expression: js, returnByValue: true, awaitPromise: true })).result?.value,
     };
   };
-  const kept = () => see("JSON.parse(localStorage.getItem('upbeat_demo') ?? 'null')");
+  const kept = () => see("JSON.parse(localStorage.getItem('starly_demo') ?? 'null')");
   const fits = async (where) =>
     say((await see("document.documentElement.scrollWidth - innerWidth")) <= 0, `nothing hangs off the side, ${where}`);
   const T = (en, es) => (lang === "es" ? es : en);
@@ -305,7 +305,7 @@ async function walk(device, { lang, width, height, theme }, part) {
       await press(".ub-guide .gold", T("Give it the bill", "Darle la factura"));
       await until(
         "the guided payment reaches Base",
-        "JSON.parse(localStorage.getItem('upbeat_demo')).transfers?.[0]?.stage === 'arrived' && document.querySelector('.ub-guide li p a') && !document.querySelector('.ub-spin')",
+        "JSON.parse(localStorage.getItem('starly_demo')).transfers?.[0]?.stage === 'arrived' && document.querySelector('.ub-guide li p a') && !document.querySelector('.ub-spin')",
         180,
       );
       await press(".ub-tabs button", T("Send", "Enviar"));
@@ -334,19 +334,19 @@ async function walk(device, { lang, width, height, theme }, part) {
       await bill("10");
       await until(
         "and it waits for its day",
-        "JSON.parse(localStorage.getItem('upbeat_demo')).bills?.some((b) => b.amount === 10 && b.payOn && b.why) && !document.querySelector('.ub-send .ub-ask .ub-btn.ink') && !document.querySelector('.ub-spin')",
+        "JSON.parse(localStorage.getItem('starly_demo')).bills?.some((b) => b.amount === 10 && b.payOn && b.why) && !document.querySelector('.ub-send .ub-ask .ub-btn.ink') && !document.querySelector('.ub-spin')",
         60,
       );
       await press(".ub-send .ub-ask .ub-btn", T("Pay it now", "Pagarla ya"));
       await until(
         "or goes out now if the owner prefers",
-        "JSON.parse(localStorage.getItem('upbeat_demo')).transfers?.some((x) => x.amount === 10) && !document.querySelector('.ub-send .ub-ask') && !document.querySelector('.ub-spin')",
+        "JSON.parse(localStorage.getItem('starly_demo')).transfers?.some((x) => x.amount === 10) && !document.querySelector('.ub-send .ub-ask') && !document.querySelector('.ub-spin')",
         180,
       );
       await bill("70");
       await until(
         "a bill on Base is paid, and its dollars arrive",
-        "document.querySelector('.ub-took') && JSON.parse(localStorage.getItem('upbeat_demo')).transfers?.some((x) => x.amount === 70 && x.stage === 'arrived') && !document.querySelector('.ub-spin')",
+        "document.querySelector('.ub-took') && JSON.parse(localStorage.getItem('starly_demo')).transfers?.some((x) => x.amount === 70 && x.stage === 'arrived') && !document.querySelector('.ub-spin')",
         180,
       );
       await bill("120");
@@ -358,13 +358,13 @@ async function walk(device, { lang, width, height, theme }, part) {
       await press(".ub-tries button", T("Pay someone you never approved", "Pagarle a alguien que nunca aprobaste"));
       await until(
         "the network refuses a payment to a stranger",
-        "JSON.parse(localStorage.getItem('upbeat_demo')).refusals[0]?.rule === 'PayeeNotApproved' && document.querySelector('main a[href*=\"/tx/\"]')",
+        "JSON.parse(localStorage.getItem('starly_demo')).refusals[0]?.rule === 'PayeeNotApproved' && document.querySelector('main a[href*=\"/tx/\"]')",
         90,
       );
       await press(".ub-send .ub-ask .ub-btn.ink");
       await until(
         "the owner pays that bill, and its dollars arrive",
-        "JSON.parse(localStorage.getItem('upbeat_demo')).transfers?.some((x) => x.bill && x.amount === 120 && x.stage === 'arrived') && !document.querySelector('.ub-spin')",
+        "JSON.parse(localStorage.getItem('starly_demo')).transfers?.some((x) => x.bill && x.amount === 120 && x.stage === 'arrived') && !document.querySelector('.ub-spin')",
         240,
       );
       say(!(await see("!!document.querySelector('.ub-err')")), "without stopping halfway");
@@ -412,7 +412,7 @@ async function walk(device, { lang, width, height, theme }, part) {
       await fits("in the console");
     } else if (part === "guide") {
       // What somebody new does: the five steps on the first screen, to the end.
-      const saved = "JSON.parse(localStorage.getItem('upbeat_demo'))",
+      const saved = "JSON.parse(localStorage.getItem('starly_demo'))",
         free = "!document.querySelector('.ub-spin')",
         next = () => press(".ub-guide .gold");
       await press(".on-story main .ub-btn");
@@ -458,7 +458,7 @@ async function walk(device, { lang, width, height, theme }, part) {
       const mine = await kept();
       say(/^G/.test(mine.owner), "the owner's key is not in the page");
       await see(
-        "localStorage.removeItem('upbeat_demo'); localStorage.removeItem('upbeat_projects'); localStorage.removeItem('walk_in'); location.hash = ''",
+        "localStorage.removeItem('starly_demo'); localStorage.removeItem('starly_projects'); localStorage.removeItem('walk_in'); location.hash = ''",
       );
       await cmd("Page.reload");
       await until("another computer, with nothing saved", HOME);
@@ -466,7 +466,7 @@ async function walk(device, { lang, width, height, theme }, part) {
       await signIn(email);
       await until(
         "the email finds the same treasury",
-        `${TREASURY} && JSON.parse(localStorage.getItem('upbeat_demo'))?.id === "${mine.id}"`,
+        `${TREASURY} && JSON.parse(localStorage.getItem('starly_demo'))?.id === "${mine.id}"`,
         60,
       );
       await see("localStorage.removeItem('walk_in')");
@@ -485,7 +485,7 @@ async function walk(device, { lang, width, height, theme }, part) {
       // The console, from the home page: with the email, and with Google.
       const leave = async () => {
         await see(
-          "localStorage.removeItem('upbeat_demo'); localStorage.removeItem('upbeat_projects'); localStorage.removeItem('walk_in'); sessionStorage.clear(); location.hash = ''",
+          "localStorage.removeItem('starly_demo'); localStorage.removeItem('starly_projects'); localStorage.removeItem('walk_in'); sessionStorage.clear(); location.hash = ''",
         );
         await cmd("Page.reload");
         await sleep(300);
@@ -500,7 +500,7 @@ async function walk(device, { lang, width, height, theme }, part) {
       await signIn(email);
       await until("the email opens the console itself", inConsole, 60);
       await press(".ub-dev aside button", T("Sign out", "Cerrar sesión"));
-      await until("the console can sign out", `${HOME} && !localStorage.getItem('upbeat_demo')`, 15);
+      await until("the console can sign out", `${HOME} && !localStorage.getItem('starly_demo')`, 15);
       await leave();
       await see(`localStorage.setItem('walk_google', '${email}'); location.hash = 'console'`);
       await press(".ub-come .ub-btn");
@@ -599,7 +599,7 @@ async function walk(device, { lang, width, height, theme }, part) {
       );
     } else if (part === "signed") {
       // The lock in the app: the owner turns it on, and the supplier signs from a link.
-      const saved = "JSON.parse(localStorage.getItem('upbeat_demo'))",
+      const saved = "JSON.parse(localStorage.getItem('starly_demo'))",
         tab = (en, es) => press(".ub-tabs button", T(en, es));
       await press(".on-story main .ub-btn");
       await until("a demo opens", TREASURY, 120);
@@ -715,7 +715,7 @@ async function walk(device, { lang, width, height, theme }, part) {
         60,
       );
     } else if (part === "bills") {
-      const lab = "JSON.parse(localStorage.getItem('upbeat_bills'))";
+      const lab = "JSON.parse(localStorage.getItem('starly_bills'))";
       await press(".ub-signed a.ub-btn");
       await press(".ub-bills-top .ub-btn.gold");
       await until("the test of signed bills opens", "document.querySelector('.ub-bills-who')", 120);
@@ -771,7 +771,7 @@ async function walk(device, { lang, width, height, theme }, part) {
       await press(".ub-wallets button", "Varial");
       await until(
         "a wallet that is slow to answer still opens a treasury of its own",
-        `${TREASURY} && JSON.parse(localStorage.getItem('upbeat_demo'))?.owner === "${wallet.key.publicKey()}"`,
+        `${TREASURY} && JSON.parse(localStorage.getItem('starly_demo'))?.owner === "${wallet.key.publicKey()}"`,
         120,
       );
       say(wallet.asked === 2, "and it only had to approve twice", `${wallet.asked}`);

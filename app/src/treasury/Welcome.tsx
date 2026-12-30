@@ -6,7 +6,7 @@ import { Shift } from "./Shift";
 import { Story } from "./Story";
 import { DEMO_CASH, cfg, file, type Rules } from "./store";
 
-const CODE = "https://github.com/truway-xyz/upbeat/blob/main/";
+const CODE = "https://github.com/truway-xyz/starly/blob/main/";
 /** Where each promise can be checked. */
 const PROOF = {
   stop: `${CODE}README.md#we-stole-the-agents-key`,
@@ -103,7 +103,7 @@ export function Welcome({
           <p>{c.lastLead}</p>
           {open}
         </div>
-        <img src={file("art/beat.webp")} alt="" width="720" height="720" loading="lazy" decoding="async" />
+        <img src={file("art/starly.webp")} alt="" width="720" height="720" loading="lazy" decoding="async" />
       </section>
     </main>
   );

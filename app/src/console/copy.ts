@@ -56,7 +56,7 @@ const en = {
   },
   login: {
     h: "Your server's console",
-    lead: "Paste the admin key. It is UPBEAT_ADMIN_KEY in agent/.env.treasury, and it stays in this tab.",
+    lead: "Paste the admin key. It is STARLY_ADMIN_KEY in agent/.env.treasury, and it stays in this tab.",
     key: "Admin key",
     go: "Enter",
     wrong: "That is not the admin key of this server.",
@@ -360,7 +360,7 @@ const en = {
     keyLead: "Create one just for the AI, with the least it needs: what it may do, where, and how much a day.",
     keyGo: "Create a key",
     keyThere:
-      "This opens your server's own console, once it is running. It asks for UPBEAT_ADMIN_KEY, which is in agent/.env.treasury.",
+      "This opens your server's own console, once it is running. It asks for STARLY_ADMIN_KEY, which is in agent/.env.treasury.",
     keyReady: (n: string) => `The commands below already carry the key "${n}".`,
     connect: "Connect it",
     connectLead: "Paste this in a terminal, or in your assistant's settings.",
@@ -523,7 +523,7 @@ const es: typeof en = {
   },
   login: {
     h: "La consola de tu servidor",
-    lead: "Pega la llave de administración. Es UPBEAT_ADMIN_KEY en agent/.env.treasury y se queda en esta pestaña.",
+    lead: "Pega la llave de administración. Es STARLY_ADMIN_KEY en agent/.env.treasury y se queda en esta pestaña.",
     key: "Llave de administración",
     go: "Entrar",
     wrong: "Esa no es la llave de administración de este servidor.",
@@ -829,7 +829,7 @@ const es: typeof en = {
     keyLead: "Crea una solo para la IA, con lo mínimo que necesita: qué puede hacer, dónde y cuánto al día.",
     keyGo: "Crear una llave",
     keyThere:
-      "Esto abre la consola de tu propio servidor, cuando ya esté andando. Pide UPBEAT_ADMIN_KEY, que está en agent/.env.treasury.",
+      "Esto abre la consola de tu propio servidor, cuando ya esté andando. Pide STARLY_ADMIN_KEY, que está en agent/.env.treasury.",
     keyReady: (n: string) => `Los comandos de abajo ya llevan la llave "${n}".`,
     connect: "Conéctala",
     connectLead: "Pega esto en una terminal, o en los ajustes de tu asistente.",

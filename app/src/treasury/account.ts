@@ -33,7 +33,7 @@ export async function finishGoogle(): Promise<string> {
 
 /** The wallet used last: which one and its public address. Nothing in it is secret. */
 export type Used = { id: string; address: string };
-const WALLET = "upbeat_wallet";
+const WALLET = "starly_wallet";
 export const wallet = {
   get(): Used | null {
     try {

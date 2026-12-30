@@ -31,11 +31,11 @@ const signedFor = (hash: string) => (hash.startsWith("#signed?") ? new URLSearch
 /** What to open: with some rules, with a name (from the console), or whatever that account has. */
 type Wanted = { rules?: Rules; name?: string; who?: string; console?: boolean; again?: boolean };
 /** Google takes the page away: where whoever signs in was going. */
-const GOING = "upbeat_going";
+const GOING = "starly_going";
 let returning = backFromGoogle();
 const isConsole = (hash: string) => /^#(console|developers)(\/|$)/.test(hash);
 
-const REPO = "https://github.com/truway-xyz/upbeat";
+const REPO = "https://github.com/truway-xyz/starly";
 const STEPS: SetupStep[] = ["accounts", "rules", "dollars", "deposit", "payee"];
 const TABS: Tab[] = ["home", "rules", "send", "activity"];
 const ICONS: Record<Tab, string> = {
@@ -219,7 +219,7 @@ export default function Treasury() {
       <header className="ub-top">
         <button className="ub-brand" aria-label={c.home} title={c.home} onClick={() => go("home")}>
           <Mark />
-          <b>upbeat</b>
+          <b>starly</b>
         </button>
         <a className="ub-stellar" href="https://stellar.org" target="_blank" rel="noreferrer">
           <span>{c.built}</span>

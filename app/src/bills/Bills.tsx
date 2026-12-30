@@ -10,7 +10,7 @@ import type { Lab, Step, Trick } from "./lab";
 import { Paper } from "./Paper";
 import "./bills.css";
 
-const REPO = "https://github.com/truway-xyz/upbeat/blob/main/";
+const REPO = "https://github.com/truway-xyz/starly/blob/main/";
 const STEPS: Step[] = ["accounts", "rules", "dollars", "deposit", "payee", "gate"];
 const TRICKS: Trick[] = ["raise", "invent", "around", "twice"];
 /** What each trick should run into. With another answer, the page says that one and not our explanation. */

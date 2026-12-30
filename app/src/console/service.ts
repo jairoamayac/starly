@@ -14,7 +14,7 @@ import {
   type Project,
   type Store,
 } from "../../../agent/src/treasury/keys";
-import { EXAMPLE, createUpbeat, type NetworkId, type Unsigned } from "../../../agent/src/treasury/sdk";
+import { EXAMPLE, createStarly, type NetworkId, type Unsigned } from "../../../agent/src/treasury/sdk";
 import { signWith } from "../../../agent/src/treasury/core";
 import { ownerOf } from "../treasury/session";
 import { onServer, projects, type Demo } from "../treasury/store";
@@ -25,7 +25,7 @@ export type Net = NetworkRules & { network: NetworkId; spentToday: number };
 export type Usage = { days: Record<string, Day>; calls: Call[] };
 export type Listed = { id: string; name: string; canMove: boolean; keys: number };
 
-const PREFIX = "upbeat_project_";
+const PREFIX = "starly_project_";
 /** What the treasury's page paid, whoever signed it: the keys of this browser must not pay it again. */
 function withPaid(id: string, p: Project | null): Project | null {
   const trips = projects.all().find((d) => d.id === id)?.transfers ?? [],
@@ -62,13 +62,13 @@ const agents = new Proxy({} as Record<string, string>, {
   },
 });
 const local = onServer ? null : newSecret("admin");
-const gateway = local && createGateway({ upbeat: createUpbeat(), agents, adminKey: local, store: browser });
+const gateway = local && createGateway({ starly: createStarly(), agents, adminKey: local, store: browser });
 
 /** The admin key of your server stays in this tab and goes away with it. */
 export const session = {
-  get: () => local ?? sessionStorage.getItem("upbeat_admin") ?? "",
-  set: (key: string) => sessionStorage.setItem("upbeat_admin", key.trim()),
-  clear: () => sessionStorage.removeItem("upbeat_admin"),
+  get: () => local ?? sessionStorage.getItem("starly_admin") ?? "",
+  set: (key: string) => sessionStorage.setItem("starly_admin", key.trim()),
+  clear: () => sessionStorage.removeItem("starly_admin"),
 };
 
 export type Answer = Reply & { ms: number };
@@ -90,7 +90,7 @@ export async function call(method: string, path: string, body?: unknown, key = s
     moves = method === "POST" && /\/(payments|review|transactions)$/.test(path);
   const reply =
     gateway && moves && navigator.locks
-      ? await navigator.locks.request(`upbeat-${id}`, { ifAvailable: true }, async (free) =>
+      ? await navigator.locks.request(`starly-${id}`, { ifAvailable: true }, async (free) =>
           free
             ? send()
             : {
@@ -121,8 +121,8 @@ export async function ask<T>(method: string, path: string, body?: unknown): Prom
 }
 /** The project this tab was looking at. */
 export const seen = {
-  get: () => sessionStorage.getItem("upbeat_console_project") ?? "",
-  set: (id: string) => sessionStorage.setItem("upbeat_console_project", id),
+  get: () => sessionStorage.getItem("starly_console_project") ?? "",
+  set: (id: string) => sessionStorage.setItem("starly_console_project", id),
 };
 export const home = (id: string) => `/v1/treasuries/${id}`;
 export const rename = (id: string, name: string) => ask("PATCH", home(id), { name });

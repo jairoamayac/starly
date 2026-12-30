@@ -41,7 +41,7 @@ export function Keys(x: Ctx) {
         <div className="ub-between">
           <div>
             <h2>{y.name}</h2>
-            <code>upbeat_test_…{y.hint}</code>
+            <code>starly_test_…{y.hint}</code>
           </div>
           <em className={state === "on" ? "ok" : "no"}>{k.state[state]}</em>
         </div>

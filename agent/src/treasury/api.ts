@@ -1,5 +1,5 @@
 /**
- * Upbeat over HTTP, for any language, with the console to manage it. You run it, next to your
+ * Starly over HTTP, for any language, with the console to manage it. You run it, next to your
  * own backend: it holds the agent's key, never the owner's, and the contract keeps the limits
  * even if this server is taken over. Any AI that speaks MCP can use it at /mcp with the same
  * keys. Start it with: npm run api
@@ -52,7 +52,7 @@ export function serve(gateway: Gateway, port: number, host = "127.0.0.1", site?:
     return {
       type,
       body: full.endsWith("index.html")
-        ? Buffer.from(body.toString("utf8").replace("<head>", '<head><meta name="upbeat-server" content="1">'))
+        ? Buffer.from(body.toString("utf8").replace("<head>", '<head><meta name="starly-server" content="1">'))
         : body,
     };
   };

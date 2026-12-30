@@ -1,6 +1,6 @@
 # For agents working in this repository
 
-Upbeat is a treasury on Stellar testnet. The contract holds the money and the rules; the agent only proposes. Read [README.md](README.md) for the product.
+Starly is a treasury on Stellar testnet. The contract holds the money and the rules; the agent only proposes. Read [README.md](README.md) for the product.
 
 ## Run it and check it
 
@@ -47,7 +47,7 @@ npm run treasury -- history                                 # every move with it
 
 Networks: `stellar`, `base`, `solana`, `arc`, `arbitrum`, `avalanche`.
 
-Over HTTP: `npm run api` starts the API for that treasury and saves two keys in `.env.treasury`, one for the console (`UPBEAT_ADMIN_KEY`) and one for your code (`UPBEAT_API_KEY`). It does not start if the owner's key is in `.env.treasury`, or if `.env.owner` is next to it and `HOST` lets other computers in. It also does what `treasury -- agent` does, so run one or the other, not both: they would sign with the same account at once. `GET /openapi.json` describes every route and needs no key. Ask with `POST /v1/treasuries/{id}/payments/check` before you pay, and send the same `reference` again if an answer never comes: a bill that was paid from there is not paid again. If you paid one another way, say so with `POST /v1/treasuries/{id}/payments/mark-paid` and the admin key. The SDK alone, without the API, asks the network, and Stellar remembers a payment for about a day (other networks, forever).
+Over HTTP: `npm run api` starts the API for that treasury and saves two keys in `.env.treasury`, one for the console (`STARLY_ADMIN_KEY`) and one for your code (`STARLY_API_KEY`). It does not start if the owner's key is in `.env.treasury`, or if `.env.owner` is next to it and `HOST` lets other computers in. It also does what `treasury -- agent` does, so run one or the other, not both: they would sign with the same account at once. `GET /openapi.json` describes every route and needs no key. Ask with `POST /v1/treasuries/{id}/payments/check` before you pay, and send the same `reference` again if an answer never comes: a bill that was paid from there is not paid again. If you paid one another way, say so with `POST /v1/treasuries/{id}/payments/mark-paid` and the admin key. The SDK alone, without the API, asks the network, and Stellar remembers a payment for about a day (other networks, forever).
 
 ## Where things are
 

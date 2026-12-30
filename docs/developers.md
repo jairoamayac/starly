@@ -5,10 +5,10 @@
 No key is needed.
 
 ```js
-// npm install https://truway-xyz.github.io/upbeat/sdk/upbeat-sdk.tgz
-import { createUpbeat } from "upbeat-sdk";
+// npm install https://truway-xyz.github.io/starly/sdk/starly-sdk.tgz
+import { createStarly } from "starly-sdk";
 
-const treasury = createUpbeat().treasury("CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K");
+const treasury = createStarly().treasury("CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K");
 const { balance, limits } = await treasury.state();
 const answer = await treasury.check({
   network: "base",
@@ -24,7 +24,7 @@ console.log(balance.total, answer.allowed, answer.reason); // false: the owner n
 Run it next to your backend. There is [no server of ours](adr/0007-keys-as-a-second-fence.md), so your keys stay with you, and it brings the same console:
 
 ```bash
-cd upbeat/app && npm install && npm run build
+cd starly/app && npm install && npm run build
 cd ../agent && npm install
 npm run treasury -- create     # a treasury with test dollars
 npm run treasury -- approve base 0x8ba1f109551bD432803012645Ac136ddd64DBA72 "Design studio"
@@ -36,7 +36,7 @@ Until the owner approves someone, every payment is refused. That is what the thi
 ```bash
 source .env.treasury
 curl http://127.0.0.1:8788/v1/treasuries/$TREASURY_ID/payments \
-  -H "Authorization: Bearer $UPBEAT_API_KEY" \
+  -H "Authorization: Bearer $STARLY_API_KEY" \
   -d '{"network":"base","to":"0x8ba1f109551bD432803012645Ac136ddd64DBA72","amount":20,"reference":"INV-001"}'
 ```
 
@@ -55,7 +55,7 @@ The keys you create on the public page work only in that browser, to try them. E
 Claude, or any assistant that speaks [MCP](https://modelcontextprotocol.io), can read a bill, check it and pay it. With `npm run api` running, create a key for it in the console and paste this:
 
 ```bash
-claude mcp add --transport http upbeat http://127.0.0.1:8788/mcp --header "Authorization: Bearer YOUR_KEY"
+claude mcp add --transport http starly http://127.0.0.1:8788/mcp --header "Authorization: Bearer YOUR_KEY"
 ```
 
 Then ask: "Pay this bill from our treasury and send me the proof."

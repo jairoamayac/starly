@@ -14,18 +14,18 @@ import { secrets } from "./Keys";
 import { call as request, home, onServer, session, type Key } from "./service";
 import { Code, Field, Head, Part, Spin, paintAll, useJob, useRead, type Copy, type Ctx } from "./ui";
 
-const SITE = "https://truway-xyz.github.io/upbeat",
+const SITE = "https://truway-xyz.github.io/starly",
   API = onServer ? location.origin : "http://127.0.0.1:8788";
 /** With one of yours, the server makes an agent for it and waits for your yes. Without, it opens a new treasury. */
 const start = (mine: string | null) =>
-  `git clone https://github.com/truway-xyz/upbeat.git\ncd upbeat/app && npm install && npm run build   # this console\ncd ../agent && npm install\n${mine ? `npm run treasury -- join ${mine} && npm run api` : "npm run treasury -- create                      # a treasury with test dollars\nnpm run api                                     # http://127.0.0.1:8788"}`;
-const INSTALL = `npm install ${SITE}/sdk/upbeat-sdk.tgz`;
-const first = (id: string) => `import { createUpbeat } from "upbeat-sdk";
+  `git clone https://github.com/truway-xyz/starly.git\ncd starly/app && npm install && npm run build   # this console\ncd ../agent && npm install\n${mine ? `npm run treasury -- join ${mine} && npm run api` : "npm run treasury -- create                      # a treasury with test dollars\nnpm run api                                     # http://127.0.0.1:8788"}`;
+const INSTALL = `npm install ${SITE}/sdk/starly-sdk.tgz`;
+const first = (id: string) => `import { createStarly } from "starly-sdk";
 
-const treasury = createUpbeat().treasury("${id}");
+const treasury = createStarly().treasury("${id}");
 const { balance, limits } = await treasury.state();
 console.log(balance.total, limits.left);`;
-const curl = (method: string, path: string, body?: object, key = "$UPBEAT_API_KEY") =>
+const curl = (method: string, path: string, body?: object, key = "$STARLY_API_KEY") =>
   `curl ${method === "GET" ? "" : `-X ${method} `}${API}${path} \\\n  -H "Authorization: Bearer ${key}"${body ? ` \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify(body).replaceAll("'", "'\\''")}'` : ""}`;
 
 type CallId = keyof Copy["play"]["calls"];
@@ -79,13 +79,13 @@ export function Try({ c, lang, id, canMove, view, reload, onNew }: Ctx) {
     state: "treasury.state()",
     activity: "treasury.activity()",
     review: `treasury.review(${holding || ""})`,
-    arrival: `upbeat.arrival("${follow.tx}", "${follow.network}")`,
+    arrival: `starly.arrival("${follow.tx}", "${follow.network}")`,
     check: `treasury.check(${JSON.stringify(payment, null, 2)})`,
     pay: `treasury.pay(${JSON.stringify(payment, null, 2)})`,
   };
-  const js = `import { createUpbeat } from "upbeat-sdk";
+  const js = `import { createStarly } from "starly-sdk";
 
-const upbeat = createUpbeat();${call === "arrival" ? "" : `\nconst treasury = upbeat.treasury("${id}"${moves ? ", { agent: process.env.TREASURY_AGENT_SECRET }" : ""});`}
+const starly = createStarly();${call === "arrival" ? "" : `\nconst treasury = starly.treasury("${id}"${moves ? ", { agent: process.env.TREASURY_AGENT_SECRET }" : ""});`}
 const answer = await ${line[call]};`;
   const at = home(id);
   const http: Record<CallId, [string, string, object?]> = {
@@ -203,7 +203,7 @@ const answer = await ${line[call]};`;
               onChange={(v) => setPasted(v.trim())}
               type="password"
               autoComplete="off"
-              placeholder="upbeat_test_…"
+              placeholder="starly_test_…"
             />
           )}
           <div className="ub-calls" role="radiogroup" aria-label={p.call}>
@@ -359,7 +359,7 @@ export function Sdk({ c, id, view }: Ctx) {
       <Part h={s.install} lead={s.installLead}>
         <Code c={c} text={INSTALL} />
         <p className="ub-muted">{s.browser}</p>
-        <Code c={c} text={`import { createUpbeat } from "${SITE}/sdk/upbeat.js";`} />
+        <Code c={c} text={`import { createStarly } from "${SITE}/sdk/starly.js";`} />
       </Part>
       <Part h={s.read} lead={s.readLead}>
         <Code
@@ -370,19 +370,19 @@ export function Sdk({ c, id, view }: Ctx) {
       <Part h={s.pay} lead={s.payLead}>
         <Code
           c={c}
-          text={`const treasury = upbeat.treasury(id, { agent: process.env.TREASURY_AGENT_SECRET });\n\nconst result = await treasury.pay(${bill});\n// "paid", "already_paid" or "not_paid" with a code and a reason\nif (result.status === "paid") console.log(result.link);`}
+          text={`const treasury = starly.treasury(id, { agent: process.env.TREASURY_AGENT_SECRET });\n\nconst result = await treasury.pay(${bill});\n// "paid", "already_paid" or "not_paid" with a code and a reason\nif (result.status === "paid") console.log(result.link);`}
         />
       </Part>
       <Part h={s.owner} lead={s.ownerLead}>
         <Code
           c={c}
-          text={`import { signTransaction } from "@stellar/freighter-api";\n\nconst { xdr, networkPassphrase } = await treasury.prepare({\n  do: "approve", network: "base", to: "0x…", name: "Design studio",\n});\nconst { signedTxXdr } = await signTransaction(xdr, { networkPassphrase });\nawait upbeat.submit(signedTxXdr);`}
+          text={`import { signTransaction } from "@stellar/freighter-api";\n\nconst { xdr, networkPassphrase } = await treasury.prepare({\n  do: "approve", network: "base", to: "0x…", name: "Design studio",\n});\nconst { signedTxXdr } = await signTransaction(xdr, { networkPassphrase });\nawait starly.submit(signedTxXdr);`}
         />
       </Part>
       <Part h={s.create} lead={s.createLead}>
         <Code
           c={c}
-          text={`const { id } = await upbeat.create({\n  owner: "G…", // your user's account\n  agent: process.env.TREASURY_AGENT_SECRET,\n  limits: { cap: 500, maxPayment: 100, minIdle: 50 },\n});`}
+          text={`const { id } = await starly.create({\n  owner: "G…", // your user's account\n  agent: process.env.TREASURY_AGENT_SECRET,\n  limits: { cap: 500, maxPayment: 100, minIdle: 50 },\n});`}
         />
       </Part>
       <Part h={s.safe}>
@@ -467,12 +467,12 @@ export function Ai({ c, id, demo, away, act }: Ctx) {
           tabs={[
             [
               "Claude Code",
-              `claude mcp add --transport http upbeat ${url} \\\n  --header "Authorization: Bearer ${key}"`,
+              `claude mcp add --transport http starly ${url} \\\n  --header "Authorization: Bearer ${key}"`,
             ],
             [
               a.others,
               JSON.stringify(
-                { mcpServers: { upbeat: { type: "http", url, headers: { Authorization: `Bearer ${key}` } } } },
+                { mcpServers: { starly: { type: "http", url, headers: { Authorization: `Bearer ${key}` } } } },
                 null,
                 2,
               ),
@@ -586,7 +586,7 @@ export function Api({ c, id, demo }: Ctx) {
                           .replace("{key}", "key_…")
                           .replace("{network}", "base"),
                         example,
-                        manage ? "$UPBEAT_ADMIN_KEY" : undefined,
+                        manage ? "$STARLY_ADMIN_KEY" : undefined,
                       )}
                     />
                     <p className="ub-muted">{a.answers}</p>

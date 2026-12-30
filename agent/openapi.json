@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Upbeat API",
+    "title": "Starly API",
     "version": "0.1.0",
     "summary": "Payments and yield from a Stellar treasury, inside limits a contract enforces.",
     "description": "You run this server next to your own backend. It holds the agent's key, never the owner's. Each project has its own keys, with permissions and limits on top of the contract's. Stellar testnet, not audited.",

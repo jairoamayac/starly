@@ -13,4 +13,4 @@ Do not recolour, redraw or stretch them; put them on a plain background instead.
 | avalanche.svg | github.com/ava-labs/builders-hub, `public/common-images/Avalanche_Logomark_Red.svg` |
 
 Circle's brand policy does not allow commercial use of its brand assets, Arc included, without its
-permission. This is a test-network demo. Ask trademarks@circle.com before Upbeat charges for anything.
+permission. This is a test-network demo. Ask trademarks@circle.com before Starly charges for anything.

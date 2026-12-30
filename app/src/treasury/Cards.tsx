@@ -69,7 +69,7 @@ export function Guide({
   if (now === -1)
     return (
       <section className="ub-card lilac ub-finish">
-        <img src={file("art/beat.webp")} alt="" width="720" height="720" />
+        <img src={file("art/starly.webp")} alt="" width="720" height="720" />
         <h2>{c.guideDone}</h2>
         <p>{demo.faked ? c.guideDoneAll : c.guideDoneLead}</p>
         {error}

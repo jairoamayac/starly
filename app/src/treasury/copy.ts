@@ -74,7 +74,7 @@ const en = {
   versus: {
     h: "It does the work. You keep control.",
     lead: "For companies whose digital dollars wait between one bill and the next.",
-    cols: ["A bank account and a person", "An agent with its own account", "Upbeat"],
+    cols: ["A bank account and a person", "An agent with its own account", "Starly"],
     rows: [
       ["Idle money earns", ["Rarely", "If someone programs it", "Yes, in the places you allow"]],
       ["Who sends the payments", ["A person, one by one", "The agent", "The agent, only to people you approved"]],
@@ -98,7 +98,7 @@ const en = {
       ["$5 million", "is what the first one moves in a year"],
       ["$400,000", "is what the second one moves in a year"],
     ] as [string, string][],
-    note: "Both have signed with our team, and these are their own figures: what they move, not what they have waiting. We keep their names private. Upbeat still runs on test money. Neither has bought it, and no real money has moved yet.",
+    note: "Both have signed with our team, and these are their own figures: what they move, not what they have waiting. We keep their names private. Starly still runs on test money. Neither has bought it, and no real money has moved yet.",
   },
   signed: {
     short: "Signed bills",
@@ -121,7 +121,7 @@ const en = {
   net: "Test money",
   chapters: [
     [
-      "Idle cash, now upbeat.",
+      "Idle cash, shining.",
       "It earns on idle dollars and pays suppliers on Stellar and five other networks. A contract sets the limits: if its key is stolen, a stranger gets $0.",
     ],
     ["Still money earns nothing.", "Most of it waits weeks for its bill. Today it just sleeps in the account."],
@@ -221,8 +221,8 @@ const en = {
   planWork: "Can work",
   planCap: "Agent moves per day, at most",
   planEarn: "Would earn in a year",
-  planLess: (a: string) => `That does not cover Upbeat, which would cost ${a} a year with real money.`,
-  planCost: (a: string) => `Upbeat would cost ${a} of that when it runs on real money.`,
+  planLess: (a: string) => `That does not cover Starly, which would cost ${a} a year with real money.`,
+  planCost: (a: string) => `Starly would cost ${a} of that when it runs on real money.`,
   planBank: (a: string) => `At a bank it would earn about ${a}, at the 0.07% that US accounts pay on average.`,
   planNote:
     "An example at the rate you picked, if what waits stays about the same all year. It is not a promise. The real one was 1.2% on 24 December and 6.0% the day after. Lending can also lose money, and a bank account does not.",
@@ -571,7 +571,7 @@ const en = {
       ],
       [
         "Made with",
-        "Three.js, React Three Fiber, GSAP, Lenis and Paper Shaders. Beat and every picture were modelled for Upbeat.",
+        "Three.js, React Three Fiber, GSAP, Lenis and Paper Shaders. The character and every picture were modelled for Starly.",
       ],
       [
         "Names",
@@ -648,7 +648,7 @@ const es: typeof en = {
   versus: {
     h: "Hace el trabajo. Tú sigues al mando.",
     lead: "Para empresas con dólares digitales que esperan entre una factura y la siguiente.",
-    cols: ["Una cuenta de banco y una persona", "Un agente con su propia cuenta", "Upbeat"],
+    cols: ["Una cuenta de banco y una persona", "Un agente con su propia cuenta", "Starly"],
     rows: [
       ["El dinero quieto rinde", ["Casi nunca", "Si alguien lo programa", "Sí, en los lugares que permites"]],
       ["Quién envía los pagos", ["Una persona, uno por uno", "El agente", "El agente, solo a quienes aprobaste"]],
@@ -672,7 +672,7 @@ const es: typeof en = {
       ["$5 millones", "mueve la primera cada año"],
       ["$400.000", "mueve la segunda cada año"],
     ],
-    note: "Las dos firmaron con nuestro equipo, y las cifras son de ellas: es lo que mueven, no lo que tienen quieto. No publicamos sus nombres. Upbeat todavía funciona con dinero de prueba. Ninguna lo ha comprado, y aún no se ha movido dinero real.",
+    note: "Las dos firmaron con nuestro equipo, y las cifras son de ellas: es lo que mueven, no lo que tienen quieto. No publicamos sus nombres. Starly todavía funciona con dinero de prueba. Ninguna lo ha comprado, y aún no se ha movido dinero real.",
   },
   signed: {
     short: "Facturas firmadas",
@@ -695,7 +695,7 @@ const es: typeof en = {
   net: "Dinero de prueba",
   chapters: [
     [
-      "Tu dinero quieto, ahora con ritmo.",
+      "Tu dinero quieto, brillando.",
       "Pone a rendir el dinero quieto y les paga a tus proveedores en Stellar y cinco redes más. Un contrato pone los límites: si le roban la llave, un desconocido recibe $0.",
     ],
     ["El dinero quieto no gana nada.", "La mayor parte espera semanas a su factura. Hoy solo duerme en la cuenta."],
@@ -797,8 +797,8 @@ const es: typeof en = {
   planWork: "Puede rendir",
   planCap: "Máximo que mueve el agente al día",
   planEarn: "Ganaría en un año",
-  planLess: (a) => `Eso no cubre a Upbeat, que costaría ${a} al año con dinero real.`,
-  planCost: (a) => `Upbeat costaría ${a} de eso cuando funcione con dinero real.`,
+  planLess: (a) => `Eso no cubre a Starly, que costaría ${a} al año con dinero real.`,
+  planCost: (a) => `Starly costaría ${a} de eso cuando funcione con dinero real.`,
   planBank: (a) => `En un banco ganaría unos ${a}, con el 0,07% que pagan en promedio las cuentas en Estados Unidos.`,
   planNote:
     "Un ejemplo con la tasa que elegiste, si lo que espera se mantiene parecido todo el año. No es una promesa. La real fue de 1,2% el 24 de diciembre y de 6,0% al día siguiente. Prestar también puede perder dinero, y una cuenta de banco no.",
@@ -1149,7 +1149,7 @@ const es: typeof en = {
       ],
       [
         "Hecho con",
-        "Three.js, React Three Fiber, GSAP, Lenis y Paper Shaders. Beat y todas las imágenes se modelaron para Upbeat.",
+        "Three.js, React Three Fiber, GSAP, Lenis y Paper Shaders. El personaje y todas las imágenes se modelaron para Starly.",
       ],
       [
         "Nombres",

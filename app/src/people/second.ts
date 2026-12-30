@@ -1,7 +1,7 @@
 /** A second person made up for trying it: their key stays in this browser, like the ones of the demo. */
 import { Keypair } from "@stellar/stellar-sdk";
 
-const KEY = "upbeat_second";
+const KEY = "starly_second";
 export const second = {
   get(): Keypair | null {
     const saved = localStorage.getItem(KEY);

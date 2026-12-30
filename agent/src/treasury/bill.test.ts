@@ -45,7 +45,7 @@ const state = (more: Partial<TreasuryState> = {}): TreasuryState => ({
 });
 
 test("the two links bring back exactly what was said, whatever the letters", () => {
-  assert.deepEqual(readBill(`https://x.test/upbeat/${billLink(sent)}`), sent);
+  assert.deepEqual(readBill(`https://x.test/starly/${billLink(sent)}`), sent);
   assert.deepEqual(readBill(`  ${billLink(sent)}\n`), sent);
   const ask = { treasury, company: "Café & Hijos #1" };
   assert.deepEqual(readAsk(`https://x.test/${askLink(ask)}`), ask);

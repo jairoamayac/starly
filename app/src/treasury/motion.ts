@@ -58,7 +58,7 @@ export function follow(
       },
       onToggle: (s) => onNear(s.isActive),
     });
-    // The words hold still while the scene plays. On a tall screen they wait to be above Beat before they show.
+    // The words hold still while the scene plays. On a tall screen they wait to be above Starly before they show.
     const phone = innerWidth < 820 || innerWidth < innerHeight,
       [from, to, leave, gone] = phone ? [28, 6, 84, 62] : [30, 4, 96, 72];
     parts.forEach((p, i) => {

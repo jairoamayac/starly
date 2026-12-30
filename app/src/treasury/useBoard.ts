@@ -191,7 +191,7 @@ export function useBoard({ lang, tab, id, fromLedger, refusals, transfers = [], 
       if (!navigator.locks)
         await job(); // only missing on pages without https
       else
-        await navigator.locks.request(`upbeat-${id}`, { ifAvailable: true }, (free) => {
+        await navigator.locks.request(`starly-${id}`, { ifAvailable: true }, (free) => {
           if (!free) throw new Error(c.otherTab);
           return job();
         });

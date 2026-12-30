@@ -1,4 +1,4 @@
-# Upbeat app
+# Starly app
 
 React + Vite. The treasury (`src/treasury`) needs no server: it talks to the Stellar testnet and to Circle's test API from the browser.
 

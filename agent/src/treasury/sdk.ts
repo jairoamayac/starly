@@ -1,5 +1,5 @@
 /**
- * Upbeat for developers: a treasury with limits, from any app on Stellar.
+ * Starly for developers: a treasury with limits, from any app on Stellar.
  *
  * The same code the agent and the app use, behind a few calls that take names, addresses and
  * dollars. It runs in Node and in the browser and talks to the network directly. The owner's
@@ -239,7 +239,7 @@ const activityOf = ({ domain, wallet, ...m }: Move): Activity => ({
   ...(domain !== undefined && wallet && { network: networkByDomain(domain)?.id, to: addressOf({ domain, wallet }) }),
 });
 
-export function createUpbeat(config: Partial<TreasuryConfig> = {}) {
+export function createStarly(config: Partial<TreasuryConfig> = {}) {
   const t = createTreasury({ ...TESTNET, ...config }),
     x = createCrosschain(t),
     payer = createPayer(t, x);
@@ -401,4 +401,4 @@ export function createUpbeat(config: Partial<TreasuryConfig> = {}) {
     },
   };
 }
-export type Upbeat = ReturnType<typeof createUpbeat>;
+export type Starly = ReturnType<typeof createStarly>;

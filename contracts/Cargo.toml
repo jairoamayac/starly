@@ -6,7 +6,7 @@ members = ["bill-gate", "bridge-router", "policy-treasury", "test-dollars", "tes
 version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
-repository = "https://github.com/truway-xyz/upbeat"
+repository = "https://github.com/truway-xyz/starly"
 homepage = "https://truway.xyz"
 publish = false
 

@@ -15,8 +15,8 @@ globalThis.localStorage = {
   removeItem: (k) => saved.delete(k),
 };
 globalThis.window = {};
-globalThis.location = new URL("https://upbeat.test/");
-globalThis.document = { baseURI: "https://upbeat.test/", querySelector: () => null, documentElement: { dataset: {} } };
+globalThis.location = new URL("https://starly.test/");
+globalThis.document = { baseURI: "https://starly.test/", querySelector: () => null, documentElement: { dataset: {} } };
 
 let vite, react, html, cards, sign, signed, copy, bills, signer, bill, networks, two, approve, people, core;
 before(async () => {
@@ -195,7 +195,7 @@ test("the supplier's page is empty for a supplier, and an example for whoever is
     ask = bill.askLink({ treasury: id, company: "Café <b>Uno</b>" });
   assert.match(page(ask), /Sign your bill for Café &lt;b&gt;Uno&lt;\/b&gt;/);
   assert.doesNotMatch(page(ask), /value="40"/);
-  saved.set("upbeat_demo", JSON.stringify({ id, owner: "O", agent: "A", refusals: [] }));
+  saved.set("starly_demo", JSON.stringify({ id, owner: "O", agent: "A", refusals: [] }));
   assert.match(page(ask), /value="40"/);
   saved.clear();
   assert.match(page("#sign?t=x"), /not complete/);

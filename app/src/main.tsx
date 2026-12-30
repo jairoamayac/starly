@@ -1,3 +1,4 @@
+import "./renamed";
 import { StrictMode, Suspense, lazy, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import Treasury from "./treasury/Treasury";
