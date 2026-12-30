@@ -27,6 +27,8 @@ const en = {
       "Today each of them can take the money out alone. When you turn this on, only you and the person you add stay.",
     known: "Somebody you do not know? Go back to one person and turn this on again: whoever you did not add leaves.",
     open: "This lock is not closed. One of these can give orders alone. Go back to one person and turn it on again.",
+    freezes:
+      "This lock is not closed. One key alone cannot take the money out, but it can freeze this treasury so that nobody gives orders again. Go back to one person and turn it on again.",
     add: "Add them",
     bad: "That address is not complete, or it is yours",
     undo: "Go back to one person",
@@ -168,6 +170,8 @@ const es: Words = {
       "Hoy cada una puede sacar el dinero por su cuenta. Al encender esto, solo quedan tú y la persona que agregues.",
     known: "¿Hay alguien que no conoces? Vuelve a una persona y enciéndelo otra vez: sale quien tú no agregaste.",
     open: "Este candado no está cerrado. Una de estas puede dar órdenes por su cuenta. Vuelve a una persona y enciéndelo otra vez.",
+    freezes:
+      "Este candado no está cerrado. Una sola llave no puede sacar el dinero, pero sí puede congelar esta tesorería para que nadie vuelva a dar órdenes. Vuelve a una persona y enciéndelo otra vez.",
     add: "Agregarla",
     bad: "Esa dirección no está completa, o es la tuya",
     undo: "Volver a una persona",

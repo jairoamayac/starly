@@ -34,6 +34,7 @@ export {
   orderIn,
   readOrder,
   isShut,
+  twoToMove,
   whoStays,
   withSecond,
   type Half,

@@ -1,7 +1,7 @@
 /** Two people behind a treasury: the card in the rules, and the wait for the second signature. */
 import { useEffect, useState, type ReactNode } from "react";
 import { StrKey } from "@stellar/stellar-sdk";
-import { approveLink, isShut, type Half, type People } from "../../../agent/src/treasury/core";
+import { approveLink, isShut, twoToMove, type Half, type People } from "../../../agent/src/treasury/core";
 import { pageLink } from "../bills/Sign";
 import { Share } from "../treasury/Cards";
 import { COPY, type Lang } from "../treasury/copy";
@@ -79,7 +79,9 @@ export function Two({
         <h2>{c.h}</h2>
         <em>{on ? c.isOn : c.tag}</em>
       </div>
-      <p className={on && !shut ? "ub-warn" : undefined}>{shut ? c.on : on ? c.open : c.off}</p>
+      <p className={on && !shut ? "ub-warn" : undefined}>
+        {shut ? c.on : !on ? c.off : twoToMove(people) ? c.freezes : c.open}
+      </p>
       {people.all.length > 1 && <Signers c={c} owner={owner} people={people} />}
       <p className="ub-muted">{people.all.length > 2 ? c.three : c.needs}</p>
       {on && onUndo && (

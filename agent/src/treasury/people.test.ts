@@ -21,6 +21,7 @@ import {
   orderIn,
   readOrder,
   toUnits,
+  twoToMove,
   whoStays,
   type TreasuryConfig,
 } from "./core.ts";
@@ -267,16 +268,19 @@ test("a key left on the account before the lock is seen, and leaves when the loc
     [ana, eva, spy] = [0, 1, 2].map(() => Keypair.random()),
     word = StrKey.encodeSha256Hash(Buffer.alloc(32, 7)),
     later = StrKey.encodePreAuthTx(Buffer.alloc(32, 8));
-  const account = (needs: number, own: number, signers: [string, number][]) => {
+  const account = (needs: number, own: number, signers: [string, number][], low = needs) => {
     t.server.getAccountEntry = async () =>
       ({
-        thresholds: { value: [own, needs, needs, needs] },
+        thresholds: { value: [own, low, needs, needs] },
         signers: signers.map(([k, weight]) => ({ weight, key: SignerKey.decodeAddress(k) })),
       }) as any;
     return t.peopleOf(ana.publicKey());
   };
   assert.equal(isShut(await account(2, 1, [[eva.publicKey(), 1]])), true);
   assert.equal(isShut(await account(0, 1, [])), false);
+  // A lock made elsewhere may ask two to move money, and let one alone freeze the account for ever.
+  const half = await account(2, 1, [[eva.publicKey(), 1]], 1);
+  assert.deepEqual([twoToMove(half), isShut(half), half.odd], [true, false, []]);
   // Any of these gives an order alone, with the lock on.
   assert.deepEqual((await account(2, 1, [[spy.publicKey(), 2]])).odd, [spy.publicKey()]);
   assert.deepEqual((await account(2, 1, [[word, 2]])).odd, [word]);

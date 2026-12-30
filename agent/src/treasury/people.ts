@@ -24,10 +24,13 @@ import { addr, fromUnits, toHex } from "./values.ts";
 /**
  * Who can sign for an account, and how many of them it takes to change something. `odd` is whoever is not
  * one person with one signature: a key that counts for two, or a signer that is not a key at all.
+ * `freezes`: two are asked for to move money, but one alone can still use up the account's order numbers.
  */
-export type People = { all: string[]; needs: number; odd: string[] };
-/** Two signatures are asked for, and nobody can give both alone. */
-export const isShut = (p: People) => p.needs > 1 && !p.odd.length;
+export type People = { all: string[]; needs: number; odd: string[]; freezes: boolean };
+/** Nobody can give an order alone. */
+export const twoToMove = (p: People) => p.needs > 1 && !p.odd.length;
+/** And nobody can leave the account without orders alone either. */
+export const isShut = (p: People) => twoToMove(p) && !p.freezes;
 /** An order that one person signed: all the other one needs. `until` is when it stops being good. */
 export type Half = { order: string; hash: string; until: number };
 /** What an order would do, read from the order. Money is in dollars. */
@@ -205,17 +208,19 @@ const sameOps = (tx: any, ops: xdr.Operation[]) => {
 
 export function createPeople(net: Net, cfg: Pick<TreasuryConfig, "passphrase" | "asset">) {
   async function peopleOf(account: string): Promise<People> {
-    if (!StrKey.isValidEd25519PublicKey(account)) return { all: [account], needs: 1, odd: [] };
+    if (!StrKey.isValidEd25519PublicKey(account)) return { all: [account], needs: 1, odd: [], freezes: false };
     const e: any = await again(() => net.server.getAccountEntry(account)),
-      [own, , medium, high] = e.thresholds.value;
+      [own, low, medium, high] = e.thresholds.value,
+      needs = Math.max(1, Math.min(medium, high));
     const signers = [
       { who: account, weight: own },
       ...e.signers.map((s: any) => ({ who: SignerKey.encodeSignerKey(s.key), weight: s.weight })),
     ].filter((x) => x.weight > 0);
     return {
       all: signers.map((x) => x.who),
-      needs: Math.max(1, Math.min(medium, high)),
+      needs,
       odd: signers.filter((x) => x.weight > 1 || !StrKey.isValidEd25519PublicKey(x.who)).map((x) => x.who),
+      freezes: needs > 1 && low < 2,
     };
   }
   /**

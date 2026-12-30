@@ -211,18 +211,18 @@ function Versus({ lang }: { lang: Lang }) {
 /** The average of the checking accounts that pay interest in the United States (FDIC, 21 December 2026). */
 const BANK = 0.07;
 
-/** What idle cash would earn, and the two limits that the contract would enforce for that company. */
+/** What the money for the next bills would earn, and the two limits that the contract would enforce for that company. */
 function Planner({ lang, onUse }: { lang: Lang; onUse: (r: Rules) => void }) {
   const c = COPY[lang];
   const usd = money(lang);
-  const [cash, setCash] = useState("250000");
+  const [cash, setCash] = useState("60000");
   const [spend, setSpend] = useState("20000");
-  const [months, setMonths] = useState(6);
-  const [rate, setRate] = useState(5);
+  const [weeks, setWeeks] = useState(2);
+  const [rate, setRate] = useState(3.5); // between the 1.2 and the 6.0 that we have measured
   const num = (s: string) => Math.min(1e9, Number(s.replace(/\D/g, "")) || 0);
   const have = num(cash);
   const monthly = num(spend);
-  const keep = Math.min(have, monthly * months);
+  const keep = Math.min(have, Math.round((monthly * 12 * weeks) / 52));
   const work = have - keep;
   const cap = Math.ceil(work / 5); // five days to move it all: one bad day never reaches everything
   const earn = (work * rate) / 100;
@@ -255,10 +255,10 @@ function Planner({ lang, onUse }: { lang: Lang; onUse: (r: Rules) => void }) {
         {field(c.spend, spend, setSpend)}
         <label className="ub-range">
           <span>
-            {c.months}
-            <b>{c.monthsN(months)}</b>
+            {c.weeks}
+            <b>{c.weeksN(weeks)}</b>
           </span>
-          <input type="range" min="1" max="18" value={months} onChange={(e) => setMonths(+e.target.value)} />
+          <input type="range" min="1" max="12" value={weeks} onChange={(e) => setWeeks(+e.target.value)} />
         </label>
         <label className="ub-range">
           <span>
@@ -296,6 +296,19 @@ function Planner({ lang, onUse }: { lang: Lang; onUse: (r: Rules) => void }) {
               <p className="ub-strong">
                 {(earn > price ? c.planCost : c.planLess)(usd(price, 0))} {c.planBank(usd((work * BANK) / 100, 0))}
               </p>
+              {have > monthly * 6 && (
+                <p className="ub-muted">
+                  {c.planLong}{" "}
+                  <a
+                    href={CODE + "docs/market.md#a-company-that-only-wants-its-idle-money-to-earn"}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {c.planCompare}
+                  </a>
+                  .
+                </p>
+              )}
               <button className="ub-btn gold full" onClick={() => onUse(scaled)}>
                 {c.planUse}
               </button>

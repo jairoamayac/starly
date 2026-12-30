@@ -1,6 +1,6 @@
 /** A treasury's screen, in four tabs. What it knows and does is in useBoard.ts. */
 import { useState } from "react";
-import { decide, isShut } from "../../../agent/src/treasury/core";
+import { decide, twoToMove } from "../../../agent/src/treasury/core";
 import { networkOf } from "../../../agent/src/treasury/crosschain";
 import { held } from "../../../agent/src/treasury/pay";
 import { signsIn } from "./account";
@@ -48,7 +48,7 @@ export function Board(props: Props) {
   const plan = decide(s, held(s, demo?.bills ?? [])),
     bye = demo && signsIn(demo.owner) ? c.signin : c;
   const two = !!people && people.needs > 1,
-    shut = !!people && isShut(people);
+    safe = !!people && twoToMove(people);
   const working = s.total - s.idle >= 0.005 ? s.total - s.idle : 0; // ignore dust
   const err = (...at: Busy[]) =>
     error &&
@@ -230,7 +230,7 @@ export function Board(props: Props) {
             <div className="ub-cols even">
               <div className="ub-stack">
                 <Worst c={c} usd={usd} s={s} />
-                {people && <Stolen lang={lang} total={usd(shut ? 0 : s.total)} two={shut} />}
+                {people && <Stolen lang={lang} total={usd(safe ? 0 : s.total)} two={safe} />}
               </div>
               <div className="ub-stack">
                 <Lock c={c} on={!!s.gate} busy={busy} onSet={demo && b.lockBills} />

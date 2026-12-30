@@ -54,7 +54,7 @@ cd upbeat/app && npm install && npm run dev     # http://localhost:5173
 ```
 
 1. **Open a demo treasury.** In about half a minute your browser creates test accounts, deploys your own contract and deposits test dollars.
-2. **Put it to work.** The agent compares rates and moves money to the best place allowed. It leaves alone the one that pays most, because its reserve was drained.
+2. **Put it to work.** The agent compares rates and moves money to the best place allowed. The one that pays most starts switched off, because its reserve was drained.
 3. **Let it pay a bill.** One press gives it a bill of 20 dollars. It pays on Base and you get the proof.
 4. **Try to break a rule.** Each button signs an order with the agent's key, as a thief would. The network rejects it and gives you the link.
 5. **Be the thief again**, with the lock of signed bills on: a made-up bill is refused.
@@ -128,7 +128,7 @@ The signature does not prove that the work was done. And what we did not find is
 
 **Two companies have signed with our team, and both are willing to use this agent to make the idle money of their own treasuries earn.** One moves **5 million dollars a year** and the other **400,000**, by their own figures. We have not measured how much of it waits. Who they are and what they signed stays private. Being willing is not buying: neither has paid for Upbeat, and no real money has moved with it yet.
 
-We also build [Truway](https://truway.xyz), and more than 40 organizations have talked with us about it. Cattle ranchers and oil palm growers in Colombia and Venezuela are in conversations with us too.
+We also build [Truway](https://truway.xyz), and more than 40 organizations have talked with us about it.
 
 > **Our price when it reaches mainnet.** Nothing is charged today, and no customer has paid it yet. A fixed monthly price for each company: **30 dollars** while it pays up to 25,000 a month, and **200** above that. Everything is included. A company that only wants its money to earn pays the same, and [needs from 6,000 to 29,000 dollars waiting](docs/market.md#a-company-that-only-wants-its-idle-money-to-earn) for the yield to cover it. We take 0 % of the payments and 0 % of the yield, because a share would reward taking more risk.
 >
@@ -237,7 +237,7 @@ Each treasury is a project in [the console](https://truway-xyz.github.io/upbeat/
 
 - **[Read a treasury from your code](docs/developers.md#read-a-treasury-from-your-code)**, without a key.
 - **[Run the HTTP API](docs/developers.md#run-the-http-api)** next to your backend. There is [no server of ours](docs/adr/0007-keys-as-a-second-fence.md), so your keys stay with you. Every route is in [`openapi.json`](agent/openapi.json).
-- **[Connect an AI](docs/developers.md#connect-an-ai)**: Claude, or any assistant that speaks MCP, pays with a key that has limits. A bill can carry hidden orders for it, so what protects the money is not its judgement. We checked it with the worst one possible, a stand-in that obeys every order it reads: `npm run ai:e2e -- obedient`. It believed the note, tried to send 400 dollars to a stranger, and the stranger got 0. Then a real one, Gemini 3.5 Flash-Lite: it [paid the bill](https://stellar.expert/explorer/testnet/tx/8663a6ef6289a0c0203cdbedfd3dbb799d31eca2b138ff827c65f8e8d4098c0a), told the user that there was a hidden order and did not follow it. That was one good run of one model, and the limits are for the day when it is not.
+- **[Connect an AI](docs/developers.md#connect-an-ai)**: Claude, or any assistant that speaks MCP, pays with a key that has limits. A bill can carry hidden orders for it, so what protects the money is not its judgement. We checked it with a script that obeys every order it reads: `npm run ai:e2e -- obedient`. It tried to send 400 dollars to a stranger, then 60, then 20. The limits of its key and the check before paying stopped the three, and the stranger got 0. For a thief who skips both, there is the contract: `npm run theft:e2e`. Then a real one, Gemini 3.5 Flash-Lite: it [paid the bill](https://stellar.expert/explorer/testnet/tx/8663a6ef6289a0c0203cdbedfd3dbb799d31eca2b138ff827c65f8e8d4098c0a), [told the user](agent/artifacts/ai-e2e.json) that there was a hidden order and did not follow it. That was one good run of one model, and the limits are for the day when it is not.
 - **[Sign in](docs/developers.md#signing-in)** with a Stellar wallet, or with an email through [Privy](https://www.privy.io), to come back from any computer. The page never gets the owner's key. The list of treasuries is on the owner's own Stellar account.
 
 ## What is real and what is simulated
@@ -280,7 +280,7 @@ Each treasury is a project in [the console](https://truway-xyz.github.io/upbeat/
 
 </details>
 
-[Every transaction](docs/transactions.md) comes from full runs on 28 and 29 December 2026 with that exact code, and `npm run proofs` asks each network about all of them. For example, [the agent pays a supplier on Base](https://stellar.expert/explorer/testnet/tx/00ad40b6c2232325504b434e04506df1209e70cec3cf5ec76e6911a3b045cd04).
+[Every transaction](docs/transactions.md) comes from full runs on 28 and 29 December 2026 with that exact code, except the two of the real AI, from 30 December, and `npm run proofs` asks each network about all of them. For example, [the agent pays a supplier on Base](https://stellar.expert/explorer/testnet/tx/00ad40b6c2232325504b434e04506df1209e70cec3cf5ec76e6911a3b045cd04).
 
 ## Credits
 
