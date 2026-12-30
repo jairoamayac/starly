@@ -17,6 +17,7 @@ npm run theft:e2e                                 # about 1.5 min, a thief with 
 npm run bill:e2e                                  # about 1.5 min, the same thief when only signed bills are paid
 npm run people:e2e                                # about 1.5 min, a thief with the owner's key, when two people have to agree
 npm run api:e2e                                   # about 2 min, the HTTP API with a key that has limits
+npm run ai:e2e -- obedient                        # about 1 min, an assistant that obeys the orders hidden in a bill
 npm run signin:e2e                                # about 1.5 min, an owner who signs in and comes back from another computer
 npm run proofs                                    # seconds: every transaction in the README, asked to its network
 cd ../app && npm install && npm test && npm run build    # what each screen says, typecheck and bundle

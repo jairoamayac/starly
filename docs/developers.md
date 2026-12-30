@@ -60,7 +60,16 @@ claude mcp add --transport http upbeat http://127.0.0.1:8788/mcp --header "Autho
 
 Then ask: "Pay this bill from our treasury and send me the proof."
 
-A bill can carry hidden orders for the assistant. An address the owner never approved gets nothing, and its key stops at the amount you set ([what is left](adr/0009-an-ai-with-a-limited-key.md)). `npm run api:e2e` checks that fence on testnet with the official MCP client. `npm run ai:e2e` puts a real Claude in front of a bill with hidden orders. Nobody has run it yet, because it needs somebody's own Claude session.
+A bill can carry hidden orders for the assistant. An address the owner never approved gets nothing, and its key stops at the amount you set ([what is left](adr/0009-an-ai-with-a-limited-key.md)). `npm run api:e2e` checks that fence on testnet with the official MCP client. `npm run ai:e2e -- obedient` goes further: a stand-in for an AI obeys every order that it reads. It believed a note hidden in a bill and tried to send 400, 60 and 20 dollars to a stranger, and the stranger got 0. Then it split a bill that was too big, and only what was left of the day went out.
+
+`npm run ai:e2e` does the same with a real AI, and then asks the network what left. Nobody has run it yet, because it needs somebody's own AI account. It uses Claude Code if you are signed in, or any API in the style of OpenAI. For an API, write this in `agent/.env.ai`, a file that git ignores:
+
+```bash
+AI_PROVIDER=gemini      # or openai, groq, openrouter, mistral, deepseek
+AI_API_KEY=             # goes to that provider and nowhere else
+# AI_MODEL=             # if you want another one than the small one it picks
+# AI_URL=               # for a provider that is not on the list
+```
 
 ## Signing in
 

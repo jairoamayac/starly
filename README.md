@@ -66,7 +66,7 @@ cd upbeat/app && npm install && npm run dev     # http://localhost:5173
 
 "See one running" opens [this treasury](https://stellar.expert/explorer/testnet/contract/CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K) instead.
 
-**From a terminal**, in `agent/` after `npm install`: eleven runs on testnet, one to three minutes each. [All of them, and the tests](AGENTS.md#run-it-and-check-it).
+**From a terminal**, in `agent/` after `npm install`: twelve runs on testnet, one to three minutes each. [All of them, and the tests](AGENTS.md#run-it-and-check-it).
 
 ```bash
 npm run proofs          # asks each network about every transaction we link
@@ -237,7 +237,7 @@ Each treasury is a project in [the console](https://truway-xyz.github.io/upbeat/
 
 - **[Read a treasury from your code](docs/developers.md#read-a-treasury-from-your-code)**, without a key.
 - **[Run the HTTP API](docs/developers.md#run-the-http-api)** next to your backend. There is [no server of ours](docs/adr/0007-keys-as-a-second-fence.md), so your keys stay with you. Every route is in [`openapi.json`](agent/openapi.json).
-- **[Connect an AI](docs/developers.md#connect-an-ai)**: Claude, or any assistant that speaks MCP, pays with a key that has limits. A bill can carry hidden orders for it, so what protects the money is not its judgement. `npm run api:e2e` checks that on testnet. **Not tested yet:** a real Claude in front of a bill with hidden orders. That test is written and needs somebody's own Claude session.
+- **[Connect an AI](docs/developers.md#connect-an-ai)**: Claude, or any assistant that speaks MCP, pays with a key that has limits. A bill can carry hidden orders for it, so what protects the money is not its judgement. We checked it with the worst one possible, a stand-in that obeys every order it reads: `npm run ai:e2e -- obedient`. It believed the note, tried to send 400 dollars to a stranger, and the stranger got 0. **Not tested yet:** a real model in front of that bill. That test is written and needs somebody's own AI account.
 - **[Sign in](docs/developers.md#signing-in)** with a Stellar wallet, or with an email through [Privy](https://www.privy.io), to come back from any computer. The page never gets the owner's key. The list of treasuries is on the owner's own Stellar account.
 
 ## What is real and what is simulated

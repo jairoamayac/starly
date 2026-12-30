@@ -55,7 +55,7 @@ The rules are checked twice on purpose. `rules.ts` checks so that the agent can 
 | The agent is given the same bill twice | Pay it once | Contract test and a refused transaction with `AlreadyPaid` |
 | The answer gets lost after the owner pays | Pay it once | `verdict` test, and the connection cut in the real app |
 | Someone steals an API key | Pay only the people, networks and amounts of that key, until it is revoked | `api.test.ts` and `npm run api:e2e` |
-| An assistant reads a bill with hidden orders | Pay nobody the owner did not approve, and nothing over its key | `api.test.ts` and `npm run api:e2e` |
+| An assistant reads a bill with hidden orders, and obeys them | Pay nobody the owner did not approve, and nothing over its key | `api.test.ts` and `npm run ai:e2e -- obedient` |
 | A person takes minutes to approve in their wallet, and the answer gets lost | Wait until that signature cannot be used before paying again | `core.test.ts` and `trip.test.ts` |
 | The network cuts while a transaction is being sent | Send that same one again, never another, and say which one to look for if there is no answer | `core.test.ts` |
 | Someone steals the owner's key | Change nothing and take out nothing, if there are two people | `npm run people:e2e`: six tries, 500 dollars still there |
