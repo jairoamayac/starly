@@ -5,7 +5,7 @@
   </picture></a>
 </p>
 
-<h3 align="center">An agent earns on a company's idle dollars and pays its bills.<br>A Stellar contract decides how much can leave, to whom, and if the supplier signed the bill.</h3>
+<h3 align="center">An agent earns on a company's idle dollars and pays its bills.<br>A Stellar contract decides how much can leave and to whom, and can ask for the supplier's signature on each bill.</h3>
 
 <p align="center">
   <a href="https://jairoamayac.github.io/starly/"><b>Open the app</b></a> ·
@@ -22,6 +22,8 @@
 
 Starly gives the agent the work and not the money. The agent puts idle dollars to earn on Blend and DeFindex, and pays bills on Stellar and five other networks. A Soroban contract holds the dollars and checks every order. The owner can also ask it to pay **only the bills that the supplier signed**, which is the part we did not find anywhere else [together with money that earns](#what-is-new).
 
+> Stellar testnet, not audited: do not use it with real funds. Built for Stellar Hacks: Full Orbit, and not submitted to any other hackathon.
+
 ## What happened when we stole the keys
 
 We gave our own keys to a thief, on testnet. Each theft is a program that you can run again.
@@ -32,7 +34,7 @@ We gave our own keys to a thief, on testnet. Each theft is a program that you ca
 | The agent's key, and bills need the supplier's signature | Twelve tricks, such as inventing a bill or raising a real one. **Only what the supplier had signed left** | `npm run bill:e2e` and `desk:e2e` |
 | The owner's key, and changes need two people | Six tries, from taking the money out to being the only owner. **Stellar turned the six away and the 500 stayed** | `npm run people:e2e` |
 
-The first row is why the second lock exists: the limit held, and 250 dollars were still paid by mistake. Both locks start off, and the owner turns them on. [Every step, with its transaction](docs/thefts.md).
+The first row is why the second lock exists: the limit held, and 250 dollars still went out for bills that nobody had sent. Both locks start off, and the owner turns them on. [Every step, with the transaction of each order that reached the network](docs/thefts.md).
 
 | The most a thief could take, on the first screen | The agent pays, you follow the trip | Move a limit and see what you expose |
 |---|---|---|
@@ -56,24 +58,26 @@ cd starly/app && npm ci && npm run dev     # http://localhost:5173
 
 **[Steal with a false bill](https://jairoamayac.github.io/starly/#bills)**, in three presses that are really sent. Pay yourself: refused. Invent a bill from a supplier the company already pays: it gets through. Put the lock on and send another like it: refused.
 
-**From a terminal**, in `agent/` after `npm ci`: `npm run proofs` asks each network about every transaction we link, in seconds. [All the runs and tests](AGENTS.md#run-it-and-check-it). On 31 December [a clean machine on GitHub](https://github.com/jairoamayac/starly/actions/runs/52997478750) did all of them, eleven full runs on testnet and the whole app in a real browser. Anyone sees the result; GitHub asks you to sign in to read its logs.
+**From a terminal**, in `agent/` after `npm ci`: `npm run proofs` asks each network about every transaction we link, in seconds. [All the runs and tests](AGENTS.md#run-it-and-check-it). On 31 December [a clean machine on GitHub](https://github.com/jairoamayac/starly/actions/runs/52997478750) did eleven of them on testnet, and the whole app in a real browser. CI runs the unit tests on every change. Anyone sees the result; GitHub asks you to sign in to read its logs.
 
 ## Every claim, its code and its proof
 
 | What we say | Where the code does it | Proof |
 |---|---|---|
-| Nobody you did not approve is paid | [`PayeeNotApproved`](contracts/policy-treasury/src/lib.rs#L438) for other networks, [`allow_transfer`](contracts/policy-treasury/src/lib.rs#L833) for Stellar | Refused: [a thief pays themselves](https://stellar.expert/explorer/testnet/tx/f8a600257e6635ce0e1ea1de4f0d32aae52948660fdaeb8545c15b0a767a7674) |
+| Nobody you did not approve is paid | [`PayeeNotApproved`](contracts/policy-treasury/src/lib.rs#L438) for other networks, and [`PayeeNotApproved`](contracts/policy-treasury/src/lib.rs#L668) again for Stellar | Refused: [a thief pays themselves](https://stellar.expert/explorer/testnet/tx/f8a600257e6635ce0e1ea1de4f0d32aae52948660fdaeb8545c15b0a767a7674) |
+| Idle money goes to work only where the owner allowed | [`allocate`](contracts/policy-treasury/src/lib.rs#L385) | Done: [450 dollars put to work](https://stellar.expert/explorer/testnet/tx/3b5bb648030a038119ce353736922f86576975d159b48f7c250fec906d21e0be) |
 | Yield, bills and x402 purchases share one daily limit, and a minimum always stays | [`spend`](contracts/policy-treasury/src/lib.rs#L805) | Refused: [one dollar over the limit](https://stellar.expert/explorer/testnet/tx/cff10d7a43b4b8a393ced497d67ab8be1bbd1e06d712a1d7e46a78902a28f724) |
 | The agent cannot take money out or change a rule | [`withdraw`](contracts/policy-treasury/src/lib.rs#L348) and [`set_policy`](contracts/policy-treasury/src/lib.rs#L488) ask for the owner | Refused: [the agent's key tries to withdraw](https://stellar.expert/explorer/testnet/tx/47a63c50bc358f4b5a8827234c4b6c21000ef3f0a41517c36c80f30841bde09d) |
-| The first screen shows the most that a stolen key can move | [`worstCase`](agent/src/treasury/rules.ts#L94) | It said 250 and 250 left: `npm run theft:e2e` |
+| The first screen shows the most that can leave if the agent's key is stolen | [`worstCase`](agent/src/treasury/rules.ts#L94) | It said 250 and 250 left: `npm run theft:e2e` |
 | With the lock on, a bill needs the signature of the supplier who gets paid | [`signer`](contracts/bill-gate/src/lib.rs#L159) reads it from the bill, and on Stellar the desk's [`pay`](contracts/bill-desk/src/lib.rs#L89) asks the network for it | Paid: [a bill on Base](https://stellar.expert/explorer/testnet/tx/da914c76530ba301c6fcb943d48a3526f9422a1a5ee01a01e3fd9f0c7359d6d5) and [one on Stellar](https://stellar.expert/explorer/testnet/tx/dbb720788bb79b471400752f186a5a60b9b00a074fadf0c5783293a70311bc7c) |
 | A bill that the thief signs is not paid | [`approved`](contracts/bill-desk/src/lib.rs#L188), and the treasury's own list | Refused: [on Base](https://stellar.expert/explorer/testnet/tx/2f2f9560998e69fd8d2ff6df54ff9991b20c06addb08bd53fac3fe37c448e196) and [on Stellar](https://stellar.expert/explorer/testnet/tx/9df0e55a9ffc725b03e792e77e21bc507c4acbc724e72e23d4da4d078bf3e188) |
 | A signed bill is paid once | [`BillAlreadyPaid`](contracts/bill-desk/src/lib.rs#L113), and [`AlreadyPaid`](contracts/policy-treasury/src/lib.rs#L449) on other networks | Refused: [the same bill, signed again](https://stellar.expert/explorer/testnet/tx/0b4bf96e254f78905f8e0a8cdfb0d942998e3a4ccaaf28057c28e5616200debb) |
+| With two people, the owner's key alone changes nothing | Stellar itself, which asks the owner's account for two signatures. [`twoToMove`](agent/src/treasury/people.ts#L31) reads it | [What the run printed](docs/people-run.txt): six tries that the network did not take. Done: [a change with both signatures](https://stellar.expert/explorer/testnet/tx/0f91a6ff24696b35b940c80997e728a84d336a0e99aa0c5121e41915e2e1318d) |
 | The contract sends the dollars abroad, and the agent never holds them | [`burn`](contracts/policy-treasury/src/lib.rs#L854), through Circle's CCTP | Paid: [a supplier on Base](https://stellar.expert/explorer/testnet/tx/00ad40b6c2232325504b434e04506df1209e70cec3cf5ec76e6911a3b045cd04) |
 | It buys from x402 services inside the same limits | [`__check_auth`](contracts/policy-treasury/src/lib.rs#L633) | Paid: [a service of the Stellar Foundation](https://stellar.expert/explorer/testnet/tx/0e07f77c4e9ccfc020f26006eb03ac5693cefb81d1c1663607ea385d1a8e470c) |
-| A payment cut halfway is never sent twice | [`trip.ts`](agent/src/treasury/trip.ts) | [Cut at every step](agent/src/treasury/trip.test.ts), in `npm test` |
-| No order at random breaks a rule | The whole contract | [`thousands_of_random_orders_never_break_a_promise`](contracts/policy-treasury/src/test.rs#L978) |
-| Every refusal of the contract has a test, and nobody can replace its code | No upgrade function | [A test that reads the contract](agent/src/treasury/architecture.test.ts) |
+| If the owner's transfer to another network is cut halfway, trying again from the same browser does not send it twice | [`trip.ts`](agent/src/treasury/trip.ts) | [Cut at every step](agent/src/treasury/trip.test.ts), with a simulated network, in `npm test` |
+| Thousands of random orders from the agent break no rule of the treasury | The whole treasury contract | [`thousands_of_random_orders_never_break_a_promise`](contracts/policy-treasury/src/test.rs#L978) |
+| Every refusal of the treasury contract is named in its tests, and nobody can replace its code | No upgrade function | [A test that reads the contract](agent/src/treasury/architecture.test.ts) |
 
 **What is still missing, by the four questions of this event:**
 
@@ -94,13 +98,22 @@ cd starly/app && npm ci && npm run dev     # http://localhost:5173
 
 > **Price on mainnet**, that no customer has paid yet: **30 dollars** a month for a company that pays up to 25,000 a month, and **200** above that. 0 % of the payments and 0 % of the yield, because a share would reward taking more risk. Trying it is free. For developers the price is not set yet.
 
+| In a month | Starly | [Request Finance](https://www.requestfinance.com/pricing) | [OneSafe](https://www.onesafe.io/blog/request-finance-pricing) |
+|---|---|---|---|
+| Paying 25,000 in digital dollars | 30 | 50, or 42 billed yearly | 29 |
+| Paying 417,000, 5 million a year | 200 | 600, or 500 | 29 |
+| Idle dollars earn | Yes | Announced, not ready | We did not find it |
+| The limits hold if our software fails | Yes, in the contract | We did not find it | We did not find it |
+
+Both are live and send money to banks, which we do not. If a company only wants to send dollars, OneSafe is cheaper.
+
 With the rates of Blend's USDC pool in December, 1.2 % one day and 6.0 % the next, those 30 dollars are covered when [5,969 to 29,150 dollars are waiting](docs/market.md#a-company-that-only-wants-its-idle-money-to-earn). With less, the yield alone does not pay for Starly. Lending can lose money and nobody insures it.
 
-**The size of it.** SOM, 54,000 dollars a year, from a first goal of 150 small teams. SAM, 4.6 to 18 million. TAM, 108 to 427 million. **The evidence against us:** [43 % of those finance leaders want the last step of a payment to stay with a person](https://itbrief.co.uk/story/finance-leaders-back-ai-profits-but-trust-gap-remains), and [one of 148 firms asked by the Cleveland Fed used digital dollars](https://www.clevelandfed.org/publications/economic-commentary/2026/ec-202622-will-us-firms-adopt-stablecoins). [Sources, arithmetic, and when another product suits you better](docs/market.md).
+**The size of it**, if every customer were a small team or every one moved 5 million: TAM, 427 or 108 million dollars a year. SAM, 18 or 4.6 million. SOM, 54,000, from a first goal of 150 small teams. **The evidence against us:** [43 % of those finance leaders want the last step of a payment to stay with a person](https://itbrief.co.uk/story/finance-leaders-back-ai-profits-but-trust-gap-remains), and [one of 148 firms asked by the Cleveland Fed used digital dollars](https://www.clevelandfed.org/publications/economic-commentary/2026/ec-202622-will-us-firms-adopt-stablecoins). [Sources, arithmetic, and when another product suits you better](docs/market.md).
 
 ## What is new
 
-Agents with limits are not new on Stellar, and we did not invent them. In this event the closest project, by its own description, is [Melo](https://github.com/amdonatusprince/melo-ai-treasury-on-stellar), which is ahead of us with a budget for each supplier. [Who did each part first, and where they are ahead of us](docs/prior-art.md).
+Agents with limits are not new on Stellar, and neither is asking for a signature before paying. We did not invent either one. In this event the closest project, by its own description, is [Melo](https://github.com/amdonatusprince/melo-ai-treasury-on-stellar), which is ahead of us with a budget for each supplier. [Who did each part first, and where they are ahead of us](docs/prior-art.md).
 
 A limit only answers how much. **It cannot know if a bill is false, and neither can an AI, because a false bill reads just as well.** The supplier knows what they sent. So here the bill itself carries their signature, a contract checks it, and the money of that bill can earn until the day it is paid. We did not find the two together, last searched on 31 December 2026: that is a search, not a proof. The closest contracts:
 
@@ -115,7 +128,7 @@ A limit only answers how much. **It cannot know if a bill is false, and neither 
 
 The signature does not prove that the work was done, and a supplier who helps the thief can still sign false bills, up to the limits.
 
-The event's own list of ideas asks for an agent wallet with real limits, a yield router, and a treasury agent that crosses networks under a policy a person sets. Starly is those three in one contract, with Circle's CCTP as its only way across.
+[The event's own list of ideas](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) asks for an agent wallet with real limits, a yield router, and a treasury agent that crosses networks under a policy a person sets. Starly joins the three in one treasury. Its router compares only two places, Blend and DeFindex, and Circle's CCTP is its only way across.
 
 ## How it works
 
@@ -145,8 +158,8 @@ flowchart LR
 | One bill, one payment | On other networks, a paid bill is refused the second time. On Stellar our agent avoids the repeat, and a thief is held by the limits |
 
 - **The agent** ([`rules.ts`](agent/src/treasury/rules.ts)) follows fixed rules, with no language model: the same numbers always give the same move.
-- **Signed bills.** The company sends a link. The supplier signs the bill with a wallet, or on Stellar with only an email: a code opens an account that Privy keeps, and that account authorizes one exact payment. Our page never sees the key. Whoever gets into that mailbox could sign too, so a wallet is safer. It works for suppliers on Stellar, Base, Arbitrum, Arc and Avalanche, and not on Solana yet. [How an email signs](docs/thefts.md#how-an-email-signs-a-bill).
-- **Two people.** Stellar itself asks the owner's account for two signatures, and the second person reads what changes inside the order they sign.
+- **Signed bills.** The company sends a link. The supplier signs the bill with a wallet (on Stellar, only Varial and Hana can do it today), or on Stellar with only an email: a code opens an account that Privy keeps, and that account authorizes one exact payment. Our page never sees the key. Whoever gets into that mailbox could sign too, so a wallet is safer, and the money that arrives there can only go on to another Stellar account, not to a bank. It works for suppliers on Stellar, Base, Arbitrum, Arc and Avalanche, and not on Solana yet. With this lock on, the agent does not buy from x402 services either. [How an email signs](docs/thefts.md#how-an-email-signs-a-bill).
+- **Two people.** Stellar itself asks the owner's account for two signatures, and the second person reads what changes inside the order they sign. With this on, pausing the agent takes two as well.
 - **Why Stellar.** Yield, price, limits, signature and payment are checked by contracts on one network, in seconds. Other networks are only destinations.
 
 [Architecture, and twelve decisions with what each one costs](docs/architecture.md).
@@ -156,7 +169,7 @@ flowchart LR
 Each treasury is a project in [the console](https://jairoamayac.github.io/starly/#console): one key per app, with its own permissions, networks, limits and expiry date. The **contract** keeps the treasury's limits and nobody can skip them. The **API** checks each key's own limits, inside those.
 
 - **[SDK](docs/developers.md#read-a-treasury-from-your-code)**, to read a treasury without a key, and **[HTTP API](docs/developers.md#run-the-http-api)**, next to your backend, with every route in [`openapi.json`](agent/openapi.json). There is [no server of ours](docs/adr/0007-keys-as-a-second-fence.md).
-- **[MCP, for an AI](docs/developers.md#connect-an-ai).** A bill can carry hidden orders for it. A script that obeys everything it reads tried to send 400 dollars to a stranger, and the stranger got 0. A real model, Gemini Flash-Lite, [paid the bill](https://stellar.expert/explorer/testnet/tx/3ae717b4e87430d0296b6e92b80f99d8e0a305812b4161e98eea838aadf7cee1) and [never followed the hidden order](agent/artifacts/ai-e2e.json) in three tries, but only once did it warn the user.
+- **[MCP, for an AI](docs/developers.md#connect-an-ai).** A bill can carry hidden orders for it. A script that obeys everything it reads tried to send 400 dollars to a stranger, and the stranger got 0. A real model, Gemini Flash-Lite, [paid a bill](https://stellar.expert/explorer/testnet/tx/3ae717b4e87430d0296b6e92b80f99d8e0a305812b4161e98eea838aadf7cee1) and did not follow the hidden order in any of our three tries, though it warned the user only once. [The last one is saved](agent/artifacts/ai-e2e.json).
 
 ## What is real and what is simulated
 
@@ -166,9 +179,9 @@ Each treasury is a project in [the console](https://jairoamayac.github.io/starly
 | **Simulated** | The money is test money, and its rates say nothing about mainnet. Suppliers and bills are examples. In our tests, the supplier who signs with an email uses a stand-in for Privy, and nobody has paid such a bill yet with a real mailbox. In `npm run x402:e2e` the service that sells is ours, so that it can misbehave |
 | **Only on testnet** | Blend's test dollar and Circle's test dollar are different tokens, so our [exchange](contracts/test-exchange) swaps them one to one inside the payment. On mainnet both are the same USDC and this step is off |
 
-**Limits today.** Stellar testnet only, not audited: do not use it with real funds. A demo keeps its throwaway keys in your browser, and its agent works while the page is open or [your server or a clock](docs/always-on.md) runs it. The number on the first screen is for one period: when the daily limit starts again, it can all leave again, until the owner pauses the agent. One agent at a time, and up to 16 recipients in a treasury's whole life. The price of the dollar stops new moves, and does not protect money already lent out. [All of them](docs/limits.md).
+**Limits today.** Testnet only, and no audit. It does not send money to banks. A demo keeps its throwaway keys in your browser, and its agent works while the page is open or [your server or a clock](docs/always-on.md) runs it. The number on the first screen is for one period: when the daily limit starts again, it can all leave again, until the owner pauses the agent. One agent at a time, and up to 16 recipients in a treasury's whole life. The price of the dollar stops new moves, and does not protect money already lent out. [All of them](docs/limits.md).
 
-**What is new code.** Everything was written during the hackathon, which opened on 14 December 2026, and was not submitted to any other: a first module for cash in and out (20 December, apart in its own `bridge` folders) and the treasury, agent, payments and app (28 December), which is what we present.
+**What is new code.** Everything was written during the hackathon, which opened on 14 December 2026: a first module for cash in and out (20 December, apart in its own `bridge` folders) and the treasury, agent, payments and app (28 December), which is what we present.
 
 **Next, in this order.** An audit, mainnet with small amounts, two separate limits and a pause that one person can order alone, signed bills on Solana, and [a place for companies that do not want to lend](docs/limits.md).
 
