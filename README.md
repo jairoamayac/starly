@@ -9,6 +9,7 @@
 
 <p align="center">
   <a href="https://jairoamayac.github.io/starly/"><b>Open the app</b></a> ·
+  <a href="https://youtu.be/MpSh3iO4hPE"><b>Watch the video, 2:13</b></a> ·
   <a href="https://jairoamayac.github.io/starly/#console"><b>Developer console</b></a> ·
   <a href="#what-the-judges-ask"><b>What the judges ask</b></a> ·
   <a href="#how-to-run"><b>How to run</b></a> ·
