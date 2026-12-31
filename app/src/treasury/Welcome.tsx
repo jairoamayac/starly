@@ -65,6 +65,7 @@ export function Welcome({
               <a className="ub-inline" href="#bills">
                 {c.steal}
               </a>
+              .
               {onSignIn && (
                 <span className="ub-again">
                   {" "}
