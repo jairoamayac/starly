@@ -1,5 +1,5 @@
 /** The pieces of a treasury's screen. Each one only shows what it is given. */
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { worstCase, type Holding, type TreasuryState } from "../../../agent/src/treasury/core";
 import { pct, type Copy, type Lang } from "./copy";
 import { networkOf } from "../../../agent/src/treasury/crosschain";
@@ -18,6 +18,8 @@ export function Guide({
   started,
   busy,
   attempts,
+  slow,
+  onOthers,
   canStart,
   canPay,
   canReturn,
@@ -41,6 +43,10 @@ export function Guide({
   waits?: string;
   canPay: boolean;
   onPay: () => void;
+  /** What is working and in how many days the rest will be, while the daily limit holds some of it back. */
+  slow?: { now: number; days: number };
+  /** Where the other forbidden orders are. */
+  onOthers?: () => void;
   /** Whether the agent already needs the supplier's signature. */
   locked: boolean;
   onLock: () => void;
@@ -58,6 +64,7 @@ export function Guide({
 }) {
   const [skip, setSkip] = useState<number[]>([]);
   const first = demo.transfers?.find((x) => x.agent),
+    broke = demo.refusals.at(-1),
     ok = [
       started,
       !!first || skip.includes(1) || demo.refusals.length > 0 || !!demo.returned,
@@ -65,7 +72,14 @@ export function Guide({
       !!demo.faked || skip.includes(3) || !!demo.returned,
       !!demo.returned,
     ];
-  const now = ok.indexOf(false);
+  const now = ok.indexOf(false),
+    on = useRef<HTMLLIElement>(null),
+    seen = useRef(now);
+  // The next step comes into view with its button. Not on arrival: nobody asked the page to move.
+  useEffect(() => {
+    if (seen.current !== now) on.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    seen.current = now;
+  }, [now]);
   if (now === -1)
     return (
       <section className="ub-card lilac ub-finish">
@@ -104,12 +118,18 @@ export function Guide({
       </div>
       <ol>
         {steps.map(([img, h, p], i) => (
-          <li key={img} className={ok[i] ? "ok" : i === now ? "on" : ""} aria-current={i === now ? "step" : undefined}>
+          <li
+            key={img}
+            ref={i === now ? on : undefined}
+            className={ok[i] ? "ok" : i === now ? "on" : ""}
+            aria-current={i === now ? "step" : undefined}
+          >
             <img src={file(`art/${img}.webp`)} alt="" width="720" height="720" />
             <div>
               <small>{c.stepN(i + 1)}</small>
               <b>{h}</b>
               {i === now && <p>{p}</p>}
+              {i === 0 && ok[0] && slow && <p>{c.gSlow(usd(slow.now), slow.days)}</p>}
               {i === 1 && first && (
                 <p>
                   {c.gPaid(usd(first.amount), networkOf(first.net).name, first.stage === "arrived", first.seconds)}{" "}
@@ -122,6 +142,17 @@ export function Guide({
                   </a>
                 </p>
               )}
+              {i === 2 && broke && (
+                <p>
+                  {c.refused[broke.rule] ?? broke.rule}.{" "}
+                  <a href={net.link(broke.tx)} target="_blank" rel="noreferrer">
+                    {c.proof}
+                  </a>{" "}
+                  <button className="ub-inline" onClick={onOthers}>
+                    {c.gOthers}
+                  </button>
+                </p>
+              )}
               {i === 3 && demo.faked && (
                 <p>
                   {c.gFaked}{" "}
@@ -132,30 +163,34 @@ export function Guide({
               )}
             </div>
             {ok[i] && <span aria-hidden>✓</span>}
+            {i === now && (
+              <div className="ub-do">
+                {now === 2 ? (
+                  attempts
+                ) : (
+                  <button className="ub-btn gold full" disabled={!!busy || !can[now]} onClick={act[now]}>
+                    {doingNow ? (
+                      <>
+                        <i className="ub-spin" />
+                        {doingNow}
+                      </>
+                    ) : (
+                      [c.start, c.gPayGo, "", locked ? c.gFakeGo : c.lock.turnOn, c.bring][now]
+                    )}
+                  </button>
+                )}
+                {error}
+                {now === 1 && waits && <p className="ub-err">{waits}</p>}
+                {(now === 1 || now === 3) && (
+                  <button className="ub-inline" disabled={!!busy} onClick={() => setSkip([...skip, now])}>
+                    {c.gSkip}
+                  </button>
+                )}
+              </div>
+            )}
           </li>
         ))}
       </ol>
-      {now === 2 ? (
-        attempts
-      ) : (
-        <button className="ub-btn gold full" disabled={!!busy || !can[now]} onClick={act[now]}>
-          {doingNow ? (
-            <>
-              <i className="ub-spin" />
-              {doingNow}
-            </>
-          ) : (
-            [c.start, c.gPayGo, "", locked ? c.gFakeGo : c.lock.turnOn, c.bring][now]
-          )}
-        </button>
-      )}
-      {error}
-      {now === 1 && waits && <p className="ub-err">{waits}</p>}
-      {(now === 1 || now === 3) && (
-        <button className="ub-inline" disabled={!!busy} onClick={() => setSkip([...skip, now])}>
-          {c.gSkip}
-        </button>
-      )}
     </section>
   );
 }
@@ -166,7 +201,7 @@ export function Checks({ c, code, pay, proof }: { c: Copy; code: string; pay?: b
     ["Paused", c.checks.paused],
     ...(pay
       ? [
-          ["PayeeNotApproved", c.checks.payee],
+          code === "NotSigned" ? ["NotSigned", c.checks.signed] : ["PayeeNotApproved", c.checks.payee],
           ["OverMaxPayment", c.checks.each],
           ["FeeTooHigh", c.checks.fee],
           ["AlreadyPaid", c.checks.once],

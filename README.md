@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://truway-xyz.github.io/starly/"><picture>
+  <a href="https://jairoamayac.github.io/starly/"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/logo-dark.svg">
     <img src="docs/img/logo.svg" alt="Starly, built on Stellar" height="72">
   </picture></a>
@@ -8,14 +8,14 @@
 <h3 align="center">A treasury on Stellar that an agent runs, inside limits a contract enforces.</h3>
 
 <p align="center">
-  <a href="https://truway-xyz.github.io/starly/"><b>Open the app</b></a> ·
-  <a href="https://truway-xyz.github.io/starly/#console"><b>Developer console</b></a> ·
+  <a href="https://jairoamayac.github.io/starly/"><b>Open the app</b></a> ·
+  <a href="https://jairoamayac.github.io/starly/#console"><b>Developer console</b></a> ·
   <a href="#what-the-judges-ask"><b>What the judges ask</b></a> ·
   <a href="#how-to-run"><b>How to run</b></a> ·
   <a href="docs/architecture.md"><b>Architecture</b></a>
 </p>
 
-<p align="center"><a href="https://truway-xyz.github.io/starly/"><img src="docs/img/home.webp" alt="The home page of Starly: Idle cash, shining" width="820"></a></p>
+<p align="center"><a href="https://jairoamayac.github.io/starly/"><img src="docs/img/home.webp" alt="The home page of Starly: Idle cash, shining" width="820"></a></p>
 
 **For companies whose digital dollars wait between one bill and the next.** That money sits in an account that pays almost nothing, somebody sends each payment by hand, and nobody dares to give an agent the keys.
 
@@ -23,11 +23,11 @@ Starly lets the agent do both jobs: it puts the idle dollars to work and pays th
 
 **We gave the agent's key to a thief.** The first screen said that 250 dollars could leave, only to an approved supplier. Exactly 250 left, and [the thief got 0](#we-stole-the-agents-key).
 
-**Try it:** [the app](https://truway-xyz.github.io/starly/) opens your own demo treasury with test dollars in about half a minute. No wallet, no account.
+**Try it:** [the app](https://jairoamayac.github.io/starly/) opens your own demo treasury with test dollars in about half a minute. No wallet, no account.
 
 **Two companies have signed with our team, and both are willing to use this agent to make the idle money of their own treasuries earn.** One moves 5 million dollars a year and the other 400,000, by their own figures: that is movement, not idle money. Neither has bought Starly yet. [What we can say about them](#business-model-and-market).
 
-**Two more locks, if you want them, and no single key can take money out.** With one, the agent [pays only bills that the supplier signed](docs/thefts.md#one-more-lock-only-bills-that-the-supplier-signed) ([steal with a false bill, then try with the lock on](https://truway-xyz.github.io/starly/#bills)). With the other, [each change of the owner needs a second person](docs/thefts.md#then-we-stole-the-owners-key).
+**Two more locks, if you want them, and no single key can take money out.** With one, the agent [pays only bills that the supplier signed](docs/thefts.md#one-more-lock-only-bills-that-the-supplier-signed) ([steal with a false bill, then try with the lock on](https://jairoamayac.github.io/starly/#bills)). With the other, [each change of the owner needs a second person](docs/thefts.md#then-we-stole-the-owners-key).
 
 > Stellar testnet. Not audited. Do not use it with real funds. Built for Stellar Hacks: Full Orbit; not submitted to any other hackathon. Starly is independent and is not endorsed by Stellar. It was called Upbeat until 30 December 2026, and the bills that suppliers sign still carry that name, because it is written in the contract that checks them.
 
@@ -39,32 +39,32 @@ Starly lets the agent do both jobs: it puts the idle dollars to work and pays th
 
 | | What you can check | What is still missing |
 |---|---|---|
-| **Working product**, 30 | [Open a demo](https://truway-xyz.github.io/starly/) and follow the [steps](#how-to-run). Or do not trust this page: [a clean machine on GitHub](https://github.com/truway-xyz/starly/actions/runs/52856394485) did ten full runs on testnet, ran the agent with no page open, pressed the whole app in a real browser and asked each network about every transaction we link | An audit and mainnet |
+| **Working product**, 30 | [Open a demo](https://jairoamayac.github.io/starly/) and follow the [steps](#how-to-run). Or do not trust this page: [a clean machine on GitHub](https://github.com/jairoamayac/starly/actions/runs/52856394485) did ten full runs on testnet, ran the agent with no page open, pressed the whole app in a real browser and asked each network about every transaction we link | An audit and mainnet |
 | **Innovation**, 25 | A company's bill that is paid only with **the supplier's signature**, made with the wallet where they get paid on another network, while the rest of the money earns. We did not find that anywhere, and [we say who did each part first](docs/prior-art.md) | No real supplier has signed a bill yet |
 | **Market fit**, 25 | [Two companies willing to use it](#business-model-and-market), [the problem](#the-problem) with its sources, a price compared with the closest products, and [the numbers](docs/market.md) with the evidence against us | Nobody has moved real money with it or paid for it yet |
 | **Code quality**, 20 | Every rule of the contract has a test that breaks it, [thousands of random orders](contracts/policy-treasury/src/test.rs) cannot break any, a payment is [cut at every step](agent/src/treasury/trip.test.ts), and a test keeps the [design](docs/architecture.md) from drifting | [We start the testnet runs by hand](.github/workflows/testnet.yml). The code of our [first module](docs/bridge.md) is still here, apart |
 
 ## How to run
 
-Open [the page](https://truway-xyz.github.io/starly/), or run it yourself. You need Node.js 22 or later. Nothing else: no wallet, no account, no API key.
+Open [the page](https://jairoamayac.github.io/starly/), or run it yourself. You need Node.js 22 or later. Nothing else: no wallet, no account, no API key.
 
 ```bash
-git clone https://github.com/truway-xyz/starly.git
-cd starly/app && npm install && npm run dev     # http://localhost:5173
+git clone https://github.com/jairoamayac/starly.git
+cd starly/app && npm ci && npm run dev     # http://localhost:5173
 ```
 
 1. **Open a demo treasury.** In about half a minute your browser creates test accounts, deploys your own contract and deposits test dollars.
-2. **Put it to work.** The agent compares rates and moves money to the best place allowed. The one that pays most starts switched off, because its reserve was drained.
+2. **Put it to work.** The agent compares rates and moves money to the best place allowed. The one that pays most starts switched off, because [its safety reserve was drained](https://lumenloop.com/news/comet-blnd-usdc-lp-incident-post-mortem) in August.
 3. **Let it pay a bill.** One press gives it a bill of 20 dollars. It pays on Base and you get the proof.
-4. **Try to break a rule.** Each button signs an order with the agent's key, as a thief would. The network rejects it and gives you the link.
+4. **Try to break a rule.** Four forbidden orders, signed with the agent's key, as a thief would. The network rejects each one and gives you the link.
 5. **Be the thief again**, with the lock of signed bills on: a made-up bill is refused.
 6. **Bring it all back.** The agent is paused and everything returns.
 
-**[Steal with a false bill](https://truway-xyz.github.io/starly/#bills)**, in three presses that are really sent. Pay yourself: refused. Invent a bill from a supplier the company already pays: it gets through, because it fits inside the limits. Put the lock on and send another like it: refused.
+**[Steal with a false bill](https://jairoamayac.github.io/starly/#bills)**, in three presses that are really sent. Pay yourself: refused. Invent a bill from a supplier the company already pays: it gets through, because it fits inside the limits. Put the lock on and send another like it: refused.
 
 "See an example" opens [this treasury](https://stellar.expert/explorer/testnet/contract/CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K) instead.
 
-**From a terminal**, in `agent/` after `npm install`. [All the runs, and the tests](AGENTS.md#run-it-and-check-it).
+**From a terminal**, in `agent/` after `npm ci`. [All the runs, and the tests](AGENTS.md#run-it-and-check-it).
 
 ```bash
 npm run proofs          # asks each network about every transaction we link
@@ -170,7 +170,7 @@ flowchart LR
 The contract cannot be upgraded, and has no function that lets the agent withdraw.
 
 - **Payments to other networks.** The contract burns the dollars through Circle's [CCTP](https://developers.stellar.org/docs/tokens/cross-chain-transfers), and Circle delivers them.
-- **Payments on Stellar, and x402.** The treasury is also a [contract account](https://developers.stellar.org/docs/build/guides/contract-accounts). When a service asks for money with [x402](https://developers.stellar.org/docs/build/agentic-payments/x402), the dollar contract asks the treasury if it agrees, inside the same limits. Stellar's own guide says that "[there is no policy layer for x402 on Stellar today](https://developers.stellar.org/docs/tools/cli/agent-cli/guides/pay-for-apis-x402#spending-limits)". Ours [bought from a service that is not ours](https://stellar.expert/explorer/testnet/tx/0e07f77c4e9ccfc020f26006eb03ac5693cefb81d1c1663607ea385d1a8e470c), the public [x402 demo](https://stellar.org/x402-demo) of the Stellar Development Foundation.
+- **Payments on Stellar, and x402.** The treasury is also a [contract account](https://developers.stellar.org/docs/build/guides/contract-accounts). When a service asks for money with [x402](https://developers.stellar.org/docs/build/agentic-payments/x402), the dollar contract asks the treasury if it agrees, inside the same limits. Stellar's own guide says that "[there is no policy layer for x402 on Stellar today](https://developers.stellar.org/docs/tools/cli/agent-cli/guides/pay-for-apis-x402#spending-limits)"; [others are building one](docs/prior-art.md) too, and Beaver402 is already on mainnet. Ours [bought from a service that is not ours](https://stellar.expert/explorer/testnet/tx/0e07f77c4e9ccfc020f26006eb03ac5693cefb81d1c1663607ea385d1a8e470c), the public [x402 demo](https://stellar.org/x402-demo) of the Stellar Development Foundation.
 - **The agent** ([`rules.ts`](agent/src/treasury/rules.ts)) follows fixed rules, with no language model: the same numbers always give the same move.
 - **Why Stellar.** Yield, price, limits and the payment are checked by contracts on one network, in seconds, and its accounts can ask for two signatures. Other networks are only destinations.
 
@@ -192,7 +192,7 @@ And then the owner's. Each theft is a program that you can run again, and [every
 
 ## For developers
 
-Each treasury is a project in [the console](https://truway-xyz.github.io/starly/#console): one key per app, with its own permissions, networks, limits and expiry date, its calls and refusals, and what moving a limit earns and exposes. The **contract** keeps the treasury's limits, and nobody can skip them. The **API** checks each key's own limits, inside those. If someone takes your server, they get past the second fence and not the first.
+Each treasury is a project in [the console](https://jairoamayac.github.io/starly/#console): one key per app, with its own permissions, networks, limits and expiry date, its calls and refusals, and what moving a limit earns and exposes. The **contract** keeps the treasury's limits, and nobody can skip them. The **API** checks each key's own limits, inside those. If someone takes your server, they get past the second fence and not the first.
 
 - **[Read a treasury from your code](docs/developers.md#read-a-treasury-from-your-code)**, without a key.
 - **[Run the HTTP API](docs/developers.md#run-the-http-api)** next to your backend. There is [no server of ours](docs/adr/0007-keys-as-a-second-fence.md), so your keys stay with you. Every route is in [`openapi.json`](agent/openapi.json).

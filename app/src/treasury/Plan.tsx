@@ -5,7 +5,7 @@ import { CALM, FIRST, RATES, keepOf, planOf, type Answers, type Use } from "./fo
 import { DEMO_CASH, cfg, file, type Rules } from "./store";
 
 const COMPARE =
-  "https://github.com/truway-xyz/starly/blob/main/docs/market.md#a-company-that-only-wants-its-idle-money-to-earn";
+  "https://github.com/jairoamayac/starly/blob/main/docs/market.md#a-company-that-only-wants-its-idle-money-to-earn";
 const USES: Use[] = ["monthly", "once", "later"];
 const AMOUNTS = [10_000, 60_000, 250_000];
 
@@ -123,7 +123,7 @@ export function Plan({ lang, onUse }: { lang: Lang; onUse: (r: Rules) => void })
         {made && ready && <Picture of="work" />}
       </div>
       {made && ready ? (
-        <Result lang={lang} a={a} now={at === 3} onUse={onUse} />
+        <Result lang={lang} a={a} now={at === 3} onUse={onUse} onRefill={(refill) => put({ refill })} />
       ) : (
         <div className="ub-plan-out wait">
           <Picture of="sleep" />
@@ -140,11 +140,13 @@ export function Result({
   a,
   now = true,
   onUse,
+  onRefill,
 }: {
   lang: Lang;
   a: Answers;
   now?: boolean;
   onUse: (r: Rules) => void;
+  onRefill?: (on: boolean) => void;
 }) {
   const c = COPY[lang].plan,
     usd = (n: number) => money(lang)(n, 0),
@@ -194,6 +196,12 @@ export function Result({
         <strong>{c.between(usd(p.low), usd(p.high))}</strong>
         <p>{c.how(pct(lang, RATES.low), pct(lang, RATES.high), p.bank < 1 ? c.cents : c.about(usd(p.bank)))}</p>
         <p className="ub-strong">{c.pays[p.pays](usd(p.price))}</p>
+        {a.use === "monthly" && onRefill && (
+          <label className="ub-plan-refill">
+            <input type="checkbox" checked={a.refill} onChange={(e) => onRefill(e.target.checked)} />
+            {c.refill}
+          </label>
+        )}
         {p.long && (
           <p>
             {c.long}{" "}

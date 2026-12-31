@@ -321,7 +321,7 @@ function Form({
         </label>
       </div>
       <div className="ub-row">
-        <button className="ub-btn gold" disabled={!!job.busy || !name.trim()}>
+        <button className="ub-btn gold" disabled={!!job.busy}>
           <Spin on={!!job.busy} />
           {from ? c.save : k.create}
         </button>

@@ -43,6 +43,11 @@ export function record(
   // A trip to another network already tells the story of its withdrawal.
   const trips = new Set(transfers.map((x) => x.outTx));
   const net_ = (d?: number) => networkByDomain(d ?? 0)?.name ?? "";
+  // The lock of signed bills is a contract that takes the agent's place. Any other change is told as it is.
+  const hands = moves.filter((m) => m.kind === "agent_set"),
+    isLock = (m?: Move) => !!m?.agent?.startsWith("C") && (m !== hands[0] || m.agent === s.gate),
+    handOver = (m: Move) =>
+      c.moves[isLock(m) ? "lockOn" : isLock(hands[hands.indexOf(m) + 1]) ? "lockOff" : "agent_set"];
   return [
     ...moves
       .filter((m) => !((m.kind === "withdrawn" || m.kind === "paid") && trips.has(m.tx)))
@@ -89,7 +94,9 @@ export function record(
                   ? `${m.allowed ? c.venueOn : c.venueOff}: ${place}`
                   : m.kind === "allocated" || m.kind === "recalled"
                     ? `${c.moves[m.kind]} ${place}`
-                    : (c.moves[m.kind] ?? m.kind),
+                    : m.kind === "agent_set"
+                      ? handOver(m)
+                      : (c.moves[m.kind] ?? m.kind),
           why:
             m.kind === "policy_set"
               ? c.ruleChange(usd(m.cap ?? 0, 0), usd(m.minIdle ?? 0, 0))

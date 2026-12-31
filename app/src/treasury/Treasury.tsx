@@ -35,7 +35,7 @@ const GOING = "starly_going";
 let returning = backFromGoogle();
 const isConsole = (hash: string) => /^#(console|developers)(\/|$)/.test(hash);
 
-const REPO = "https://github.com/truway-xyz/starly";
+const REPO = "https://github.com/jairoamayac/starly";
 const STEPS: SetupStep[] = ["accounts", "rules", "dollars", "deposit", "payee"];
 const TABS: Tab[] = ["home", "rules", "send", "activity"];
 const ICONS: Record<Tab, string> = {

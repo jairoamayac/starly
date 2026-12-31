@@ -14,11 +14,11 @@ import { secrets } from "./Keys";
 import { call as request, home, onServer, session, type Key } from "./service";
 import { Code, Field, Head, Part, Spin, paintAll, useJob, useRead, type Copy, type Ctx } from "./ui";
 
-const SITE = "https://truway-xyz.github.io/starly",
+const SITE = "https://jairoamayac.github.io/starly",
   API = onServer ? location.origin : "http://127.0.0.1:8788";
 /** With one of yours, the server makes an agent for it and waits for your yes. Without, it opens a new treasury. */
 const start = (mine: string | null) =>
-  `git clone https://github.com/truway-xyz/starly.git\ncd starly/app && npm install && npm run build   # this console\ncd ../agent && npm install\n${mine ? `npm run treasury -- join ${mine} && npm run api` : "npm run treasury -- create                      # a treasury with test dollars\nnpm run api                                     # http://127.0.0.1:8788"}`;
+  `git clone https://github.com/jairoamayac/starly.git\ncd starly/app && npm install && npm run build   # this console\ncd ../agent && npm install\n${mine ? `npm run treasury -- join ${mine} && npm run api` : "npm run treasury -- create                      # a treasury with test dollars\nnpm run api                                     # http://127.0.0.1:8788"}`;
 const INSTALL = `npm install ${SITE}/sdk/starly-sdk.tgz`;
 const first = (id: string) => `import { createStarly } from "starly-sdk";
 

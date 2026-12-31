@@ -24,7 +24,7 @@ const RULES = `Starly is a treasury of digital dollars on Stellar (test network)
 - Use the bill's own number as the reference. A bill that was paid from here is not paid again, so repeating a call is safe.
 - If the treasury says signedOnly, it only pays bills that the supplier signed. Never make up a signature: ask the user for the supplier's link.
 - When a payment is refused, say why. Never split it, or change its reference, to get around a limit.
-- Only the owner can approve people, change limits or pause, in the app at https://truway-xyz.github.io/starly/.`;
+- Only the owner can approve people, change limits or pause, in the app at https://jairoamayac.github.io/starly/.`;
 
 const payment = z.strictObject({
   to: z.string().max(80).describe("The recipient's address, copied from the recipients of starly_get_treasury"),

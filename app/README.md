@@ -3,7 +3,7 @@
 React + Vite. The treasury (`src/treasury`) needs no server: it talks to the Stellar testnet and to Circle's test API from the browser.
 
 ```bash
-npm install
+npm ci
 npm run dev     # http://localhost:5173
 npm run build   # typecheck + production bundle in dist/
 ```

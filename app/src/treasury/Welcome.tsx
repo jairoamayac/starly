@@ -7,7 +7,7 @@ import { Shift } from "./Shift";
 import { Story } from "./Story";
 import { cfg, file, type Rules } from "./store";
 
-const CODE = "https://github.com/truway-xyz/starly/blob/main/";
+const CODE = "https://github.com/jairoamayac/starly/blob/main/";
 /** Where each promise can be checked. */
 const PROOF = {
   stop: `${CODE}docs/thefts.md`,
@@ -61,7 +61,10 @@ export function Welcome({
               )}
             </div>
             <small>
-              {c.openNote}
+              {c.openNote}{" "}
+              <a className="ub-inline" href="#bills">
+                {c.steal}
+              </a>
               {onSignIn && (
                 <span className="ub-again">
                   {" "}

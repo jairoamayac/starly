@@ -7,7 +7,7 @@ Starly is a treasury on Stellar testnet. The contract holds the money and the ru
 Needs Node.js 22+. For contracts, also Rust with the `wasm32v1-none` target and Stellar CLI 27.
 
 ```bash
-cd agent && npm install && npx tsc && npm test    # rules of the agent, no network
+cd agent && npm ci && npx tsc && npm test    # rules of the agent, no network
 npm run pay:e2e                                   # about 2.5 min, testnet: "all checks passed"
 npm run x402:e2e                                  # about 1 min
 npm run x402:stellar                              # under 1 min, and it needs the Foundation's demo to be up
@@ -20,7 +20,7 @@ npm run api:e2e                                   # about 2 min, the HTTP API wi
 npm run ai:e2e -- obedient                        # about 1 min, an assistant that obeys the orders hidden in a bill
 npm run signin:e2e                                # about 1.5 min, an owner who signs in and comes back from another computer
 npm run proofs                                    # seconds: every transaction in the README, asked to its network
-cd ../app && npm install && npm test && npm run build    # what each screen says, typecheck and bundle
+cd ../app && npm ci && npm test && npm run build    # what each screen says, typecheck and bundle
 npm run walk                                      # about 3 min, testnet: presses the buttons in a real Chrome, on a phone and a computer
 npm run dev                                       # http://localhost:5173
 cd ../contracts && cargo test --locked && stellar contract build

@@ -25,7 +25,7 @@ try {
   copyFileSync(here("../LICENSE"), join(pkg, "LICENSE"));
   writeFileSync(
     join(pkg, "README.md"),
-    "# Starly SDK\n\nA Stellar treasury with limits, for your app. Testnet, not audited.\n\nGuide and playground: https://truway-xyz.github.io/starly/#developers\n",
+    "# Starly SDK\n\nA Stellar treasury with limits, for your app. Testnet, not audited.\n\nGuide and playground: https://jairoamayac.github.io/starly/#developers\n",
   );
   writeFileSync(
     join(pkg, "package.json"),
@@ -36,8 +36,8 @@ try {
         description: "Payments and yield from a Stellar treasury, inside limits a contract enforces.",
         license: "Apache-2.0",
         type: "module",
-        repository: { type: "git", url: "git+https://github.com/truway-xyz/starly.git" },
-        homepage: "https://truway-xyz.github.io/starly/#developers",
+        repository: { type: "git", url: "git+https://github.com/jairoamayac/starly.git" },
+        homepage: "https://jairoamayac.github.io/starly/#developers",
         exports: { ".": { types: "./lib/src/treasury/sdk.d.ts", default: "./lib/src/treasury/sdk.js" } },
         sideEffects: false,
         engines: { node: ">=22" },

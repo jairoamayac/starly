@@ -28,7 +28,7 @@ jobs:
     defaults: { run: { working-directory: agent } }
     steps:
       - uses: actions/checkout@v4
-        with: { repository: truway-xyz/starly } # better, add `ref:` with the commit you reviewed
+        with: { repository: jairoamayac/starly } # better, add `ref:` with the commit you reviewed
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci

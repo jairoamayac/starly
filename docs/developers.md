@@ -5,7 +5,7 @@
 No key is needed.
 
 ```js
-// npm install https://truway-xyz.github.io/starly/sdk/starly-sdk.tgz
+// npm install https://jairoamayac.github.io/starly/sdk/starly-sdk.tgz
 import { createStarly } from "starly-sdk";
 
 const treasury = createStarly().treasury("CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K");
@@ -24,8 +24,8 @@ console.log(balance.total, answer.allowed, answer.reason); // false: the owner n
 Run it next to your backend. There is [no server of ours](adr/0007-keys-as-a-second-fence.md), so your keys stay with you, and it brings the same console:
 
 ```bash
-cd starly/app && npm install && npm run build
-cd ../agent && npm install
+cd starly/app && npm ci && npm run build
+cd ../agent && npm ci
 npm run treasury -- create     # a treasury with test dollars
 npm run treasury -- approve base 0x8ba1f109551bD432803012645Ac136ddd64DBA72 "Design studio"
 npm run api                    # http://127.0.0.1:8788, with the console at /#console

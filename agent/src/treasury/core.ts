@@ -73,6 +73,8 @@ export type Move = {
   reference?: string;
   maxFee?: number;
   maxPayment?: number;
+  /** Who gives the orders from then on: a key, or a contract such as the one of signed bills. */
+  agent?: string;
 };
 /** How far back we read the record, in ledgers. Public nodes keep 120,960, seven days, and drop the oldest as we ask. */
 const KEPT = 118_000;
@@ -292,6 +294,7 @@ export function createTreasury(cfg: TreasuryConfig) {
           wallet: abroad ? toHex(second) : undefined,
           name: v.name,
           reference: v.reference,
+          agent: kind === "agent_set" ? String(v.agent ?? topic) : undefined,
           from: kind === "deposited" ? String(topic) : undefined,
         };
       })

@@ -278,10 +278,12 @@ export function useBoard({ lang, tab, id, fromLedger, refusals, transfers = [], 
             ? put(target!.id, s!.left + 1)
             : put(blocked!.id, 1));
       if (!a.refused) throw new Error(c.notDone);
-      setLast({ code: a.code, pay: rule === "payee" });
+      // Behind the lock, nobody approved the address because it came out of a stranger's signature.
+      const code = gate && a.code === "PayeeNotApproved" ? "NotSigned" : a.code;
+      setLast({ code, pay: rule === "payee" });
       patch((d) => ({
         ...(rule === "payee" && gate && a.hash && { faked: a.hash }),
-        refusals: [{ rule: a.code, at: new Date().toISOString(), tx: a.hash }, ...d.refusals].slice(0, 20),
+        refusals: [{ rule: code, at: new Date().toISOString(), tx: a.hash }, ...d.refusals].slice(0, 20),
       }));
     });
   const setRules = (kind: "limit" | "keep" | "maxPayment" | "maxFee" | "minPrice", n: number) =>

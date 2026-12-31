@@ -18,7 +18,7 @@ globalThis.window = {};
 globalThis.location = new URL("https://starly.test/");
 globalThis.document = { baseURI: "https://starly.test/", querySelector: () => null, documentElement: { dataset: {} } };
 
-let vite, react, html, cards, sign, signed, copy, bills, signer, bill, networks, two, approve, people, core;
+let vite, react, html, cards, activity, sign, signed, copy, bills, signer, bill, networks, two, approve, people, core;
 before(async () => {
   vite = await createServer({
     root: fileURLToPath(new URL("..", import.meta.url)),
@@ -30,6 +30,7 @@ before(async () => {
   react = await import("react");
   html = (await import("react-dom/server")).renderToStaticMarkup;
   cards = await load("/src/treasury/Cards.tsx");
+  activity = await load("/src/treasury/Activity.tsx");
   sign = (await load("/src/bills/Sign.tsx")).default;
   signed = (await load("/src/bills/Signed.tsx")).Signed;
   copy = await load("/src/treasury/copy.ts");
@@ -121,6 +122,29 @@ test("the guide asks for one thing at a time, and shows the proof of the payment
   assert.match(guide(paid), /reached Base in 9 seconds.*ATTEMPTS/);
   assert.match(guide({ ...paid, refusals: [{}] }), /Bring it all back/);
   assert.match(guide({ ...paid, refusals: [{}], returned: "x" }), /NEXT/);
+});
+
+test("a made-up bill is refused for its signature, and the lock has its name in the activity", () => {
+  const c = copy.COPY.en,
+    checks = (code) => read(cards.Checks, { c, code, pay: true, proof: "https://x" });
+  assert.match(checks("NotSigned"), /Someone you approved signed the bill ✕.*a stranger signed that bill/);
+  assert.doesNotMatch(checks("NotSigned"), /who receives it/);
+  assert.match(checks("PayeeNotApproved"), /you never approved who receives it/);
+  // The newest first, as the network's record comes.
+  const titles = (gate, ...agents) =>
+    activity
+      .record(
+        c,
+        "en",
+        state({ gate }),
+        agents.map((agent, i) => ({ kind: "agent_set", agent, tx: `t${i}`, at: `2026-12-3${1 - i}T00:00:00Z` })),
+        [],
+        [],
+      )
+      .map((x) => x.title);
+  assert.deepEqual(titles("CGATE", "CGATE", "GKEY"), ["Only signed bills: on", "Agent changed"]);
+  assert.deepEqual(titles(undefined, "GKEY", "CGATE"), ["Only signed bills: off", "Only signed bills: on"]);
+  assert.deepEqual(titles(undefined, "COTHER"), ["Agent changed"]);
 });
 
 const billFrom = (more = {}) => {
