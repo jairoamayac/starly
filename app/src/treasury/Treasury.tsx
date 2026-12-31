@@ -228,7 +228,7 @@ export default function Treasury() {
         {board && nav("up")}
         <div className="ub-tools">
           {welcome &&
-            (["work", "price"] as const).map((id) => (
+            (["work", "plan", "price"] as const).map((id) => (
               <button
                 key={id}
                 className="ub-jump"

@@ -134,7 +134,9 @@ export function Shift({ lang, children }: { lang: Lang; children: ReactNode }) {
         </button>
       </div>
       <footer>
-        <p>{c.real}</p>
+        <p>
+          {c.real} <a href="#bills">{c.steal}</a>
+        </p>
         {children}
       </footer>
     </section>

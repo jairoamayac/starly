@@ -257,7 +257,7 @@ async function walk(device, { lang, width, height, theme }, part) {
       source:
         `if (location.protocol !== "about:") { localStorage.lang ??= "${lang}"; localStorage.theme ??= "${theme}"; }` +
         'addEventListener("message", (e) => { if (e.data?.source === "FREIGHTER_EXTERNAL_MSG_REQUEST") toExtension(JSON.stringify(e.data)); })' +
-        (part === "guide"
+        (part === "guide" || part === "bills"
           ? ';{ const real = fetch; window.fetch = async (...a) => { const r = await real(...a); if (window.cut && String(a[1]?.body ?? "").includes("sendTransaction")) { window.cut++; throw new TypeError("Failed to fetch"); } return r; }; }'
           : "") +
         (/bills|signed/.test(part) && device === "computer"
@@ -718,7 +718,40 @@ async function walk(device, { lang, width, height, theme }, part) {
       const lab = "JSON.parse(localStorage.getItem('starly_bills'))";
       await press(".ub-signed a.ub-btn");
       await press(".ub-bills-top .ub-btn.gold");
-      await until("the test of signed bills opens", "document.querySelector('.ub-bills-who')", 120);
+      await until("the theft with a false bill opens", "document.querySelector('.ub-theft')", 120);
+      await press(".ub-theft li.on button");
+      await until(
+        "with limits only, a thief cannot pay themselves",
+        `${lab}.greedy?.code === "PayeeNotApproved" && document.querySelector('.ub-theft .no a')`,
+        60,
+      );
+      // On the phone the answer never comes back, and the page has to find the payment by itself.
+      if (device === "phone") await see("window.cut = 1");
+      await press(".ub-theft li.on button");
+      await until(
+        "but a false bill from somebody approved gets through, once",
+        `${lab}.scam && document.querySelector('.ub-theft .paid a')`,
+        90,
+      );
+      if (device === "phone") {
+        say((await see("window.cut")) > 1, "even when the answer is lost on the way");
+        await see("window.cut = 0");
+      }
+      await press(".ub-theft li.on button");
+      if (device === "computer") {
+        // The page closes while the lock goes on. The network knows, and there is only one.
+        await sleep(7000);
+        await cmd("Page.reload");
+        await press(".ub-theft li.on button");
+      }
+      await until(
+        "and with the lock on, another like it is refused",
+        `${lab}.gate && ${lab}.again?.code === "PayeeNotApproved" && document.querySelectorAll('.ub-theft li.ok').length === 3`,
+        120,
+      );
+      await shot("theft");
+      await fits("with the theft");
+      await until("then the three parts open", "document.querySelector('.ub-bills-who')", 20);
       if (device === "computer") {
         await press(".ub-bills-who form .ub-inline");
         await until(
@@ -740,12 +773,17 @@ async function walk(device, { lang, width, height, theme }, part) {
       await cheat("the same bill for more money", 1, "PayeeNotApproved");
       await cheat("a bill that the thief invents and signs", 2, "PayeeNotApproved");
       await cheat("a payment without any bill", 3, "NotOwner");
+      if (device === "phone") await see("window.cut = 1");
       await press(".ub-bills-who .lilac .ub-btn.ink");
       await until("the agent pays the real one, and its dollars arrive", `${lab}.paid[0]?.landed`, 180);
+      if (device === "phone") {
+        say((await see("window.cut")) > 1, "and this answer was lost too");
+        await see("window.cut = 0");
+      }
       await cheat("the same bill, twice", 4, "AlreadyPaid");
       await until(
-        "only the signed bill left the treasury",
-        `[...document.querySelectorAll('.ub-bills-sum dd')].map((x) => x.innerText).join().replaceAll(",00", ".00") === "$460.00,$40.00,$0.00"`,
+        "what left is the signed bill, and the false one from before the lock",
+        `[...document.querySelectorAll('.ub-bills-sum dd')].map((x) => x.innerText).join().replaceAll(",00", ".00") === "$420.00,$40.00,$40.00"`,
         20,
       );
       await shot("bills");

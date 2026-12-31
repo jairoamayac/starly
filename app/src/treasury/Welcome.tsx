@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { Rate } from "../../../agent/src/treasury/core";
-import { COPY, money, pct, type Lang } from "./copy";
+import { COPY, pct, type Lang } from "./copy";
 import { Control } from "./Control";
+import { Plan } from "./Plan";
 import { Shift } from "./Shift";
 import { Story } from "./Story";
-import { DEMO_CASH, cfg, file, type Rules } from "./store";
+import { cfg, file, type Rules } from "./store";
 
 const CODE = "https://github.com/truway-xyz/starly/blob/main/";
 /** Where each promise can be checked. */
@@ -77,10 +78,8 @@ export function Welcome({
 
       <Shift lang={lang}>{open}</Shift>
       <Versus lang={lang} />
-      <div className="ub-cols wide">
-        <Planner lang={lang} onUse={onOpen} />
-        <Rates lang={lang} />
-      </div>
+      <Plan lang={lang} onUse={onOpen} />
+      <Rates lang={lang} />
       <section className="ub-why">
         {c.why.map(([img, h, p, proof]) => (
           <article key={img} className={img}>
@@ -188,123 +187,6 @@ function Versus({ lang }: { lang: Lang }) {
   );
 }
 
-/** The average of the checking accounts that pay interest in the United States (FDIC, 21 December 2026). */
-const BANK = 0.07;
-
-/** What the money for the next bills would earn, and the two limits that the contract would enforce for that company. */
-function Planner({ lang, onUse }: { lang: Lang; onUse: (r: Rules) => void }) {
-  const c = COPY[lang];
-  const usd = money(lang);
-  const [cash, setCash] = useState("60000");
-  const [spend, setSpend] = useState("20000");
-  const [weeks, setWeeks] = useState(2);
-  const [rate, setRate] = useState(3.5); // between the 1.2 and the 6.0 that we have measured
-  const num = (s: string) => Math.min(1e9, Number(s.replace(/\D/g, "")) || 0);
-  const have = num(cash);
-  const monthly = num(spend);
-  const keep = Math.min(have, Math.round((monthly * 12 * weeks) / 52));
-  const work = have - keep;
-  const cap = Math.ceil(work / 5); // five days to move it all: one bad day never reaches everything
-  const earn = (work * rate) / 100;
-  const price = 12 * (monthly > 25_000 ? 200 : 30); // the same prices as in the card below
-  // At least $1 a day in the demo, or the agent could not make a single move.
-  const scaled = {
-    minIdle: Math.round((keep / have) * DEMO_CASH),
-    cap: Math.max(1, Math.round((cap / have) * DEMO_CASH)),
-  };
-  const field = (label: string, value: string, set: (v: string) => void) => (
-    <label className="ub-field">
-      <span>{label}</span>
-      <div>
-        <i>$</i>
-        <input
-          inputMode="numeric"
-          value={num(value) ? num(value).toLocaleString(lang === "es" ? "es-CO" : "en-US") : ""}
-          placeholder="0"
-          onChange={(e) => set(e.target.value)}
-        />
-      </div>
-    </label>
-  );
-  return (
-    <section className="ub-card">
-      <h2>{c.plan}</h2>
-      <p className="ub-muted">{c.planLead}</p>
-      <div className="ub-fields">
-        {field(c.cash, cash, setCash)}
-        {field(c.spend, spend, setSpend)}
-        <label className="ub-range">
-          <span>
-            {c.weeks}
-            <b>{c.weeksN(weeks)}</b>
-          </span>
-          <input type="range" min="1" max="12" value={weeks} onChange={(e) => setWeeks(+e.target.value)} />
-        </label>
-        <label className="ub-range">
-          <span>
-            {c.yearly}
-            <b>{pct(lang, rate)}</b>
-          </span>
-          <input type="range" min="1" max="12" step="0.5" value={rate} onChange={(e) => setRate(+e.target.value)} />
-        </label>
-      </div>
-      {have > 0 && (
-        <>
-          <div className="ub-share" aria-hidden>
-            <i style={{ width: `${(work / have) * 100}%` }} />
-          </div>
-          {work > 0 ? (
-            <>
-              <dl className="ub-tiles">
-                <div className="gold">
-                  <dt>{c.planWork}</dt>
-                  <dd>{usd(work, 0)}</dd>
-                </div>
-                <div>
-                  <dt>{c.planKeep}</dt>
-                  <dd>{usd(keep, 0)}</dd>
-                </div>
-                <div>
-                  <dt>{c.planCap}</dt>
-                  <dd>{usd(cap, 0)}</dd>
-                </div>
-                <div className="lilac">
-                  <dt>{c.planEarn}</dt>
-                  <dd>{usd(earn, 0)}</dd>
-                </div>
-              </dl>
-              <p className="ub-strong">
-                {(earn > price ? c.planCost : c.planLess)(usd(price, 0))} {c.planBank(usd((work * BANK) / 100, 0))}
-              </p>
-              {have > monthly * 6 && (
-                <p className="ub-muted">
-                  {c.planLong}{" "}
-                  <a
-                    href={CODE + "docs/market.md#a-company-that-only-wants-its-idle-money-to-earn"}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {c.planCompare}
-                  </a>
-                  .
-                </p>
-              )}
-              <button className="ub-btn gold full" onClick={() => onUse(scaled)}>
-                {c.planUse}
-              </button>
-              <p className="ub-muted">
-                {c.planScaled(usd(DEMO_CASH, 0))} {c.planNote}
-              </p>
-            </>
-          ) : (
-            <p className="ub-strong">{c.planShort}</p>
-          )}
-        </>
-      )}
-    </section>
-  );
-}
-
 function Rates({ lang }: { lang: Lang }) {
   const c = COPY[lang];
   const [rates, setRates] = useState<Record<string, Rate | null>>({});
@@ -338,7 +220,7 @@ function Rates({ lang }: { lang: Lang }) {
     };
   }, []);
   return (
-    <section ref={card} className="ub-card dark">
+    <section ref={card} className="ub-card dark ub-today">
       <h2>{c.today}</h2>
       <ul className="ub-rates">
         {cfg.venues.map((v) => {

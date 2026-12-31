@@ -171,6 +171,72 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* the theft in three moves */
+.ub-theft {
+  scroll-margin-top: 16px;
+  gap: 24px;
+  padding: 34px 44px 44px;
+}
+.ub-theft h2 {
+  font-size: 30px;
+  line-height: 1.08;
+}
+.ub-theft ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  counter-reset: move;
+}
+.ub-theft li {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  align-content: start;
+  align-items: end;
+  gap: 10px;
+  padding: 22px;
+  border-radius: 24px;
+  background: #262523;
+  counter-increment: move;
+}
+.ub-theft li.on {
+  background: #33322f;
+}
+.ub-theft li:not(.on, .ok) > * {
+  opacity: 0.55;
+}
+.ub-theft h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 20px;
+  line-height: 1.15;
+}
+.ub-theft h3::before {
+  content: counter(move);
+  color: #fdda24;
+}
+.ub-theft li > :is(h3, p) {
+  margin: 0;
+}
+.ub-theft li > p {
+  color: #c9c6ba;
+}
+.ub-theft .ub-bills-said {
+  align-self: stretch;
+  align-content: start;
+}
+.ub-theft .ub-bills-said b {
+  font-size: 20px;
+}
+.ub-bills-said.paid {
+  background: #fdda24;
+  color: #0f0f0f;
+}
+.ub-bills .ub-head h2 {
+  font-size: 30px;
+  line-height: 1.1;
+}
+
 .ub-bills-who {
   display: grid;
   grid-template: auto 1fr / repeat(2, minmax(0, 1fr));
@@ -325,6 +391,14 @@
   justify-self: start;
 }
 
+@media (max-width: 899px) {
+  .ub-theft {
+    padding: 28px 18px 30px;
+  }
+  .ub-theft ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 @media (max-width: 819px) {
   .ub-bills-top,
   .ub-bills-who {

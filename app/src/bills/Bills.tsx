@@ -1,17 +1,20 @@
-/** The page where anyone signs a bill, sees it paid, and then tries to steal with the agent's key. */
-import { useEffect, useRef, useState } from "react";
+/**
+ * The page where anyone steals from a company with a false bill, puts a lock on, and tries again.
+ * After that they can play the three parts: the supplier who signs, the agent and the thief.
+ */
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Refused } from "../../../agent/src/treasury/core";
 import { Hop } from "../treasury/brand";
 import { COPY, money, reasonIn, type Lang } from "../treasury/copy";
 import { NetworkLogo } from "../treasury/networks";
-import { BILLS } from "./copy";
+import { BILLS, type Copy } from "./copy";
 import * as lab from "./lab";
 import type { Lab, Step, Trick } from "./lab";
 import { Paper } from "./Paper";
 import "./bills.css";
 
 const REPO = "https://github.com/truway-xyz/starly/blob/main/";
-const STEPS: Step[] = ["accounts", "rules", "dollars", "deposit", "payee", "gate"];
+const STEPS: Step[] = ["accounts", "rules", "dollars", "deposit", "payee"];
 const TRICKS: Trick[] = ["raise", "invent", "around", "twice"];
 /** What each trick should run into. With another answer, the page says that one and not our explanation. */
 const MEETS: Record<Trick, string> = {
@@ -20,7 +23,7 @@ const MEETS: Record<Trick, string> = {
   around: "NotOwner",
   twice: "AlreadyPaid",
 };
-type Busy = null | "open" | "sign" | "pay" | "own" | Trick;
+type Busy = null | "open" | "greedy" | "scam" | "lock" | "again" | "sign" | "pay" | "own" | Trick;
 
 export default function Bills({ lang }: { lang: Lang }) {
   const c = BILLS[lang],
@@ -48,11 +51,11 @@ export default function Bills({ lang }: { lang: Lang }) {
     try {
       await job();
     } catch (e) {
-      const { message, code } = e as Error & { code?: unknown };
+      const { message, code, hash } = e as Error & { code?: unknown; hash?: string };
       // 4001 is how a wallet says that its owner said no.
       const text =
         e instanceof Refused ? (words.refused[e.code] ?? message) : code === 4001 ? "" : reasonIn(lang, message);
-      setError({ at: kind, text });
+      setError({ at: kind, text: hash ? c.unsure : [c.failed, text].filter(Boolean).join(". ") });
     } finally {
       setBusy(null);
     }
@@ -63,7 +66,12 @@ export default function Bills({ lang }: { lang: Lang }) {
     if (!l || busy) return;
     let on = true;
     lab.holds(l).then(
-      (n) => on && setHas(n),
+      ({ total, gate }) => {
+        if (!on) return;
+        setHas(total);
+        // The page was closed while the lock went on.
+        if (gate && !now.current?.gate) patch({ gate });
+      },
       () => {},
     );
     return () => {
@@ -85,7 +93,7 @@ export default function Bills({ lang }: { lang: Lang }) {
     error &&
     at.includes(error.at) && (
       <p className="ub-err" role="alert">
-        {[c.failed, error.text].filter(Boolean).join(". ")}
+        {error.text}
       </p>
     );
   const label = (kind: Busy, on: string, off: string) =>
@@ -130,8 +138,14 @@ export default function Bills({ lang }: { lang: Lang }) {
     setDone([]);
     setHas(null);
     setLast(null);
-    run("open", async () => save(await lab.open((s) => setDone((x) => [...x, s]))));
+    run("open", async () => {
+      save(await lab.open((s) => setDone((x) => [...x, s])));
+      // On a phone the bill fills the screen, and the first button would be out of sight.
+      setTimeout(() => document.querySelector(".ub-theft")?.scrollIntoView(), 50);
+    });
   }
+
+  const again = () => run("again", async () => patch({ again: await lab.scamAgain(now.current!) }));
 
   const n = Number(amount.replace(",", ".")),
     fine = n >= 1 && n <= lab.MOST,
@@ -141,16 +155,28 @@ export default function Bills({ lang }: { lang: Lang }) {
     // The rounding of the interest and of the network never reaches a cent here.
     gone = l && has !== null ? Math.max(0, Math.round((l.began - has - sum) * 100) / 100) : 0,
     tried = last && l?.refused[last];
-  const paper = (
+  // Until the lock is on, the bill on the table is the false one.
+  const paper = !l?.gate ? (
     <Paper
       c={c}
       lang={lang}
-      number={bill?.number ?? (l ? `INV-${301 + l.paid.length}` : "INV-301")}
-      amount={usd(bill?.amount ?? (l && fine ? n : 40))}
-      from={l && !l.supplier.key ? c.bill.own : c.bill.studio}
+      number="INV-300"
+      amount={usd(40)}
+      from={c.bill.studio}
+      to={c.bill.company}
+      due={lab.week()}
+      paid={!!l?.scam}
+    />
+  ) : (
+    <Paper
+      c={c}
+      lang={lang}
+      number={bill?.number ?? `INV-${301 + l.paid.length}`}
+      amount={usd(bill?.amount ?? (fine ? n : 40))}
+      from={l.supplier.key ? c.bill.studio : c.bill.own}
       to={c.bill.company}
       due={bill?.due ?? lab.week()}
-      signer={bill || !l ? (l?.supplier.address ?? "0x3f1c0000000000000000000000000000000090ab") : undefined}
+      signer={bill && l.supplier.address}
       paid={!!paid}
     />
   );
@@ -185,14 +211,41 @@ export default function Bills({ lang }: { lang: Lang }) {
               <small>
                 {c.note} {c.apart}
               </small>
+              <small>
+                {c.fbi}{" "}
+                <a href="https://www.ic3.gov/AnnualReport/Reports/2025_IC3Report.pdf" target="_blank" rel="noreferrer">
+                  {c.source}
+                </a>
+              </small>
             </>
           )}
         </div>
         {paper}
       </section>
 
-      {l && (
+      {l && (l.greedy || l.scam || !l.gate) && (
+        <Theft
+          c={c}
+          l={l}
+          usd={usd}
+          busy={busy}
+          words={words.refused}
+          error={err("greedy", "scam", "lock", "again")}
+          onGreedy={() => run("greedy", async () => patch({ greedy: await lab.payMyself(l) }))}
+          onScam={() => run("scam", async () => patch({ scam: await lab.scam(l) }))}
+          onLock={async () => {
+            await run("lock", async () => patch({ gate: await lab.putLock(l) }));
+            if (now.current?.gate) await again();
+          }}
+          onAgain={again}
+        />
+      )}
+
+      {l?.gate && (
         <>
+          <div className="ub-head">
+            <h2>{c.parts}</h2>
+          </div>
           <div className="ub-bills-who">
             <section className="ub-card gold">
               <h2>{c.you[0]}</h2>
@@ -261,7 +314,7 @@ export default function Bills({ lang }: { lang: Lang }) {
                     run("pay", async () => {
                       const tx = await lab.pay(l, bill!);
                       patch({ paid: [{ number: bill!.number, amount: bill!.amount, tx }, ...l.paid] });
-                      setHas(await lab.holds(l));
+                      setHas((await lab.holds(l)).total);
                     })
                   }
                 >
@@ -344,7 +397,7 @@ export default function Bills({ lang }: { lang: Lang }) {
           </a>
           {l && (
             <>
-              <a href={lab.contractLink(l.gate)} target="_blank" rel="noreferrer">
+              <a href={lab.contractLink(l.gate ?? l.id)} target="_blank" rel="noreferrer">
                 {c.contract}
               </a>
               <button className="ub-inline" disabled={!!busy} onClick={start}>
@@ -357,3 +410,106 @@ export default function Bills({ lang }: { lang: Lang }) {
     </main>
   );
 }
+
+/** The theft in three moves: what the limits stop, what they do not, and what the lock stops. */
+export function Theft({
+  c,
+  l,
+  usd,
+  busy,
+  words,
+  error,
+  onGreedy,
+  onScam,
+  onLock,
+  onAgain,
+}: {
+  c: Copy;
+  l: Pick<Lab, "gate" | "greedy" | "scam" | "again">;
+  usd: (n: number) => string;
+  busy: Busy;
+  words: Record<string, string>;
+  error?: ReactNode;
+  onGreedy: () => void;
+  onScam: () => void;
+  onLock: () => void;
+  onAgain: () => void;
+}) {
+  const s = c.theft,
+    much = usd(40),
+    why = (code: string, ours: string) => (code === "PayeeNotApproved" ? ours : (words[code] ?? code));
+  const moves: { h: string; p: string; go: ReactNode; end?: ReactNode }[] = [
+    {
+      ...s.moves[0],
+      go: <Go on={busy === "greedy"} off={!!busy} label={s.greedy(much)} going={s.trying} press={onGreedy} />,
+      end: l.greedy && <Said c={c} no title={c.thief.no} why={why(l.greedy.code, s.greedyWhy)} tx={l.greedy.tx} />,
+    },
+    {
+      ...s.moves[1],
+      go: <Go on={busy === "scam"} off={!!busy} label={s.scam(much)} going={s.trying} press={onScam} />,
+      end: l.scam && <Said c={c} title={s.through} why={s.scamWhy(much)} tx={l.scam.tx} />,
+    },
+    {
+      ...s.moves[2],
+      go: l.gate ? (
+        <Go on={busy === "again"} off={!!busy} label={s.repeat} going={s.trying} press={onAgain} />
+      ) : (
+        <Go on={busy === "lock"} off={!!busy} label={s.lock} going={s.locking} press={onLock} />
+      ),
+      end: l.again && <Said c={c} no title={c.thief.no} why={why(l.again.code, s.againWhy)} tx={l.again.tx} />,
+    },
+  ];
+  const at = moves.findIndex((m) => !m.end);
+  return (
+    <section className="ub-card dark ub-theft">
+      <h2>{s.h}</h2>
+      <ol>
+        {moves.map(({ h, p, go, end }, i) => (
+          <li key={h} className={end ? "ok" : i === at ? "on" : ""}>
+            <h3>{h}</h3>
+            <p>{p}</p>
+            {end || (i === at && go)}
+          </li>
+        ))}
+      </ol>
+      {error}
+      {at < 0 && <p className="ub-strong">{s.end}</p>}
+    </section>
+  );
+}
+const Go = ({
+  on,
+  off,
+  label,
+  going,
+  press,
+}: {
+  on: boolean;
+  off: boolean;
+  label: string;
+  going: string;
+  press: () => void;
+}) => (
+  <button className="ub-btn gold full" disabled={off} onClick={press}>
+    {on ? (
+      <>
+        <i className="ub-spin" />
+        {going}
+      </>
+    ) : (
+      label
+    )}
+  </button>
+);
+/** What the network answered, with its proof. `no` when it was refused. */
+const Said = ({ c, no, title, why, tx }: { c: Copy; no?: boolean; title: string; why: string; tx: string }) => (
+  <div className={`ub-bills-said ${no ? "no" : "paid"}`} role="status">
+    <b>{title}</b>
+    <p>{why}</p>
+    <span>
+      <a href={lab.proofOf(tx)} target="_blank" rel="noreferrer">
+        {c.proof}
+      </a>
+    </span>
+  </div>
+);

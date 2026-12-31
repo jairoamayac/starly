@@ -3,10 +3,37 @@ import type { Step, Trick } from "./lab";
 
 const en = {
   tag: "Try to cheat it",
-  h: "Only pay what the supplier signed.",
-  lead: "An AI that only reads a bill cannot tell if it is false, because a false one reads just as well. The supplier knows what they sent. So here the agent pays a bill only if the supplier signed it. Try it, and then try to cheat it.",
-  open: "Open the test",
-  note: "Less than a minute. Test money, no account.",
+  h: "Steal with a false bill.",
+  lead: "You stole the key of a company's agent. The limits stop you from paying yourself. But you can invent a bill from somebody the company already pays, and no limit can tell. Do it, and then try again with one more lock.",
+  open: "Be the thief",
+  note: "Half a minute to open, with test money and no account.",
+  fbi: "In 2025, victims reported 3 billion dollars lost to business email scams.",
+  source: "FBI, page of losses by type",
+  theft: {
+    h: "Three moves, all of them real",
+    moves: [
+      { h: "Pay yourself", p: "You have the key that signs the agent's orders. The obvious one goes first." },
+      {
+        h: "Invent a bill",
+        p: "A design studio works for this company. It sent nothing this week, but you write its bill.",
+      },
+      { h: "Try with the lock on", p: "Now the owner asks for one thing more: the studio's signature on every bill." },
+    ],
+    greedy: (a: string) => `Send ${a} to me`,
+    greedyWhy: "The company never approved you. This is what a limit can stop.",
+    scam: (a: string) => `Send a false bill for ${a}`,
+    through: "It got through",
+    scamWhy: (a: string) =>
+      `The studio is approved and ${a} is inside the limits, so the contract paid. It did not reach you, but the company paid for a job that nobody did.`,
+    lock: "Put the lock on and try another",
+    locking: "Putting the lock on…",
+    repeat: "Send another false bill",
+    againWhy:
+      "It is a bill like the one that got through. You can only sign it as yourself, and the contract sees that you are not the studio.",
+    trying: "Sending it for real…",
+    end: "Limits decide how much and to whom. The lock asks for the supplier's signature.",
+  },
+  parts: "With the lock on, play the three parts",
   apart: "It opens a treasury of its own. The one in the app does not change.",
   setup: "Setting up the test",
   steps: {
@@ -15,13 +42,13 @@ const en = {
     dollars: "Getting test dollars",
     deposit: "Making the first deposit",
     payee: "Approving the supplier",
-    gate: "Asking for a signature on every bill",
   } as Record<Step, string>,
   retry: "Try again",
   failed: "It did not go through",
+  unsure: "No answer yet, so it may have gone through. Try again: we ask the network first, so nothing is paid twice.",
   has: "In the treasury",
   paid: "Paid with signed bills",
-  stolen: "Taken by the thief",
+  stolen: "Lost to false bills",
   you: ["You are the supplier", "You are the agent", "You are the thief"],
   supplier: {
     lead: "You did a job for this company. Write your bill and sign it.",
@@ -147,10 +174,37 @@ const en = {
 };
 const es: typeof en = {
   tag: "Intenta hacer trampa",
-  h: "Pagar solo lo que firmó el proveedor.",
-  lead: "Una IA que solo lee la factura no sabe si es falsa, porque una falsa se lee igual de bien. El proveedor sí sabe qué envió. Por eso aquí el agente paga una factura solo si el proveedor la firmó. Pruébalo, y después intenta hacer trampa.",
-  open: "Abrir la prueba",
-  note: "Menos de un minuto. Dinero de prueba, sin cuenta.",
+  h: "Roba con una factura falsa.",
+  lead: "Robaste la llave del agente de una empresa. Los límites no te dejan pagarte a ti. Pero puedes inventar una factura de alguien a quien la empresa ya le paga, y ningún límite se da cuenta. Hazlo, y después inténtalo con un candado más.",
+  open: "Ser el ladrón",
+  note: "Medio minuto para abrir, con dinero de prueba y sin cuenta.",
+  fbi: "En 2025, las víctimas reportaron 3.000 millones de dólares perdidos en estafas por correo a empresas.",
+  source: "FBI, página de pérdidas por tipo",
+  theft: {
+    h: "Tres jugadas, todas de verdad",
+    moves: [
+      { h: "Págate a ti", p: "Tienes la llave que firma las órdenes del agente. Primero, lo más obvio." },
+      {
+        h: "Inventa una factura",
+        p: "Un estudio de diseño trabaja para esta empresa. Esta semana no envió nada, pero tú escribes su factura.",
+      },
+      { h: "Inténtalo con el candado", p: "Ahora el dueño pide algo más: la firma del estudio en cada factura." },
+    ],
+    greedy: (a) => `Enviarme ${a}`,
+    greedyWhy: "La empresa nunca te aprobó. Esto es lo que un límite sí puede frenar.",
+    scam: (a) => `Enviar una factura falsa de ${a}`,
+    through: "Pasó",
+    scamWhy: (a) =>
+      `El estudio está aprobado y ${a} caben en los límites, así que el contrato pagó. A ti no te llegó nada, pero la empresa pagó un trabajo que nadie hizo.`,
+    lock: "Poner el candado y enviar otra",
+    locking: "Poniendo el candado…",
+    repeat: "Enviar otra factura falsa",
+    againWhy:
+      "Es una factura como la que pasó. Solo puedes firmarla con tu nombre, y el contrato ve que no eres el estudio.",
+    trying: "Enviándola de verdad…",
+    end: "Los límites deciden cuánto y a quién. El candado pide la firma del proveedor.",
+  },
+  parts: "Con el candado puesto, juega los tres papeles",
   apart: "Abre una tesorería propia. La de la app no cambia.",
   setup: "Preparando la prueba",
   steps: {
@@ -159,13 +213,14 @@ const es: typeof en = {
     dollars: "Consiguiendo dólares de prueba",
     deposit: "Haciendo el primer depósito",
     payee: "Aprobando al proveedor",
-    gate: "Pidiendo una firma en cada factura",
   },
   retry: "Intentar de nuevo",
   failed: "No se completó",
+  unsure:
+    "Todavía no hay respuesta, así que pudo haber salido. Intenta de nuevo: primero le preguntamos a la red, así que nada se paga dos veces.",
   has: "En la tesorería",
   paid: "Pagado con facturas firmadas",
-  stolen: "Se llevó el ladrón",
+  stolen: "Perdido en facturas falsas",
   you: ["Eres el proveedor", "Eres el agente", "Eres el ladrón"],
   supplier: {
     lead: "Le hiciste un trabajo a esta empresa. Escribe tu factura y fírmala.",

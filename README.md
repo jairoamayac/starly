@@ -27,7 +27,7 @@ Starly lets the agent do both jobs: it puts the idle dollars to work and pays th
 
 **Two companies have signed with our team, and both are willing to use this agent to make the idle money of their own treasuries earn.** One moves 5 million dollars a year and the other 400,000, by their own figures: that is movement, not idle money. Neither has bought Starly yet, and it still runs on test money. [What we can say about them](#business-model-and-market).
 
-**Two more locks, if you want them, and no single key can take money out.** With one, the agent [pays only bills that the supplier signed](#one-more-lock-only-bills-that-the-supplier-signed) ([try to cheat it](https://truway-xyz.github.io/starly/#bills)). With the other, [each change of the owner needs a second person](#then-we-stole-the-owners-key).
+**Two more locks, if you want them, and no single key can take money out.** With one, the agent [pays only bills that the supplier signed](#one-more-lock-only-bills-that-the-supplier-signed) ([steal with a false bill, then try with the lock on](https://truway-xyz.github.io/starly/#bills)). With the other, [each change of the owner needs a second person](#then-we-stole-the-owners-key).
 
 > Stellar testnet. Not audited. Do not use it with real funds. Built for Stellar Hacks: Full Orbit; not submitted to any other hackathon. Starly is independent and is not endorsed by Stellar. It was called Upbeat until 30 December 2026, and the bills that suppliers sign still carry that name, because it is written in the contract that checks them.
 
@@ -39,7 +39,7 @@ Starly lets the agent do both jobs: it puts the idle dollars to work and pays th
 
 | | What you can check | What is still missing |
 |---|---|---|
-| **Working product**, 30 | [Open a demo](https://truway-xyz.github.io/starly/) and follow the [steps](#how-to-run). Or do not trust this page: [a clean machine on GitHub ran](https://github.com/truway-xyz/starly/actions/runs/52594119971) nine full runs on testnet, the agent by itself with no page open, the whole app in a real browser and `npm run proofs`, which asks each network about every transaction we link. Only `x402:stellar` runs apart, because the shop is not ours | An audit and mainnet |
+| **Working product**, 30 | [Open a demo](https://truway-xyz.github.io/starly/) and follow the [steps](#how-to-run). Or do not trust this page: [a clean machine on GitHub ran](https://github.com/truway-xyz/starly/actions/runs/52856394485) ten full runs on testnet, the agent by itself with no page open, the whole app in a real browser and `npm run proofs`, which asks each network about every transaction we link. Only `x402:stellar` runs apart, because the shop is not ours | An audit and mainnet |
 | **Innovation**, 25 | Many projects limit **how much** an agent can spend, and so do we. We also asked if the bill is real, and what happens if the stolen key is the owner's: [two locks inside the treasury](#what-already-exists-and-what-we-add) answer that. [We say who did each part first](docs/prior-art.md), and what we did not find anywhere: a company's bill that is paid only with **the supplier's signature**, made with the wallet where they get paid on another network, while the rest of the money earns | No real supplier has signed a bill yet. The limits of an API key live in the API, a weaker place than the contract |
 | **Market fit**, 25 | [Two companies willing to use it](#business-model-and-market), [the problem](#the-problem) with its sources, [a price compared with the closest products](#business-model-and-market), and [the numbers](docs/market.md) with the evidence against us | Real use: nobody has moved real money with it or paid for it yet |
 | **Code quality**, 20 | Every rule of the contract has a test that breaks it, [thousands of random orders](contracts/policy-treasury/src/test.rs) cannot break any, a payment is [cut at every step](agent/src/treasury/trip.test.ts), and a test keeps the [design](docs/architecture.md) from drifting. `npm run walk` presses the buttons in a real Chrome | [We start the testnet runs by hand](.github/workflows/testnet.yml). The code of our [first module](docs/bridge.md) is still here, apart |
@@ -62,7 +62,7 @@ cd starly/app && npm install && npm run dev     # http://localhost:5173
 
 **Rules** shows what a thief could take with each key, and has both locks. **Send** takes any bill: one of 120 dollars is over the limit, so the agent waits and says why. **Activity** shows what moved, who signed it and why.
 
-**[Signed bills](https://truway-xyz.github.io/starly/#bills)** lets you play both sides in one browser: sign as the supplier, let the agent pay, and try to steal in four ways.
+**[Steal with a false bill](https://truway-xyz.github.io/starly/#bills)**, in three presses that are really sent. Pay yourself: refused. Invent a bill from a supplier the company already pays: it gets through, because it fits inside the limits. Put the lock on and send another like it: refused. Then play the three parts, supplier, agent and thief, with four more tricks.
 
 "See one running" opens [this treasury](https://stellar.expert/explorer/testnet/contract/CCV6WRORKIQDNBDN3HVA4IAQV3O27H45G3MY6E7YPLTZXZ4ZWOB2AF4K) instead.
 

@@ -275,6 +275,42 @@ test("a link with an order that hides something has no button to sign it", () =>
   assert.doesNotMatch(page, /<button/);
   assert.equal(core.orderIn(core.approveLink("a+b/c==")), "a+b/c");
 });
+test("the theft with a false bill: one move at a time, and only what the network answered", async () => {
+  const { Theft } = await vite.ssrLoadModule("/src/bills/Bills.tsx");
+  const c = bills.en,
+    t = c.theft,
+    nothing = () => {},
+    page = (l, more) => ({
+      c,
+      l,
+      usd: copy.money("en"),
+      busy: null,
+      words: copy.COPY.en.refused,
+      onGreedy: nothing,
+      onScam: nothing,
+      onLock: nothing,
+      onAgain: nothing,
+      ...more,
+    }),
+    buttons = (l) => (html(react.createElement(Theft, page(l))).match(/<button/g) ?? []).length,
+    says = (l, more) => read(Theft, page(l, more));
+  const greedy = { tx: "aa", code: "PayeeNotApproved" },
+    scam = { tx: "bb" };
+  assert.equal(buttons({}), 1);
+  assert.doesNotMatch(says({}), new RegExp(`${c.thief.no}|${t.through}`));
+  assert.match(says({ greedy }), new RegExp(c.thief.no));
+  assert.ok(says({ greedy, scam }).includes(t.through));
+  assert.ok(says({ greedy, scam }).includes(t.lock));
+  // The lock is on, and the page closed before the last try: it only offers to repeat.
+  assert.ok(says({ greedy, scam, gate: id }).includes(t.repeat));
+  assert.ok(!says({ greedy, scam, gate: id }).includes(t.end));
+  const all = { greedy, scam, gate: id, again: greedy };
+  assert.equal(buttons(all), 0);
+  assert.ok(says(all).includes(t.end));
+  // Refused for another reason: it says that one.
+  assert.ok(says({ greedy: { tx: "aa", code: "OverCap" } }).includes(copy.COPY.en.refused.OverCap));
+  assert.ok(!says({ greedy: { tx: "aa", code: "OverCap" } }).includes(t.greedyWhy));
+});
 test("both languages say the same things, without the words of the trade", () => {
   const shape = (x) =>
     x && typeof x === "object" ? Object.fromEntries(Object.keys(x).map((k) => [k, shape(x[k])])) : typeof x;
@@ -288,5 +324,49 @@ test("both languages say the same things, without the words of the trade", () =>
         /blockchain|on-chain|smart contract|contrato inteligente|\bhash\b|\bgas\b|\bplata\b/i,
         text,
       );
+  }
+});
+
+test("the guide of the home page: the plan adds up, and says when Starly does not pay for itself", async () => {
+  const { FIRST, planOf, RATES } = await vite.ssrLoadModule("/src/treasury/forecast.ts");
+  const { Plan, Result } = await vite.ssrLoadModule("/src/treasury/Plan.tsx");
+  const p = planOf({ ...FIRST, refill: true });
+  assert.equal(p.keep + p.work, 60_000);
+  assert.equal(p.keep, 9231); // two weeks of 20,000 a month
+  assert.equal(p.cap, 10_154); // five days to move it all
+  assert.equal(p.days, 10); // it keeps half of its limit for payments
+  assert.equal(Math.round(p.high), Math.round((p.work * RATES.high * 360.5) / 36_500));
+  assert.deepEqual(p.rules, { cap: 85, minIdle: 77 }); // the same, for the 500 of the demo
+  assert.equal(p.price, 360);
+
+  // Little money and many bills: the agent can still pay the bills of one week.
+  assert.equal(planOf({ ...FIRST, have: 12_000 }).cap, 5000);
+  // One payment in eight weeks: it earns until three days before, and pays for two months, the last one a big one.
+  const once = planOf({ ...FIRST, use: "once" });
+  assert.equal(once.price, 230);
+  assert.equal(Math.round(once.high), Math.round((54_000 * RATES.high * 48.5) / 36_500)); // 53 days, less the wait to go in
+  // In one week almost nothing has gone in when it has to come back.
+  assert.equal(Math.round(planOf({ ...FIRST, use: "once", weeks: 1 }).high), 9);
+
+  // Nobody replaces what the bills take: it works less each month, and only until it runs out.
+  const run = planOf(FIRST),
+    months = p.work / 20_000;
+  assert.equal(run.runs, Math.round((months * 52) / 12));
+  assert.equal(Math.round(run.high), Math.round((p.work * RATES.high * ((365 * months) / 24 - 4.5)) / 36_500));
+  assert.ok(run.high < p.high / 5);
+
+  for (const lang of ["en", "es"]) {
+    const c = copy.COPY[lang].plan,
+      says = (more) => read(Result, { lang, a: { ...FIRST, refill: true, ...more }, onUse() {} });
+    assert.match(read(Plan, { lang, onUse() {} }), new RegExp(c.wait.slice(0, 12)));
+    for (const risk of c.risks) assert.ok(says({}).includes(risk));
+    assert.ok(says({}).includes(c.pays.always(copy.money(lang)(360, 0))));
+    assert.ok(says({ use: "once" }).includes(c.pays.sometimes(copy.money(lang)(230, 0))));
+    assert.ok(says({ have: 4000, use: "later" }).includes(c.pays.never(copy.money(lang)(360, 0))));
+    assert.ok(says({ use: "later" }).includes(c.long));
+    assert.ok(says({}).includes(c.earnRefill)); // the result says what it takes for granted
+    assert.ok(says({ refill: false }).includes(c.earnRun(c.weeksN(run.runs))));
+    assert.ok(says({ have: 5000 }).includes(c.short)); // the bills need all of it
+    assert.ok(!says({ have: 5000 }).includes(c.open));
   }
 });
