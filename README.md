@@ -65,7 +65,7 @@ cd starly/app && npm ci && npm run dev     # http://localhost:5173
 | What we say | Where the code does it | Proof |
 |---|---|---|
 | Nobody you did not approve is paid | [`PayeeNotApproved`](contracts/policy-treasury/src/lib.rs#L438) for other networks, and [`PayeeNotApproved`](contracts/policy-treasury/src/lib.rs#L668) again for Stellar | Refused: [a thief pays themselves](https://stellar.expert/explorer/testnet/tx/f8a600257e6635ce0e1ea1de4f0d32aae52948660fdaeb8545c15b0a767a7674) |
-| Idle money goes to work only where the owner allowed | [`allocate`](contracts/policy-treasury/src/lib.rs#L385) | Done: [450 dollars put to work](https://stellar.expert/explorer/testnet/tx/3b5bb648030a038119ce353736922f86576975d159b48f7c250fec906d21e0be) |
+| Idle money goes to work only where the owner allowed | [`allocate`](contracts/policy-treasury/src/lib.rs#L385) | Stopped in a test: [`unlisted_and_switched_off_places_are_refused_but_money_comes_back`](contracts/policy-treasury/src/test.rs#L389). Done on testnet: [450 dollars put to work](https://stellar.expert/explorer/testnet/tx/3b5bb648030a038119ce353736922f86576975d159b48f7c250fec906d21e0be) |
 | Yield, bills and x402 purchases share one daily limit, and a minimum always stays | [`spend`](contracts/policy-treasury/src/lib.rs#L805) | Refused: [one dollar over the limit](https://stellar.expert/explorer/testnet/tx/cff10d7a43b4b8a393ced497d67ab8be1bbd1e06d712a1d7e46a78902a28f724) |
 | The agent cannot take money out or change a rule | [`withdraw`](contracts/policy-treasury/src/lib.rs#L348) and [`set_policy`](contracts/policy-treasury/src/lib.rs#L488) ask for the owner | Refused: [the agent's key tries to withdraw](https://stellar.expert/explorer/testnet/tx/47a63c50bc358f4b5a8827234c4b6c21000ef3f0a41517c36c80f30841bde09d) |
 | The first screen shows the most that can leave if the agent's key is stolen | [`worstCase`](agent/src/treasury/rules.ts#L94) | It said 250 and 250 left: `npm run theft:e2e` |
@@ -128,7 +128,7 @@ A limit only answers how much. **It cannot know if a bill is false, and neither 
 
 The signature does not prove that the work was done, and a supplier who helps the thief can still sign false bills, up to the limits.
 
-[The event's own list of ideas](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) asks for an agent wallet with real limits, a yield router, and a treasury agent that crosses networks under a policy a person sets. Starly joins the three in one treasury. Its router compares only two places, Blend and DeFindex, and Circle's CCTP is its only way across.
+[The event's own list of ideas](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) asks for an agent wallet with real limits, a yield router, and a treasury agent that crosses networks under a policy a person sets. Starly joins the three in one treasury. Its router uses only two places today, a Blend pool and a DeFindex vault, and Circle's CCTP is its only way across.
 
 ## How it works
 
@@ -158,8 +158,8 @@ flowchart LR
 | One bill, one payment | On other networks, a paid bill is refused the second time. On Stellar our agent avoids the repeat, and a thief is held by the limits |
 
 - **The agent** ([`rules.ts`](agent/src/treasury/rules.ts)) follows fixed rules, with no language model: the same numbers always give the same move.
-- **Signed bills.** The company sends a link. The supplier signs the bill with a wallet (on Stellar, only Varial and Hana can do it today), or on Stellar with only an email: a code opens an account that Privy keeps, and that account authorizes one exact payment. Our page never sees the key. Whoever gets into that mailbox could sign too, so a wallet is safer, and the money that arrives there can only go on to another Stellar account, not to a bank. It works for suppliers on Stellar, Base, Arbitrum, Arc and Avalanche, and not on Solana yet. With this lock on, the agent does not buy from x402 services either. [How an email signs](docs/thefts.md#how-an-email-signs-a-bill).
-- **Two people.** Stellar itself asks the owner's account for two signatures, and the second person reads what changes inside the order they sign. With this on, pausing the agent takes two as well.
+- **Signed bills.** The company sends a link. The supplier signs the bill with a wallet (on Stellar, of those our page offers, only Varial and Hana can do it today), or on Stellar with only an email: a code opens an account that Privy keeps, and that account authorizes one exact payment. Our page never sees the key. Whoever gets into that mailbox could sign too, so a wallet is safer, and the money that arrives there can only go on to another Stellar account, not to a bank. It works for suppliers on Stellar, Base, Arbitrum, Arc and Avalanche, and not on Solana yet. With this lock on, the agent does not buy from x402 services either. [How an email signs](docs/thefts.md#how-an-email-signs-a-bill).
+- **Two people.** Stellar itself asks the owner's account for two signatures, and the second person reads what changes inside the order they sign. With this on, pausing the agent takes two as well. With only two people, losing one key leaves the treasury without orders, so real money needs three, any two of them.
 - **Why Stellar.** Yield, price, limits, signature and payment are checked by contracts on one network, in seconds. Other networks are only destinations.
 
 [Architecture, and twelve decisions with what each one costs](docs/architecture.md).
