@@ -35,11 +35,11 @@ The yield has a limit that we have to say. If 150 teams put 60,000 each to work,
 
 We compared five ways to charge, for three sizes of company. Dollars a year:
 
-| | A team that pays 190,400 | A company that pays 400,000 | A company that pays 5 million | What goes wrong |
+| | A team that pays 190,400 | A company that pays 360,000 | A company that pays 5 million | What goes wrong |
 |---|---|---|---|---|
 | A flat fee of 30 a month | 360 | 360 | 360 | The largest pays the same as the smallest |
-| 0.30 % of each payment, our first idea | 571 | 1,200 | 15,000 | Request Finance charges the largest 6,000 to 7,200, and others send digital dollars for a flat fee |
-| 30 a month with 10,000 included, and 0.10 % above | 430 | 640 | 5,240 | Nobody knows the bill in advance, and we would earn more when the agent pays more |
+| 0.30 % of each payment, our first idea | 571 | 1,080 | 15,000 | Request Finance charges the largest 6,000 to 7,200, and others send digital dollars for a flat fee |
+| 30 a month with 10,000 included, and 0.10 % above | 430 | 600 | 5,240 | Nobody knows the bill in advance, and we would earn more when the agent pays more |
 | 10 cents for each signature, 20 payments a month | 24 | 24 | 24 | Companies make few and large payments. It fits a wallet, not a treasury |
 | **30 a month up to 25,000 in payments a month, and 200 above** | 360 | 2,400 | 2,400 | It jumps at once. A company just above 25,000 feels it most |
 
@@ -87,7 +87,7 @@ That is what the two companies that signed with our team are willing to use. It 
 | 30 a month, 360 a year | 5,969 dollars waiting | 29,150 |
 | 200 a month, 2,400 a year | 39,794 | 194,332 |
 
-**With less than that waiting, Starly does not pay for itself with the yield alone.** We do not know yet how much money each of the two has waiting: 5 million and 400,000 is what they move in a year. We have to ask them before we charge anybody.
+**With less than that waiting, Starly does not pay for itself with the yield alone.** We do not know yet how much money each of the two has waiting: 5 million and 360,000 is what they move in a year. We have to ask them before we charge anybody.
 
 What else such a company can use:
 
@@ -169,4 +169,4 @@ Neither study is about companies, agents or payments. We use them to choose what
 
 More conversations with teams that hold digital dollars and pay abroad, and the first one that uses it with real money. No survey replaces them.
 
-What we do have comes from Truway, our other product: conversations with more than 40 organizations. Two companies have signed with our team and are willing to use this agent to make the idle money of their own treasuries earn: one moves 5 million dollars a year and the other 400,000. The figures are what they told us, and they are what the companies move, not what sits idle. Who they are and what they signed stays private. Being willing is not buying: neither has paid for Starly, and no real money has moved yet. We are also in conversations with cattle ranchers and oil palm growers in Colombia and Venezuela, and none of them has signed. Others already sell this need on Stellar: [Bando](https://lumenloop.com/projects/bando), by its own description, puts the idle pesos of companies in Mexico into government debt. All this shows that we can reach organizations that care about controlling payments, and that two of them want this. Only real use will prove the demand.
+What we do have comes from Truway, our other product: conversations with more than 40 organizations. Two companies have signed with our team and are willing to use this agent to make the idle money of their own treasuries earn: one moves 5 million dollars a year and the other 360,000. The figures are what they told us, and they are what the companies move, not what sits idle. Who they are and what they signed stays private. Being willing is not buying: neither has paid for Starly, and no real money has moved yet. We are also in conversations with cattle ranchers and oil palm growers in Colombia and Venezuela, and none of them has signed. Others already sell this need on Stellar: [Bando](https://lumenloop.com/projects/bando), by its own description, puts the idle pesos of companies in Mexico into government debt. All this shows that we can reach organizations that care about controlling payments, and that two of them want this. Only real use will prove the demand.
