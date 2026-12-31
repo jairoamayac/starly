@@ -61,6 +61,16 @@ test("the first page loads without the Stellar SDK", () => {
       if (/agent\/src|stellar-sdk|\.\/session|\/console|\/bills|\/people/.test(i.from))
         assert.ok(i.types, `${f} loads ${i.from}`);
 });
+test("each line of code that the README points to still holds what it names", () => {
+  const links = [...text("../../../README.md").matchAll(/\[`(\w+)`\]\(([^)#]+)#L(\d+)\)/g)];
+  assert.ok(links.length > 10);
+  for (const [, name, file, line] of links)
+    assert.match(
+      text(`../../../${file}`).split("\n")[Number(line) - 1] ?? "",
+      new RegExp(`\\b${name}\\b`),
+      `${file}#L${line} is not ${name}`,
+    );
+});
 test("nobody can replace the contract's code (ADR 1)", () => assert.doesNotMatch(lib, /update_current_contract_wasm/));
 test("every refusal of the contract has a test and a name in the agent", () => {
   const errors = [

@@ -57,6 +57,27 @@ What others charge, read on 29 December 2026:
 
 So sending digital dollars is close to free, and we do not expect anybody to pay us a percentage for it. The price has to rest on what the first two do not offer, as far as we found: an agent inside limits that a contract enforces, idle money that earns, and an API from the first plan.
 
+### Next to the two closest
+
+| In a month | Starly | [Request Finance](https://www.requestfinance.com/pricing) | [OneSafe](https://www.onesafe.io/blog/request-finance-pricing) |
+|---|---|---|---|
+| Paying 25,000 in digital dollars | 30 | 50, or 42 billed yearly | 29 |
+| Paying 417,000, 5 million a year | 200 | 600, or 500 | 29 |
+| Your own apps and agents can pay, through an API | Included | From the plan of 600 | We did not find it |
+| Idle dollars earn | Yes | Announced, not ready | We did not find it |
+| The limits hold if our software fails | Yes, in the contract | We did not find it | We did not find it |
+
+Both are live and send money to banks, which we do not. **If a company only wants to send dollars, OneSafe is cheaper. If it only wants yield on money that nobody will touch for months, [Mercury or USDY pay a steadier rate](#a-company-that-only-wants-its-idle-money-to-earn).** What it would pay us for is the money in between, that earns until the day of a bill, with an agent it does not have to trust.
+
+And next to what a company does today:
+
+| | Pays on its own | Idle money earns | If the agent's key is stolen |
+|---|---|---|---|
+| Bank account and a person | No | Rarely | There is no agent |
+| Agent with its own funded account | Yes | If programmed | Everything in that account can go |
+| Agent with an allowance | Yes | No, the money stays with you | Everything up to the allowance can go, to anyone |
+| **Starly** | Yes, to people you approved, while the page is open or [your server](developers.md#run-the-http-api) runs. A free clock [can invest the idle part](always-on.md) | Yes | A stranger gets 0, and there is a ceiling for the rest |
+
 ### A company that only wants its idle money to earn
 
 That is what the two companies that signed with our team are willing to use. It pays the same price, by what it pays in a month: 30 dollars if that is up to 25,000. Before it gains anything, the yield has to cover that price:
@@ -121,6 +142,7 @@ There is a hole to close first. A company with ten large bills could take the pr
 | 0.07 % interest | [FDIC](https://www.fdic.gov/national-rates-and-rate-caps), 21 December 2026 | Yes | Average of interest checking accounts. Many business accounts pay nothing, and some pay much more |
 | 64 % keep reserves in a current account | [CFOtech](https://cfotech.co.uk/story/uk-smes-leave-cash-in-current-accounts-survey-finds), May 2026 | Yes | 400 decision makers, UK only |
 | 74 % faced email fraud | [Nacha](https://www.nacha.org/news/business-email-compromise-attempts-rose-sharply-2025-report-finds) on the AFP survey | Yes | Attempts, not only losses |
+| 81 % are likely to add or improve automatic checks of new suppliers within 12 months, and 75 % the check of a bank account before each payment | PYMNTS Intelligence with Bottomline, in [PYMNTS](https://www.pymnts.com/cybersecurity/fraud-prevention/2026/what-fraud-data-says-about-where-payment-security-is-headed/), 22 October 2026 | Yes, the article | 150 treasury and finance executives in the United States, in companies that sell 100 million dollars or more a year, larger than ours. It is about knowing the supplier, and it does not ask about signed bills. Bottomline sells payment software |
 | 3,046,598,558 dollars lost to business email compromise in 2025, in 24,768 complaints | [FBI, IC3 report](https://www.ic3.gov/AnnualReport/Reports/2025_IC3Report.pdf), pages of losses and of complaints by type | Yes | What victims reported. It covers bank transfers to a false account of any kind, not only false bills, and almost none of it with agents |
 | 1 of 148 firms uses digital dollars | [Cleveland Fed](https://www.clevelandfed.org/publications/economic-commentary/2026/ec-202622-will-us-firms-adopt-stablecoins) | Yes | One region of the United States, asked in September 2025. It is the best evidence against us |
 | 42 % already pay abroad with digital dollars, and 88 % think it likely within a year | Cybrid, in [Cointelegraph](https://cointelegraph.com/news/42-of-businesses-surveyed-use-stablecoins-for-cross-border-payments-cybrid-report), June 2026 | Yes, the article | 468 executives in technology, finance and online shops, in the US, Canada and the UK. Cybrid sells this infrastructure, and the sectors are the ones most likely to use it |

@@ -33,7 +33,20 @@ The company sends a link. The supplier opens it, writes the bill, signs it with 
 
 **And suppliers on Stellar.** There the network itself can ask for a signature. The money of the bill goes to [a small desk](../contracts/bill-desk/src/lib.rs) that belongs to the treasury, and it only leaves with an authorization that the supplier signs with their own account, for that desk, amount, number and day. `npm run desk:e2e` repeats the theft there. The thief managed to put 30 dollars on the desk and could not take them out: [their six orders were refused](transactions.md), and the agent brought the 30 back ([decision](adr/0012-signed-bills-paid-on-stellar.md)).
 
-**What it does not do.** It starts off, and nobody has audited it. It only works for suppliers on Stellar, with a wallet or an email, and on Base, Arbitrum, Arc and Avalanche, with a wallet. Whoever gets into the mailbox of a supplier who signs with an email can sign as them ([how it works](../README.md#how-an-email-signs-a-bill)). And a supplier who helps the thief can still sign false bills, up to the limits ([decision](adr/0010-bills-signed-by-the-supplier.md)).
+**What it does not do.** It starts off, and nobody has audited it. It only works for suppliers on Stellar, with a wallet or an email, and on Base, Arbitrum, Arc and Avalanche, with a wallet. Whoever gets into the mailbox of a supplier who signs with an email can sign as them ([how it works](#how-an-email-signs-a-bill)). And a supplier who helps the thief can still sign false bills, up to the limits ([decision](adr/0010-bills-signed-by-the-supplier.md)).
+
+### How an email signs a bill
+
+Only for suppliers on Stellar. The email itself signs nothing:
+
+1. The supplier types their email, and [Privy](https://www.privy.io) sends them a code.
+2. The code opens a Stellar account made for them. Privy keeps its key: our page never sees it, and no server of ours signs for anyone.
+3. That account authorizes one exact payment: this company, this amount, this bill number, until this day. Stellar checks it and accepts it once.
+4. The money arrives in that account. From the same page they send it to another Stellar account that already accepts these dollars, not to a bank yet, nor to an exchange that asks for a memo.
+
+So whoever steals the agent's key still cannot sign, but whoever gets into the supplier's mailbox can. A wallet is safer, and the page tells both sides. It is also new, and [not tried yet with a real mailbox](../README.md#what-is-real-and-what-is-simulated).
+
+Of the Stellar wallets that our page offers, only Varial and Hana can sign a bill today.
 
 ## Then we stole the owner's key
 
