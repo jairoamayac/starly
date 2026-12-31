@@ -77,7 +77,6 @@ export function Welcome({
 
       <Shift lang={lang}>{open}</Shift>
       <Versus lang={lang} />
-      <Ready lang={lang} />
       <div className="ub-cols wide">
         <Planner lang={lang} onUse={onOpen} />
         <Rates lang={lang} />
@@ -106,25 +105,6 @@ export function Welcome({
         <img src={file("art/starly.webp")} alt="" width="720" height="720" loading="lazy" decoding="async" />
       </section>
     </main>
-  );
-}
-
-/** Who is waiting for it. No names, and nothing that has not happened. */
-function Ready({ lang }: { lang: Lang }) {
-  const c = COPY[lang].companies;
-  return (
-    <section className="ub-card dark ub-ready">
-      <h2>{c.h}</h2>
-      <dl>
-        {c.moves.map(([much, who]) => (
-          <div key={much}>
-            <dt>{who}</dt>
-            <dd>{much}</dd>
-          </div>
-        ))}
-      </dl>
-      <small>{c.note}</small>
-    </section>
   );
 }
 

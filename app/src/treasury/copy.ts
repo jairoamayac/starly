@@ -92,14 +92,6 @@ const en = {
       ],
     ],
   } as { h: string; lead: string; cols: string[]; rows: [string, string[]][] },
-  companies: {
-    h: "Two companies are willing to let this agent make their idle money earn.",
-    moves: [
-      ["$5 million", "is what the first one moves in a year"],
-      ["$400,000", "is what the second one moves in a year"],
-    ] as [string, string][],
-    note: "Both have signed with our team, and these are their own figures: what they move, not what they have waiting. We keep their names private. Starly still runs on test money. Neither has bought it, and no real money has moved yet.",
-  },
   signed: {
     short: "Signed bills",
     h: "One more lock: only bills the supplier signed",
@@ -665,14 +657,6 @@ const es: typeof en = {
         ["Depende de tu banco", "Puede irse todo", "No sale nada, si pides una segunda persona"],
       ],
     ],
-  },
-  companies: {
-    h: "Dos empresas están dispuestas a que este agente ponga a rendir su dinero quieto.",
-    moves: [
-      ["$5 millones", "mueve la primera cada año"],
-      ["$400.000", "mueve la segunda cada año"],
-    ],
-    note: "Las dos firmaron con nuestro equipo, y las cifras son de ellas: es lo que mueven, no lo que tienen quieto. No publicamos sus nombres. Starly todavía funciona con dinero de prueba. Ninguna lo ha comprado, y aún no se ha movido dinero real.",
   },
   signed: {
     short: "Facturas firmadas",
