@@ -164,6 +164,9 @@ const en = {
     go: hasEmail ? "sign in with your email or wallet" : "sign in with your wallet",
     h: "Sign in",
     again: "Sign in to approve this",
+    byEmail: "With your email",
+    byEmailLead: "We send you a code. The first time, it also opens the account where you get paid. No password.",
+    byPrivy: "Privy keeps the key of your account. This page never sees it.",
     lead: hasEmail
       ? "With a code to your email, or with a Stellar wallet you already have. No password."
       : "With a Stellar wallet you already have. This page only sees its public address.",
@@ -535,8 +538,7 @@ const en = {
     isOn: "On",
     off: "Without this, whoever steals the agent's key can pay the people you approved with made-up bills, up to your limit. With it, nothing goes out without the supplier's signature.",
     on: "The agent can only pay a bill that its supplier signed. Its key alone takes nothing out.",
-    needs:
-      "Your supplier signs with a wallet of their own on Stellar, Base, Arbitrum, Arc or Avalanche. For the rest, turn this off or pay by hand. It is new and nobody has audited it.",
+    needs: `On Stellar your supplier signs with ${hasEmail ? "an email or " : ""}a wallet. On Base, Arbitrum, Arc or Avalanche, with a wallet of their own. For the rest, turn this off or pay by hand. It is new and nobody has audited it.`,
     turnOn: "Turn it on",
     turnOff: "Turn it off",
     form: "Your treasury only pays signed bills. Ask your supplier for one with the link.",
@@ -797,6 +799,9 @@ const es: typeof en = {
     go: hasEmail ? "entra con tu correo o tu billetera" : "entra con tu billetera",
     h: "Entra",
     again: "Entra para aprobar esto",
+    byEmail: "Con tu correo",
+    byEmailLead: "Te enviamos un código. La primera vez, también abre la cuenta donde te pagan. Sin contraseña.",
+    byPrivy: "Privy guarda la llave de tu cuenta. Esta página nunca la ve.",
     lead: hasEmail
       ? "Con un código a tu correo, o con la billetera de Stellar que ya tienes. Sin contraseña."
       : "Con la billetera de Stellar que ya tienes. Esta página solo ve su dirección pública.",
@@ -1170,8 +1175,7 @@ const es: typeof en = {
     isOn: "Encendido",
     off: "Sin esto, quien robe la llave del agente puede pagarles a las personas que aprobaste con facturas inventadas, hasta tu límite. Con esto, nada sale sin la firma del proveedor.",
     on: "El agente solo puede pagar una factura que su proveedor firmó. Su llave sola no saca nada.",
-    needs:
-      "Tu proveedor firma con una billetera propia en Stellar, Base, Arbitrum, Arc o Avalanche. Para los demás, apaga esto o paga a mano. Es nuevo y nadie lo ha auditado.",
+    needs: `En Stellar tu proveedor firma con ${hasEmail ? "un correo o " : ""}una billetera. En Base, Arbitrum, Arc o Avalanche, con una billetera propia. Para los demás, apaga esto o paga a mano. Es nuevo y nadie lo ha auditado.`,
     turnOn: "Encenderlo",
     turnOff: "Apagarlo",
     form: "Tu tesorería solo paga facturas firmadas. Pídele una a tu proveedor con el enlace.",

@@ -10,7 +10,7 @@ import { Contract, Keypair, StrKey, nativeToScVal, xdr } from "@stellar/stellar-
 import { fromHex, toHex, toUnits, type Sent as Done, type Signer, type Treasury } from "./core.ts";
 import { PAY_NETWORKS, STELLAR, walletBytes, type Crosschain, type Network } from "./crosschain.ts";
 import { DESK, STELLAR_SIGNATURE } from "./desk.ts";
-export { DESK, signSlip, signedSlip, toSign, written } from "./desk.ts";
+export { DESK, hashOf, signSlip, signedSlip, toSign, written } from "./desk.ts";
 import { billNumber, type Bill } from "./rules.ts";
 import { i128, str } from "./values.ts";
 

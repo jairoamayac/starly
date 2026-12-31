@@ -1,3 +1,4 @@
+import { hasEmail } from "../treasury/account";
 import type { Lang } from "../treasury/copy";
 import type { Step, Trick } from "./lab";
 
@@ -109,13 +110,13 @@ const en = {
   limits: "What it cannot do yet",
   limit: [
     "A supplier who helps the thief can sign false bills, up to the limits.",
-    "The supplier needs a wallet of their own on Stellar, Base, Arbitrum, Arc or Avalanche. An address in an exchange cannot sign, and on Solana it does not work yet.",
+    `On Stellar the supplier signs with ${hasEmail ? "an email or " : ""}a wallet. On Base, Arbitrum, Arc or Avalanche they need a wallet of their own. An address in an exchange cannot sign, and on Solana it does not work yet.`,
     "It is not audited. In the app it is off until the owner turns it on.",
   ],
   /** What the supplier reads when the company's link brings them here. */
   sign: {
     h: (company: string) => `Sign your bill for ${company}`,
-    lead: "Write what they owe you and sign it with the wallet where you want the money. If anyone changes one number, the signature stops working.",
+    lead: "Write what they owe you and sign it. If anyone changes one number, the signature stops working.",
     name: "Your name or your company",
     where: "Where you want the money",
     badName: "Write your name",
@@ -124,6 +125,9 @@ const en = {
     noStellar:
       "To sign a bill on Stellar you need Varial or Hana in this browser. Albedo, LOBSTR, Rabet and xBull cannot do it yet. With the test one you see how it works.",
     with: (wallet: string) => `Sign with ${wallet}`,
+    email: "Sign with my email",
+    emailNote:
+      "You do not need a wallet: with your email we open the account where you get paid. A wallet is safer, because whoever reads your email could sign for you.",
     test: "Sign with a test wallet",
     testNote: "The test wallet is made here and stays in this browser. It only ever holds test money.",
     no: "You said no in your wallet, so nothing was signed",
@@ -137,7 +141,7 @@ const en = {
     safe: "What you are signing",
     safeList: [
       "Only this bill: who pays, how much, its number, where you get paid and until when.",
-      "It takes no money from you and gives nobody access to your wallet.",
+      "It takes no money from you and gives nobody access to your account.",
       "It is good for 30 days and is paid once. This is a test network, so the dollars are not real.",
     ],
     treasury: "The treasury that pays:",
@@ -147,10 +151,24 @@ const en = {
     elsewhere: "This signed bill is for another browser.",
     elsewhereLead: "Open the link where the company has its treasury, or paste it there, in Send.",
   },
+  /** For a supplier who signs with an email: their money, and the way out. */
+  purse: {
+    h: "What you were paid",
+    account: (email: string) => `In the account of ${email || "your email"}:`,
+    to: "Send it to another account on Stellar",
+    amount: "How much (empty: all)",
+    send: "Send it",
+    sending: "Sending…",
+    sent: (a: string, to: string) => `${a} went to ${to}.`,
+    badTo: "Write another account on Stellar. It starts with G",
+    cannot: "That account does not accept these dollars yet",
+    memo: "Do not use it for a place that asks you for a memo, like many exchanges: this page does not add one.",
+    other: "Use another email",
+  },
   /** The company's side, inside its treasury. */
   ask: {
     h: "Ask a supplier for a signed bill",
-    lead: "Send them this link. They write the bill, sign it with the wallet where they get paid, and send you a link back.",
+    lead: `Send them this link. They write the bill, sign it${hasEmail ? " with their email or their wallet" : ""}, and send you a link back.`,
     company: "Your company's name, as they will read it",
     copy: "Copy the link for them",
     try: "Try it as the supplier",
@@ -286,12 +304,12 @@ const es: typeof en = {
   limits: "Lo que todavía no puede hacer",
   limit: [
     "Un proveedor que ayude al ladrón puede firmar facturas falsas, hasta los límites.",
-    "El proveedor necesita una billetera propia en Stellar, Base, Arbitrum, Arc o Avalanche. Una dirección en un exchange no puede firmar, y en Solana todavía no funciona.",
+    `En Stellar el proveedor firma con ${hasEmail ? "un correo o " : ""}una billetera. En Base, Arbitrum, Arc o Avalanche necesita una billetera propia. Una dirección en un exchange no puede firmar, y en Solana todavía no funciona.`,
     "No está auditado. En la app está apagado hasta que el dueño lo encienda.",
   ],
   sign: {
     h: (company) => `Firma tu factura para ${company}`,
-    lead: "Escribe lo que te deben y fírmalo con la billetera donde quieres recibir el dinero. Si alguien cambia un número, la firma deja de servir.",
+    lead: "Escribe lo que te deben y fírmalo. Si alguien cambia un número, la firma deja de servir.",
     name: "Tu nombre o el de tu empresa",
     where: "Dónde quieres el dinero",
     badName: "Escribe tu nombre",
@@ -300,6 +318,9 @@ const es: typeof en = {
     noStellar:
       "Para firmar una factura en Stellar necesitas Varial o Hana en este navegador. Albedo, LOBSTR, Rabet y xBull todavía no pueden. Con la de prueba ves cómo funciona.",
     with: (wallet) => `Firmar con ${wallet}`,
+    email: "Firmar con mi correo",
+    emailNote:
+      "No necesitas una billetera: con tu correo te abrimos la cuenta donde te pagan. Una billetera es más segura, porque quien lea tu correo podría firmar por ti.",
     test: "Firmar con una billetera de prueba",
     testNote: "La billetera de prueba se crea aquí y se queda en este navegador. Solo tiene dinero de prueba.",
     no: "Dijiste que no en tu billetera, así que no se firmó nada",
@@ -312,7 +333,7 @@ const es: typeof en = {
     safe: "Qué estás firmando",
     safeList: [
       "Solo esta factura: quién paga, cuánto, su número, dónde te pagan y hasta cuándo.",
-      "No te saca dinero ni le da acceso a tu billetera a nadie.",
+      "No te saca dinero ni le da acceso a tu cuenta a nadie.",
       "Vale 30 días y se paga una sola vez. Es una red de prueba, así que los dólares no son reales.",
     ],
     treasury: "La tesorería que paga:",
@@ -322,9 +343,22 @@ const es: typeof en = {
     elsewhere: "Esta factura firmada es para otro navegador.",
     elsewhereLead: "Abre el enlace donde la empresa tiene su tesorería, o pégalo allá, en Enviar.",
   },
+  purse: {
+    h: "Lo que te pagaron",
+    account: (email) => `En la cuenta de ${email || "tu correo"}:`,
+    to: "Enviarlo a otra cuenta de Stellar",
+    amount: "Cuánto (vacío: todo)",
+    send: "Enviarlo",
+    sending: "Enviando…",
+    sent: (a, to) => `${a} llegaron a ${to}.`,
+    badTo: "Escribe otra cuenta de Stellar. Empieza por G",
+    cannot: "Esa cuenta todavía no acepta estos dólares",
+    memo: "No lo uses para un sitio que te pida un memo, como muchas casas de cambio: esta página no lo agrega.",
+    other: "Usar otro correo",
+  },
   ask: {
     h: "Pídele a un proveedor una factura firmada",
-    lead: "Envíale este enlace. Escribe la factura, la firma con la billetera donde le pagas y te devuelve otro enlace.",
+    lead: `Envíale este enlace. Escribe la factura, la firma${hasEmail ? " con su correo o su billetera" : ""} y te devuelve otro enlace.`,
     company: "El nombre de tu empresa, como lo va a leer",
     copy: "Copiar el enlace para el proveedor",
     try: "Probarlo como el proveedor",

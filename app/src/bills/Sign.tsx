@@ -12,9 +12,11 @@ import { NetworkLogo } from "../treasury/networks";
 import { cfg, projects } from "../treasury/store";
 import { BILLS } from "./copy";
 import { Paper, short } from "./Paper";
+import { hasEmail } from "../treasury/account";
 import type { Wallet } from "../treasury/wallets";
 import { askWallet, connect, hasWallet, myTestWallet, signWithKey, whoSigned } from "./signer";
-import { ready, signBill } from "./stellar";
+import { Purse } from "./Purse";
+import { mine, ready, signBill } from "./stellar";
 import "./bills.css";
 
 const month = () => Math.floor(Date.now() / 1000) + 30 * 86_400;
@@ -37,7 +39,10 @@ export default function Sign({ lang, link }: { lang: Lang; link: string }) {
     [own, setHere] = useState<Wallet[]>([]),
     [busy, setBusy] = useState<string | null>(null),
     [error, setError] = useState(""),
-    [made, setMade] = useState<(Sent & { signer: string }) | null>(null);
+    [made, setMade] = useState<(Sent & { signer: string }) | null>(null),
+    // Whoever signed with an email finds their money here when they open the company's link again.
+    [me, setMe] = useState(mine.get);
+  const purse = me && <Purse key={me.address} lang={lang} who={me} onForget={() => setMe(null)} />;
 
   const home = net === "stellar";
   useEffect(() => {
@@ -80,13 +85,20 @@ export default function Sign({ lang, link }: { lang: Lang; link: string }) {
     n = Math.round(Number(amount.replace(",", ".")) * 100) / 100,
     label = billNumber(number),
     network = nets.find((x) => x.id === net)!;
-  /** With what: the test wallet, the one of Ethereum-style networks, or one of Stellar's by its name. */
-  const ways: { id: string; name: string; wallet?: Wallet }[] = home
-    ? own.map((w) => ({ id: w.id, name: l.with(w.name), wallet: w }))
-    : hasWallet()
-      ? [{ id: "own", name: c.supplier.own }]
-      : [];
-  const sign = async (how: string, wallet?: Wallet) => {
+  /**
+   * With what, the best one first: a wallet of their own, by its name when it is one of Stellar's, their
+   * email, or a test wallet. Whoever is only trying it gets the test one before the email.
+   */
+  type Way = { id: string; name: string; wallet?: Wallet | "email" };
+  const wallets: Way[] = home
+      ? own.map((w) => ({ id: w.id, name: l.with(w.name), wallet: w }))
+      : hasWallet()
+        ? [{ id: "own", name: c.supplier.own }]
+        : [],
+    email: Way[] = home && hasEmail ? [{ id: "email", name: l.email, wallet: "email" }] : [],
+    test: Way = { id: "test", name: l.test },
+    ways = here ? [...wallets, test, ...email] : [...wallets, ...email, test];
+  const sign = async (how: string, wallet?: Way["wallet"]) => {
     if (!name.trim()) return setError(l.badName);
     if (!label || new TextEncoder().encode(label).length > 64) return setError(COPY[lang].pay.badRef);
     if (!(n > 0 && n <= 1_000_000)) return setError(COPY[lang].pay.badAmount);
@@ -108,6 +120,7 @@ export default function Sign({ lang, link }: { lang: Lang; link: string }) {
       }
       // A wallet that is a contract signs in another way, and the treasury could not tell who it is.
       if (whoSigned(ask.treasury, bill) !== who.address) throw new Error(home ? l.oddStellar : l.odd);
+      if (wallet === "email") setMe(mine.get());
       setMade({ treasury: ask.treasury, from: name.trim(), bill, signer: who.address });
     } catch (e) {
       const { message, code } = e as Error & { code?: unknown };
@@ -142,7 +155,7 @@ export default function Sign({ lang, link }: { lang: Lang; link: string }) {
               className="ub-sign"
               onSubmit={(e) => {
                 e.preventDefault();
-                sign(ways[0]?.id ?? "test", ways[0]?.wallet);
+                sign(ways[0].id, ways[0].wallet);
               }}
             >
               <label className="ub-field">
@@ -212,15 +225,9 @@ export default function Sign({ lang, link }: { lang: Lang; link: string }) {
                   {busy === w.id ? c.supplier.signing : w.name}
                 </button>
               ))}
-              {!ways.length && <p className="ub-muted">{home ? l.noStellar : l.noWallet}</p>}
-              <button
-                type={ways.length ? "button" : "submit"}
-                className={`ub-btn full ${ways.length ? "" : "gold"}`}
-                disabled={!!busy}
-                onClick={ways.length ? () => sign("test") : undefined}
-              >
-                {busy === "test" ? c.supplier.signing : l.test}
-              </button>
+              {!wallets.length && (
+                <p className="ub-muted">{!home ? l.noWallet : hasEmail ? l.emailNote : l.noStellar}</p>
+              )}
               <small>{l.testNote}</small>
             </form>
           )}
@@ -230,12 +237,13 @@ export default function Sign({ lang, link }: { lang: Lang; link: string }) {
           lang={lang}
           number={made?.bill.number ?? (label || "INV-301")}
           amount={usd(made?.bill.amount ?? (n > 0 ? n : 0))}
-          from={made?.from ?? (name.trim() || c.bill.own)}
+          from={made?.from ?? (name.trim() || l.someone)}
           to={company}
           due={made?.bill.due ?? month()}
           signer={made?.signer}
         />
       </section>
+      {purse}
       <section className="ub-card ub-bills-limits">
         <h2>{l.safe}</h2>
         <ul>

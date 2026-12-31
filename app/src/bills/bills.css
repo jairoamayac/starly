@@ -484,3 +484,19 @@
   text-underline-offset: 4px;
   cursor: pointer;
 }
+
+.ub-purse {
+  display: grid;
+  gap: 12px;
+}
+.ub-purse > strong {
+  font-size: 44px;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.ub-purse form {
+  max-width: 520px;
+}
+.ub-purse > .ub-inline {
+  justify-self: start;
+}

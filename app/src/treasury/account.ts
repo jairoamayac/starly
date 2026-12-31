@@ -49,17 +49,20 @@ export const wallet = {
   },
 };
 
-/** What the sign-in window is asked for: who somebody is (with `only`, it has to be that one), or their wallet's signature. */
+/**
+ * What the sign-in window is asked for: who somebody is (with `only`, it has to be that one, and with
+ * `email` it offers nothing else), or their wallet's signature.
+ */
 export type Ask =
-  | { only?: string; done: (address: string) => void; no: () => void }
+  | { only?: string; email?: boolean; done: (address: string) => void; no: () => void }
   | { sign: Used; transaction: string; passphrase: string; done: (signed: string) => void; no: () => void };
 let show: (a: Ask) => void = (a) => a.no();
 export const onAsk = (f: (a: Ask) => void) => {
   show = f;
 };
 const stopped = () => new Error("");
-export const signIn = (only?: string) =>
-  new Promise<string>((done, no) => show({ only, done, no: () => no(stopped()) }));
+export const signIn = (only?: string, email?: boolean) =>
+  new Promise<string>((done, no) => show({ only, email, done, no: () => no(stopped()) }));
 
 /** An owner is an address when they sign in, and a throwaway key when the demo made it. */
 export const signsIn = (owner: string) => owner.startsWith("G");
@@ -67,6 +70,12 @@ const emailOf = async (address: string): Promise<Account | null> => {
   const now = hasEmail ? await (await door()).who() : null;
   return now?.address === address ? now : null;
 };
+/** A supplier who signs with an email. Whoever is in already does not need another code. */
+export async function byEmail(only?: string): Promise<Account> {
+  const now = await (await door()).who();
+  if (now && (!only || now.address === only)) return now;
+  return (await emailOf(await signIn(only, true)))!;
+}
 /** Whoever is in, if it is them. If not, asks them to come in again. */
 export async function present(address: string): Promise<void> {
   if (wallet.get()?.address !== address && !(await emailOf(address))) await signIn(address);

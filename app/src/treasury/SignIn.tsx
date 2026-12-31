@@ -44,6 +44,8 @@ export function SignIn({ lang }: { lang: Lang }) {
       return;
     }
     setWallets(null);
+    setGoogle(false);
+    if (ask.email) return; // a supplier who signs a bill: Google would take them away from it
     import("./wallets").then((w) => w.list()).then(setWallets, () => setWallets([]));
     if (hasEmail)
       door().then(
@@ -162,8 +164,8 @@ export function SignIn({ lang }: { lang: Lang }) {
         </div>
       ) : (
         <div className="ub-ways">
-          <h2>{ask.only ? c.again : c.h}</h2>
-          <p>{sent ? c.sent(email.trim()) : c.lead}</p>
+          <h2>{ask.email ? c.byEmail : ask.only ? c.again : c.h}</h2>
+          <p>{sent ? c.sent(email.trim()) : ask.email ? c.byEmailLead : c.lead}</p>
           {hasEmail && (
             <form onSubmit={next}>
               {sent ? (
@@ -210,7 +212,7 @@ export function SignIn({ lang }: { lang: Lang }) {
               </button>
             </form>
           )}
-          {!sent && (
+          {!sent && !ask.email && (
             <>
               {google && (
                 <button type="button" className="ub-btn full ub-google" disabled={!!busy} onClick={withGoogle}>
@@ -272,7 +274,7 @@ export function SignIn({ lang }: { lang: Lang }) {
               </button>
             )}
           </div>
-          <small>{c.by}</small>
+          <small>{ask.email ? c.byPrivy : c.by}</small>
         </div>
       )}
     </dialog>

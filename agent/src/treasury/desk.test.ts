@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { Address, Keypair, Networks, StrKey, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { askLink, billLink, looksSigned, readAsk, readBill, signedBy, type Sent } from "./bill.ts";
 import { STELLAR, networkOf } from "./crosschain.ts";
-import { lastLedger, signSlip, signedSlip, toSign } from "./desk.ts";
+import { hashOf, lastLedger, signSlip, signedSlip, toSign, written } from "./desk.ts";
 import { byDesk, decide, decidePay, toDesk, worstCase, type TreasuryState } from "./rules.ts";
 import { BadRequest, billOf } from "./sdk.ts";
 
@@ -48,6 +48,10 @@ const state = (more: Partial<TreasuryState> = {}): TreasuryState => ({
   earned: 0,
   venues: [],
   ...more,
+});
+
+test("an account opened with an email signs the hash, and it is the same signature", () => {
+  assert.equal(written(order, supplier.sign(hashOf(order) as any)), signature);
 });
 
 test("the supplier authorizes one call: that desk, that amount, that number, that day", () => {

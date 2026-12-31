@@ -27,9 +27,11 @@ The agent does it in two transactions: it puts on the desk what the bill needs, 
 - **Good**: A stolen key can put money on the desk, up to the daily limit, and not take it out. The agent brings back what no signed bill took.
 - **Bad**: Two transactions for each bill, and one more order for the owner when they turn the lock on. A treasury that had the lock before has no desk: turning it off and on adds one.
 - **Bad**: The page reads only the signature of an account that signs with one key. The desk accepts a normal Stellar account, also one with several signers, and refuses a supplier whose address is a contract, like a smart wallet: the treasury approves accounts by their key. And only some wallets can sign such an entry: of those in our list, Varial and Hana.
+- **Good**: The supplier does not need a wallet. With an email, Privy opens a Stellar account for them and signs the same entry, and the page lets them take the money out.
+- **Bad**: Whoever gets into that mailbox can sign as them. A wallet is safer, and the page says so.
 - **Bad**: `pay` does not ask if the owner switched the desk off. Money already on it can still go to an approved supplier who signed. Pausing the treasury, or bringing the money back, does stop it.
 - Suppliers on Solana and purchases with x402 are still outside: with the lock on, the owner pays those.
 
 ## How we know it still holds
 
-Ten tests in `contracts/bill-desk/src/test.rs`, against the real treasury contract. `desk.test.ts` checks what the supplier signs, the links and the agent's rules. `npm run desk:e2e` gives the agent's key to a thief on testnet: they put money on the desk and send six forbidden orders, and [the network refuses each one](../transactions.md). `npm run walk -- signed` signs in a real Chrome, once with a test account and once with a wallet from outside the page.
+Ten tests in `contracts/bill-desk/src/test.rs`, against the real treasury contract. `desk.test.ts` checks what the supplier signs, the links and the agent's rules. `npm run desk:e2e` gives the agent's key to a thief on testnet: they put money on the desk and send six forbidden orders, and [the network refuses each one](../transactions.md). `npm run walk -- signed` signs in a real Chrome, with a test account, with an email, and with a wallet from outside the page. In the walk the email is a stand-in for Privy: the real one asks a person for a code.

@@ -723,7 +723,58 @@ async function walk(device, { lang, width, height, theme }, part) {
       say((await see("location.hash")) === "#treasury", "the signed link is gone from the address");
       await type(".ub-asked label:nth-of-type(2) input", back);
       await until("the same bill does not go twice", "document.querySelector('.ub-asked .ub-err')", 10);
-      if (!home) {
+      if (home) {
+        // Another supplier has no wallet at all, only an email. Their account is opened when they sign.
+        const paidTo = await see(`${saved}.transfers[0].to`);
+        await see(`location.href = ${JSON.stringify(ask)}`);
+        await type(".ub-sign label:nth-of-type(1) input", "Taller Sur");
+        await type(".ub-sign .ub-fields label:nth-child(1) input", "20");
+        await type(".ub-sign .ub-fields label:nth-child(2) input", "ts-1");
+        await press(".ub-sign .ub-btn", T("Sign with my email", "Firmar con mi correo"));
+        await until("the window asks for an email and nothing else", "document.querySelector('.ub-signin[open]')", 10);
+        say(
+          !(await see("!!document.querySelector('.ub-signin .ub-wallets, .ub-signin .ub-google')")),
+          "with no wallets",
+        );
+        await press(".ub-signin .ub-link");
+        await until(
+          "closing it signs nothing",
+          "!document.querySelector('.ub-signin') && !document.querySelector('.ub-sign .ub-btn:disabled')",
+          10,
+        );
+        say(!(await see("!!document.querySelector('.ub-sign .ub-err')")), "and it is not an error");
+        await press(".ub-sign .ub-btn", T("Sign with my email", "Firmar con mi correo"));
+        await signIn(`supplier-${Date.now()}@example.com`);
+        await until("a supplier signs with an email, without a wallet", signedIt, 60);
+        await shot("email-signed");
+        await fits("with their money");
+        await see("document.querySelector('a.ub-btn[href^=\"#signed\"]').click()");
+        await press(".ub-asked .ub-btn.gold");
+        await until(
+          "and they are paid too",
+          `${saved}.transfers?.[0]?.agent?.reference === "TS-1" && ${saved}.transfers[0].stage === "arrived" && !document.querySelector('.ub-spin')`,
+          120,
+        );
+        await see(`location.href = ${JSON.stringify(ask)}`);
+        await until(
+          "the link shows them their money",
+          "document.querySelector('.ub-purse strong')?.innerText.includes('20')",
+          30,
+        );
+        await shot("purse");
+        await type(".ub-purse form label:nth-of-type(1) input", "GABC");
+        await press(".ub-purse form .ub-btn");
+        await until("a wrong account is not taken", "document.querySelector('.ub-purse .ub-err')", 10);
+        await type(".ub-purse form label:nth-of-type(1) input", paidTo);
+        await press(".ub-purse form .ub-btn");
+        await until(
+          "and they take it to another account",
+          "document.querySelector('.ub-purse [role=status]') && document.querySelector('.ub-purse strong').innerText.match(/^\\$0[.,]00/)",
+          60,
+        );
+        await fits("after moving it");
+        await see("location.href = '#treasury'");
+      } else {
         // Another supplier, on Stellar, with the wallet they already have. It is new, so the page opens its account.
         await see(`location.href = ${JSON.stringify(ask)}`);
         await type(".ub-sign label:nth-of-type(1) input", "Taller Sur");

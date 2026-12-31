@@ -55,6 +55,8 @@ export function toSign(desk: string, supplier: string, b: Slip, passphrase: stri
 }
 export const written = (s: ToSign, signature: Uint8Array) => `st:${s.nonce}:${s.last}:${toHex(signature)}`;
 const digest = (x: string) => hash(xdr.HashIdPreimage.fromXDR(x, "base64").toXDR() as any);
+/** What is signed in the end, for whoever only signs hashes: an account that somebody opened with an email. */
+export const hashOf = (s: ToSign): Uint8Array => digest(s.xdr);
 export const signSlip = (key: Keypair, s: ToSign) => written(s, key.sign(digest(s.xdr)));
 
 /** Whether that account signed exactly this, for this desk. The network asks the same before it pays. */

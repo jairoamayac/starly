@@ -1,10 +1,11 @@
 /**
  * The supplier's side on Stellar: their account approves the payment of one bill, and nothing else.
- * With a wallet of their own the key never gets here. With a test one, it is made in this browser.
+ * With an email or a wallet of their own the key never gets here. With a test one, it is made in this browser.
  */
 import { Asset, Keypair, Operation } from "@stellar/stellar-sdk";
-import { signSlip, toSign, written } from "../../../agent/src/treasury/bill";
+import { hashOf, signSlip, toSign, written } from "../../../agent/src/treasury/bill";
 import { signatureOf, type Signer } from "../../../agent/src/treasury/core";
+import { byEmail, door } from "../treasury/account";
 import { cfg, t } from "../treasury/session";
 import type { Wallet } from "../treasury/wallets";
 
@@ -30,8 +31,47 @@ async function accepts(who: Signer) {
 const ledger = async () => (await t.server.getLatestLedger()).sequence;
 const bytes = (base64: string) => Uint8Array.from(atob(base64), (x) => x.charCodeAt(0));
 
-/** `with_` is one of the wallets above. Without it, the test account signs. */
-export async function signBill(desk: string, b: Slip, with_?: Wallet): Promise<{ address: string; signature: string }> {
+/** Who came in with an email in this browser, to show them their money next time. Nothing in it is secret. */
+export type Mine = { address: string; email: string };
+const MINE = "starly_supplier";
+export const mine = {
+  get(): Mine | null {
+    try {
+      const m = JSON.parse(localStorage.getItem(MINE) ?? "null");
+      return m?.address ? m : null;
+    } catch {
+      return null;
+    }
+  },
+  set: (m: Mine) => localStorage.setItem(MINE, JSON.stringify(m)),
+  forget: async () => {
+    localStorage.removeItem(MINE);
+    await (await door()).leave();
+  },
+};
+const signer = async (only?: string): Promise<Signer & Mine> => {
+  const who = await byEmail(only);
+  return { address: who.address, email: who.email, publicKey: () => who.address, sign: (hash) => who.sign(hash) };
+};
+export const paidSoFar = (address: string) => t.dollarsOf(address);
+export const canReceive = (address: string) => t.accepts(address);
+/** The supplier takes what they were paid to another account. */
+export const moveOut = async (from: string, to: string, amount: number) => t.give(await signer(from), to, amount);
+
+/** `with_` is one of the wallets above, or an email. Without it, the test account signs. */
+export async function signBill(
+  desk: string,
+  b: Slip,
+  with_?: Wallet | "email",
+): Promise<{ address: string; signature: string }> {
+  if (with_ === "email") {
+    const who = await signer();
+    await accepts(who);
+    const order = toSign(desk, who.address, b, cfg.passphrase, await ledger());
+    const signature = written(order, await who.sign(hashOf(order), order.xdr));
+    mine.set({ address: who.address, email: who.email });
+    return { address: who.address, signature };
+  }
   if (!with_) {
     const key = testKey(),
       address = key.publicKey();

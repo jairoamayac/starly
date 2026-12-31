@@ -119,7 +119,7 @@ Asking for a signature is not our idea. The five closest contracts on Stellar:
 | [Clear to Pay](https://github.com/joezzy-web3/ctp-stellar), in this event | One order at a time, with its money locked, on Stellar | The supplier, with their account on Stellar |
 | **Starly, with the lock on** | A company's bills, on Stellar and four other networks | **The supplier**, with the wallet they already have and where they get paid |
 
-On Stellar that wallet has to be Varial or Hana today: of the ones our page offers, only those two can sign a bill. The signature does not prove that the work was done. And what we did not find is only [a search, last done on 31 December 2026](docs/prior-art.md#a-bill-that-only-the-supplier-can-sign), not a proof.
+On Stellar the supplier does not need a wallet: they sign with an email, through Privy, and take the money out from the same page. It is easier and less safe, because whoever reads their mail could sign as them. Of the wallets that our page offers, only Varial and Hana can sign a bill today. The signature does not prove that the work was done. And what we did not find is only [a search, last done on 31 December 2026](docs/prior-art.md#a-bill-that-only-the-supplier-can-sign), not a proof.
 
 ## Business model and market
 
@@ -185,7 +185,7 @@ And then the owner's. Each theft is a program that you can run again, and [every
 | The agent's key, with the lock of signed bills on | Six tricks, such as a bill they invented, and six more with a supplier on Stellar | Each time, only the 60 dollars that the supplier had signed left |
 | The owner's key, when two people have to agree | Take everything out, raise the limits, approve themselves, put their own agent, be the only owner, block the treasury for ever | Stellar turned the six away. **The 500 dollars stayed** |
 
-**Only bills that the supplier signed.** The company sends a link. The supplier writes the bill, signs it with a wallet like MetaMask and sends a link back, with no account. A [small contract](contracts/bill-gate/src/lib.rs) reads from the signature who made the bill, and that is the only address it asks to pay. On Stellar the supplier authorizes that exact payment with their own account, and [the network itself checks it](docs/adr/0012-signed-bills-paid-on-stellar.md). It works for wallets on Stellar, Base, Arbitrum, Arc and Avalanche, and a supplier who helps the thief can still sign false bills, up to the limits.
+**Only bills that the supplier signed.** The company sends a link. The supplier writes the bill, signs it with a wallet like MetaMask, or on Stellar with only an email, and sends a link back. A [small contract](contracts/bill-gate/src/lib.rs) reads from the signature who made the bill, and that is the only address it asks to pay. On Stellar the supplier authorizes that exact payment with their own account, and [the network itself checks it](docs/adr/0012-signed-bills-paid-on-stellar.md). It works for wallets on Stellar, Base, Arbitrum, Arc and Avalanche, and a supplier who helps the thief can still sign false bills, up to the limits.
 
 **Two people.** One asks for a change and copies a link. The other sees what changes, read from inside the order they are going to sign. Stellar itself asks for the two signatures, so this needs no new contract. Pausing also takes two, and real money needs three people, any two of them.
 
