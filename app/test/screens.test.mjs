@@ -62,8 +62,22 @@ test("an amount means the same typed in English or in Spanish", async () => {
     ["1234.567", 1234.567],
   ])
     assert.equal(amountOf(text), n, text);
-  for (const text of ["", "abc", "-5", "1,200,50", "1.2.3", "1e3", "12,0000,000", "0x10"])
+  for (const text of ["", "abc", "-5", "1,200,50", "1.2.3", "1e3", "12,0000,000", "0x10", "01,200"])
     assert.ok(Number.isNaN(amountOf(text)), text);
+  // The plan counts whole dollars and groups them while somebody types: the cents never join in.
+  const { wholeOf } = await vite.ssrLoadModule("/src/treasury/amount.ts");
+  const type = (text, lang) =>
+    [...text].reduce(
+      ({ show }, key) => {
+        const { n, keep } = wholeOf(show + key);
+        return { n, show: keep ? show + key : n ? n.toLocaleString(lang) : "" };
+      },
+      { n: 0, show: "" },
+    ).n;
+  for (const lang of ["en-US", "es-CO"])
+    for (const text of ["1200", "1,200", "1.200", "1,200.50", "1.200,50", "1200.5", "1200,5"])
+      assert.equal(type(text, lang), 1200, `${lang} ${text}`);
+  assert.equal(wholeOf("1,20", true).n, 120, "one digit less");
   // A limit that nobody can read is refused. It must never travel as "no limit".
   const { toLimit } = await vite.ssrLoadModule("/src/console/ui.tsx");
   assert.deepEqual(["", "0", "1,200", "abc"].map(toLimit), [null, 0, 1200, "abc"]);

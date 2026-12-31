@@ -62,6 +62,7 @@ export function Purse({ lang, who, onForget }: { lang: Lang; who: Mine; onForget
       <p className="ub-muted ub-whole">
         {l.account(who.email)} <code>{who.address}</code>
       </p>
+      {has === 0 && !said && <p>{l.none}</p>}
       {!!has && (
         <form className="ub-sign" onSubmit={send}>
           <label className="ub-field">

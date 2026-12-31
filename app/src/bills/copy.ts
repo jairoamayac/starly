@@ -159,6 +159,7 @@ const en = {
     h: "The money in your account",
     account: (email: string) =>
       `What you are paid on Stellar arrives here, in the account of ${email || "your email"}:`,
+    none: "If they already paid you and you do not see it, check that this is the email you signed with.",
     to: "Send it to another account on Stellar",
     amount: "How much (empty: all)",
     send: (a: string) => `Send ${a || "it"}`,
@@ -357,6 +358,7 @@ const es: typeof en = {
   purse: {
     h: "El dinero de tu cuenta",
     account: (email) => `Aquí llega lo que te pagan en Stellar, a la cuenta de ${email || "tu correo"}:`,
+    none: "Si ya te pagaron y no lo ves, revisa que este sea el correo con el que firmaste.",
     to: "Enviarlo a otra cuenta de Stellar",
     amount: "Cuánto (vacío: todo)",
     send: (a) => `Enviar ${a}`.trim(),

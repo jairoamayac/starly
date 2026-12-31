@@ -1,5 +1,6 @@
 /** The guide of the home page: three questions, and the plan that comes out of them. */
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { wholeOf } from "./amount";
 import { COPY, money, pct, type Lang } from "./copy";
 import { CALM, FIRST, RATES, keepOf, planOf, type Answers, type Use } from "./forecast";
 import { DEMO_CASH, cfg, file, type Rules } from "./store";
@@ -231,6 +232,8 @@ const Picture = ({ of }: { of: "sleep" | "work" }) => (
 );
 
 function Dollars({ lang, label, value, set }: { lang: Lang; label: string; value: number; set: (n: number) => void }) {
+  const [cents, setCents] = useState<string | null>(null), // what they typed, while it has cents
+    grouped = value ? value.toLocaleString(lang === "es" ? "es-CO" : "en-US") : "";
   return (
     <label className="ub-field">
       <span>{label}</span>
@@ -238,9 +241,15 @@ function Dollars({ lang, label, value, set }: { lang: Lang; label: string; value
         <i>$</i>
         <input
           inputMode="numeric"
-          value={value ? value.toLocaleString(lang === "es" ? "es-CO" : "en-US") : ""}
+          value={cents ?? grouped}
           placeholder="0"
-          onChange={(e) => set(Math.min(1e9, Number(e.target.value.replace(/\D/g, "")) || 0))}
+          onChange={(e) => {
+            const { inputType = "" } = e.nativeEvent as InputEvent,
+              { n, keep } = wholeOf(e.target.value, cents === null && inputType.startsWith("delete"));
+            setCents(keep ? e.target.value : null);
+            set(Math.min(1e9, n));
+          }}
+          onBlur={() => setCents(null)}
         />
       </div>
     </label>

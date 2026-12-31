@@ -787,7 +787,17 @@ async function walk(device, { lang, width, height, theme }, part) {
         // On another computer nothing is kept, and the same email finds the same money.
         await press(".ub-sign .ub-inline", T("Use another email", "Usar otro correo"));
         await until("the page forgets them", "!document.querySelector('.ub-purse')", 10);
-        await press(".ub-sign .ub-inline", T("See what I was paid", "Ver lo que me pagaron"));
+        const look = () => press(".ub-sign .ub-inline", T("See what I was paid", "Ver lo que me pagaron"));
+        await look();
+        await signIn(`other-${email}`);
+        await until(
+          "another email is empty, and the page says why that can be",
+          `document.querySelector('.ub-purse')?.innerText.includes(${T('"the email you signed with"', '"el correo con el que firmaste"')})`,
+          30,
+        );
+        await press(".ub-sign .ub-inline", T("Use another email", "Usar otro correo"));
+        await until("and lets them go back", "!document.querySelector('.ub-purse')", 10);
+        await look();
         await signIn(email);
         await until(
           "their email finds their money again",
