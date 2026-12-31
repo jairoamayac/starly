@@ -663,6 +663,11 @@ async function walk(device, { lang, width, height, theme }, part) {
         (await see("document.querySelector('.ub-nets [aria-checked=true]').innerText")).trim() === "Stellar",
         "and they can get paid on Stellar",
       );
+      const example = await see("document.querySelector('.ub-sign label:nth-of-type(1) input').value");
+      say(
+        example && !["Design studio", "Estudio de diseño"].includes(example),
+        "the example is not somebody that the demo already pays",
+      );
       if (!home) await press(".ub-nets button", "Base");
       await type(".ub-sign label:nth-of-type(1) input", "Studio Norte");
       await type(".ub-sign .ub-fields label:nth-child(1) input", "45");

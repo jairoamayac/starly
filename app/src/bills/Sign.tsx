@@ -28,7 +28,7 @@ export default function Sign({ lang, link }: { lang: Lang; link: string }) {
     stray = useMemo(() => readBill(link), [link]);
   // Whoever opens it next to the treasury is only trying it, so the bill comes filled in as an example.
   const [here] = useState(() => projects.all().some((d) => d.id === ask?.treasury)),
-    [name, setName] = useState(here ? c.bill.studio : ""),
+    [name, setName] = useState(here ? c.bill.example : ""),
     [number, setNumber] = useState(here ? "INV-301" : ""),
     [amount, setAmount] = useState(here ? "40" : ""),
     // Only a treasury with a desk can pay a signed bill on Stellar, and its link says so.

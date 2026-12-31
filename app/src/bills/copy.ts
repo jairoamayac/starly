@@ -94,6 +94,8 @@ const en = {
     title: "Bill",
     from: "From",
     studio: "Design studio",
+    /** Whoever tries the supplier's page: not a name that the demo already pays, or the page warns of a fake. */
+    example: "Print shop",
     own: "Your wallet",
     to: "To",
     company: "The company",
@@ -270,6 +272,7 @@ const es: typeof en = {
     title: "Factura",
     from: "De",
     studio: "Estudio de diseño",
+    example: "Imprenta",
     own: "Tu billetera",
     to: "Para",
     company: "La empresa",
