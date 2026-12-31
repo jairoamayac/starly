@@ -622,7 +622,7 @@ async function walk(device, { lang, width, height, theme }, part) {
           "a stranger's bill, signed by the thief",
           "Pay someone you never approved",
           "Pagarle a alguien que nunca aprobaste",
-          "PayeeNotApproved",
+          "NotSigned",
         ],
         ["more than the limit", "Go over the limit", "Pasarse del límite", "OverCap"],
       ]) {
