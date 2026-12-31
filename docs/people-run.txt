@@ -1,0 +1,38 @@
+What `npm run people:e2e` printed on a clean machine of GitHub on 31 December 2026.
+Copied whole, without the clock of each line, because GitHub only shows its logs to people who sign in:
+https://github.com/jairoamayac/starly/actions/runs/52997478750 (job "people:e2e", commit f35a88c)
+
+> tsx src/treasury/people-e2e.ts
+
+ok   A treasury with one owner, as always  CBDFKKXBZOASYFJM4R7Z3X5Y66MNZSXOYUJKKCRJQSUOXLQ5ZPAYUNW4
+ok   A key left on the account gives orders by itself
+ok   The page shows both of them
+ok   Two people now, and both have to agree  https://stellar.expert/explorer/testnet/tx/2cfc1812041ddadf20694a1559dde7183c577edccd65b9d31406cbe8176a8af0
+ok   and the keys that somebody had left are out
+ok   so the thief's own key is worth nothing
+ok   With the owner's key alone, nobody can take the money out  The network did not take it. The signature is not from the right account, or one is not enough.
+ok   With the owner's key alone, nobody can raise the limits  The network did not take it. The signature is not from the right account, or one is not enough.
+ok   With the owner's key alone, nobody can approve themselves  The network did not take it. The signature is not from the right account, or one is not enough.
+ok   With the owner's key alone, nobody can put their own agent  The network did not take it. The signature is not from the right account, or one is not enough.
+ok   With the owner's key alone, nobody can be the only owner  The network did not take it. The signature is not from the right account, or one is not enough.
+ok   With the owner's key alone, nobody can leave it without orders for ever  The network did not take it. The signature is not from the right account, or one is not enough.
+ok   Nothing changed, and the $500 are still there
+ok   The supplier's address with the thief's account behind it is found  Do not sign this. The money would not reach the address it shows.
+ok   The second person reads it in the order itself: a daily limit of $250
+ok   One person cannot sign twice
+ok   Nor can somebody who is not one of the two
+ok   With two signatures it changes  https://stellar.expert/explorer/testnet/tx/0f91a6ff24696b35b940c80997e728a84d336a0e99aa0c5121e41915e2e1318d
+ok   Whoever asked follows the same order to the end, with no server between them
+ok   The same order cannot be used again
+ok   The second person reads who wants to join
+ok   Three people, and any two are enough  https://stellar.expert/explorer/testnet/tx/d0a656cf2204d32194faad24a35187ec513326112cc70e3e7ef50e800491b668
+ok   If the owner loses the key, the other two can still give orders  https://stellar.expert/explorer/testnet/tx/6895802a94054eb0cf0ebab809dd44edb2d6bf2f553eff87f30f4be3c453e809
+ok   The second person reads who gets the 25
+ok   Two people pay by hand what the agent may not  https://stellar.expert/explorer/testnet/tx/d70cd48634c45bbbc24586f99cff3bafe7086eda466465f2ca5daad52382b720
+ok   The agent works alone, inside the limits: Best allowed rate: Blend v2.1 at 2.22%  https://stellar.expert/explorer/testnet/tx/6aafc2652d3d56b4122d40ce5537f60c50985a66aaf8256531fc8b460d2a2e52
+ok   Whoever asked can stop waiting, and ask for something else
+ok   An order that hides who stays is refused
+ok   The second person reads that the owner will be alone again
+ok   Two people can go back to one  https://stellar.expert/explorer/testnet/tx/1d383a1e5253d54f117f96f8d42d64fcb023d9aa888f64ef89af8aa1dced7b4f
+ok   The order left behind took the same number, so it is worth nothing now
+All good in 102 s

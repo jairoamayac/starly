@@ -21,13 +21,13 @@
 
 Starly lets the agent do both jobs: it puts the idle dollars to work and pays the bills, on Stellar and on five other networks. A Soroban contract holds the money and enforces the owner's limits. If the agent is wrong, tricked or stolen, the limits still hold.
 
-**We gave the agent's key to a thief.** The first screen said that 250 dollars could leave, only to an approved supplier. Exactly 250 left, and [the thief got 0](#we-stole-the-agents-key).
+**We gave the agent's key to a thief.** The first screen said that 250 of 500 dollars could leave, and only to an approved supplier. That is what happened: 250 went to that supplier, with made-up bills, and [the thief got 0](#we-stole-the-agents-key). The limit held, and 250 dollars were still paid by mistake. The next lock is for that.
 
 **Try it:** [the app](https://jairoamayac.github.io/starly/) opens your own demo treasury with test dollars in about half a minute. No wallet, no account.
 
 **Two companies have signed with our team, and both are willing to use this agent to make the idle money of their own treasuries earn.** One moves 5 million dollars a year and the other 400,000, by their own figures: that is movement, not idle money. Neither has bought Starly yet. [What we can say about them](#business-model-and-market).
 
-**Two more locks, if you want them, and no single key can take money out.** With one, the agent [pays only bills that the supplier signed](docs/thefts.md#one-more-lock-only-bills-that-the-supplier-signed) ([steal with a false bill, then try with the lock on](https://jairoamayac.github.io/starly/#bills)). With the other, [each change of the owner needs a second person](docs/thefts.md#then-we-stole-the-owners-key).
+**Two more locks, if you want them, and no single key can take money out.** With one, the agent [pays only bills that the supplier signed](docs/thefts.md#one-more-lock-only-bills-that-the-supplier-signed), with a wallet or, on Stellar, with [just an email](#how-an-email-signs-a-bill) ([steal with a false bill, then try with the lock on](https://jairoamayac.github.io/starly/#bills)). With the other, [each change of the owner needs a second person](docs/thefts.md#then-we-stole-the-owners-key).
 
 > Stellar testnet. Not audited. Do not use it with real funds. Built for Stellar Hacks: Full Orbit; not submitted to any other hackathon. Starly is independent and is not endorsed by Stellar. It was called Upbeat until 30 December 2026, and the bills that suppliers sign still carry that name, because it is written in the contract that checks them.
 
@@ -39,8 +39,8 @@ Starly lets the agent do both jobs: it puts the idle dollars to work and pays th
 
 | | What you can check | What is still missing |
 |---|---|---|
-| **Working product**, 30 | [Open a demo](https://jairoamayac.github.io/starly/) and follow the [steps](#how-to-run). Or do not trust this page: [a clean machine on GitHub](https://github.com/jairoamayac/starly/actions/runs/52997478750) did eleven full runs on testnet, ran the agent with no page open, pressed the whole app in a real browser and asked each network about every transaction we link | An audit and mainnet |
-| **Innovation**, 25 | A company's bill that is paid only with **the supplier's signature**, made with the wallet where they get paid, on Stellar or on four other networks, while the rest of the money earns. We did not find the two together anywhere, last searched on 31 December. Each part had been done before: suppliers already approved bills from their Stellar account in Clear to Pay, and [we say who did what first](docs/prior-art.md) | No real supplier has signed a bill yet |
+| **Working product**, 30 | [Open a demo](https://jairoamayac.github.io/starly/) and follow the [steps](#how-to-run). Or do not trust this page: [a clean machine on GitHub](https://github.com/jairoamayac/starly/actions/runs/52997478750) did eleven full runs on testnet, ran the agent with no page open, pressed the whole app in a real browser and asked each network about every transaction we link. Anyone sees the result; to read its logs, GitHub asks you to sign in | An audit and mainnet |
+| **Innovation**, 25 | A company's bill that is paid only with **the supplier's signature**, made from the account where they get paid, on Stellar or on four other networks, while the rest of the money earns. We did not find the two together anywhere, last searched on 31 December. Each part had been done before: suppliers already approved bills from their Stellar account in Clear to Pay, and [we say who did what first](docs/prior-art.md) | No real supplier has signed a bill yet |
 | **Market fit**, 25 | [Two companies willing to use it](#business-model-and-market), [the problem](#the-problem) with its sources, a price compared with the closest products, and [the numbers](docs/market.md) with the evidence against us | Nobody has moved real money with it or paid for it yet |
 | **Code quality**, 20 | Every rule of the contract has a test that breaks it, [thousands of random orders](contracts/policy-treasury/src/test.rs) cannot break any, a payment is [cut at every step](agent/src/treasury/trip.test.ts), and a test keeps the [design](docs/architecture.md) from drifting | [We start the testnet runs by hand](.github/workflows/testnet.yml). The code of our [first module](docs/bridge.md) is still here, apart |
 
@@ -54,7 +54,7 @@ cd starly/app && npm ci && npm run dev     # http://localhost:5173
 ```
 
 1. **Open a demo treasury.** In about half a minute your browser creates test accounts, deploys your own contract and deposits test dollars.
-2. **Put it to work.** The agent compares rates and moves money to the best place allowed. The one that pays most starts switched off, because [its safety reserve was drained](https://lumenloop.com/news/comet-blnd-usdc-lp-incident-post-mortem) in August.
+2. **Put it to work.** The agent compares rates and moves money to the best place allowed. The one that pays most, the old version of Blend, starts switched off: [its safety reserve was drained](https://lumenloop.com/news/comet-blnd-usdc-lp-incident-post-mortem) in August.
 3. **Let it pay a bill.** One press gives it a bill of 20 dollars. It pays on Base and you get the proof.
 4. **Try to break a rule.** Four forbidden orders, signed with the agent's key, as a thief would. The network rejects each one and gives you the link.
 5. **Be the thief again**, with the lock of signed bills on: a made-up bill is refused.
@@ -117,15 +117,17 @@ Asking for a signature is not our idea. The five closest contracts on Stellar:
 | [Pakta](https://github.com/devmondoss/pakta), which also checks the order and the receipt | A company's bills, on Stellar | Its own checker, not the supplier |
 | [CounterSign](https://github.com/OlsOls4/countersign), in this event | A company's invoices, on Stellar | The supplier, with a new key made for this |
 | [Clear to Pay](https://github.com/joezzy-web3/ctp-stellar), in this event | One order at a time, with its money locked, on Stellar | The supplier, with their account on Stellar |
-| **Starly, with the lock on** | A company's bills, on Stellar and four other networks | **The supplier**, with the wallet they already have and where they get paid |
+| **Starly, with the lock on** | A company's bills, on Stellar and four other networks | **The supplier**, from the account where they get paid |
 
-On Stellar the supplier does not need a wallet: they sign with an email, through Privy, and from the same page they send the money to another Stellar account that already accepts these dollars. Not to a bank yet, nor to an exchange that asks for a memo. It is easier and less safe, because whoever reads their mail could sign as them. It is also new, and [not tried yet with a real mailbox](#what-is-real-and-what-is-simulated). Of the wallets that our page offers, only Varial and Hana can sign a bill today. The signature does not prove that the work was done. And what we did not find is only [a search, last done on 31 December 2026](docs/prior-art.md#a-bill-that-only-the-supplier-can-sign), not a proof.
+On Stellar the supplier does not need a wallet, [only an email](#how-an-email-signs-a-bill), which is easier and less safe. Of the wallets that our page offers, only Varial and Hana can sign a bill today. The signature does not prove that the work was done. And what we did not find is only [a search, last done on 31 December 2026](docs/prior-art.md#a-bill-that-only-the-supplier-can-sign), not a proof.
 
 ## Business model and market
 
 **Two companies have signed with our team, and both are willing to use this agent to make the idle money of their own treasuries earn.** One moves **5 million dollars a year** and the other **400,000**, by their own figures. We have not measured how much of it waits. Who they are and what they signed stays private. Being willing is not buying: neither has paid for Starly, and no real money has moved with it yet. We also build [Truway](https://truway.xyz), and more than 40 organizations have talked with us about it.
 
 > **Our price when it reaches mainnet**, that no customer has paid yet. A fixed monthly price for each company: **30 dollars** while it pays up to 25,000 a month, and **200** above that, with everything included. We take 0 % of the payments and 0 % of the yield, because a share would reward taking more risk. **Trying it is free**, with no card and no account. Developers would pay for each payment, at a price that is not set yet.
+
+**When it pays for itself, and what can go wrong.** With the rates of Blend's USDC pool in December, 1.2 % one day and 6.0 % the next, the 30 dollars a month are covered when [5,969 to 29,150 dollars are waiting](docs/market.md#a-company-that-only-wants-its-idle-money-to-earn). With less, the yield alone does not pay for Starly. Lending can lose money and nobody insures it, so the owner chooses the places and how much can go.
 
 | In a month | Starly | [Request Finance](https://www.requestfinance.com/pricing) | [OneSafe](https://www.onesafe.io/blog/request-finance-pricing) |
 |---|---|---|---|
@@ -186,6 +188,16 @@ And then the owner's. Each theft is a program that you can run again, and [every
 | The owner's key, when two people have to agree | Take everything out, raise the limits, approve themselves, put their own agent, be the only owner, block the treasury for ever | Stellar turned the six away. **The 500 dollars stayed** |
 
 **Only bills that the supplier signed.** The company sends a link. The supplier writes the bill, signs it with a wallet like MetaMask, or on Stellar with only an email, and sends a link back. A [small contract](contracts/bill-gate/src/lib.rs) reads from the signature who made the bill, and that is the only address it asks to pay. On Stellar the supplier authorizes that exact payment with their own account, and [the network itself checks it](docs/adr/0012-signed-bills-paid-on-stellar.md). It works for wallets on Stellar, Base, Arbitrum, Arc and Avalanche, and a supplier who helps the thief can still sign false bills, up to the limits.
+
+<a id="how-an-email-signs-a-bill"></a>
+**How an email signs a bill.** The email itself signs nothing:
+
+1. The supplier types their email, and [Privy](https://www.privy.io) sends them a code.
+2. The code opens a Stellar account made for them. Privy keeps its key: our page never sees it, and no server of ours signs for anyone.
+3. That account authorizes one exact payment: this company, this amount, this bill number, until this day. Stellar checks it and accepts it once.
+4. The money arrives in that account. From the same page they send it to another Stellar account that already accepts these dollars, not to a bank yet, nor to an exchange that asks for a memo.
+
+So whoever steals the agent's key still cannot sign, but whoever gets into the supplier's mailbox can. A wallet is safer, and the page tells both sides. It is also new, and [not tried yet with a real mailbox](#what-is-real-and-what-is-simulated).
 
 **Two people.** One asks for a change and copies a link. The other sees what changes, read from inside the order they are going to sign. Stellar itself asks for the two signatures, so this needs no new contract. Pausing also takes two, and real money needs three people, any two of them.
 

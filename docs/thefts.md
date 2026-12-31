@@ -33,7 +33,7 @@ The company sends a link. The supplier opens it, writes the bill, signs it with 
 
 **And suppliers on Stellar.** There the network itself can ask for a signature. The money of the bill goes to [a small desk](../contracts/bill-desk/src/lib.rs) that belongs to the treasury, and it only leaves with an authorization that the supplier signs with their own account, for that desk, amount, number and day. `npm run desk:e2e` repeats the theft there. The thief managed to put 30 dollars on the desk and could not take them out: [their six orders were refused](transactions.md), and the agent brought the 30 back ([decision](adr/0012-signed-bills-paid-on-stellar.md)).
 
-**What it does not do.** It starts off, and nobody has audited it. It only works for suppliers with their own wallet on Stellar, Base, Arbitrum, Arc or Avalanche. And a supplier who helps the thief can still sign false bills, up to the limits ([decision](adr/0010-bills-signed-by-the-supplier.md)).
+**What it does not do.** It starts off, and nobody has audited it. It only works for suppliers on Stellar, with a wallet or an email, and on Base, Arbitrum, Arc and Avalanche, with a wallet. Whoever gets into the mailbox of a supplier who signs with an email can sign as them ([how it works](../README.md#how-an-email-signs-a-bill)). And a supplier who helps the thief can still sign false bills, up to the limits ([decision](adr/0010-bills-signed-by-the-supplier.md)).
 
 ## Then we stole the owner's key
 
@@ -42,5 +42,17 @@ The owner can change the limits and take everything out, so with one owner that 
 One person asks for a change and copies a link. The other opens it and sees what changes. That page reads it **inside the order they are going to sign**, not in the link's words, and an order that hides something more has no button to sign it. The agent goes on working alone.
 
 `npm run people:e2e` gives the owner's key to a thief (treasury [`CB4GK34MAFWLT663KVQWJZ2LT54W3HMHYPPM3HBNI3KD3DB27QUFW6D7`](https://stellar.expert/explorer/testnet/contract/CB4GK34MAFWLT663KVQWJZ2LT54W3HMHYPPM3HBNI3KD3DB27QUFW6D7)). They tried to take the money out, raise the limits, approve themselves, put their own agent, be the only owner and leave the treasury without orders for ever. **The network turned the six away, and the 500 dollars stayed.** Stellar does not let those tries in, so there is no transaction to open. The order that turns the lock on also takes out any key that a thief had left on the account before. Then two people [changed a limit](https://stellar.expert/explorer/testnet/tx/980ef9a5e8f667edc7f7c73abe08937ffe06538b1636267e400d50163cb2103f), and the agent [went on working](https://stellar.expert/explorer/testnet/tx/898a8081818b4168485634abefb92837c84102839acce78572904d18ec0b90fb) without asking anybody.
+
+These are the answers of a repeat, on 31 December, on a clean machine of GitHub. [Here is all that it printed](people-run.txt).
+
+| With the owner's key alone, a thief tries to | Answer of the network |
+|---|---|
+| Take the money out | Not accepted: one signature is not enough |
+| Raise the limits | Not accepted, for the same reason |
+| Approve themselves | Not accepted, for the same reason |
+| Put their own agent | Not accepted, for the same reason |
+| Be the only owner | Not accepted, for the same reason |
+| Leave the treasury without orders for ever | Not accepted, for the same reason |
+| *Then we look at the treasury* | Nothing changed, and the 500 dollars are still there |
 
 **What it does not do.** Pausing the agent also takes two. With only two people, losing one key leaves the treasury without orders, so real money needs three, any two of them, [as in that run](https://stellar.expert/explorer/testnet/tx/b61fc4a784d9c35435ce3e7b94fdc59910d75263dc9d31c3c3fef5ae61d32e60). Collecting signatures with a link is not new: [Refractor](https://lumenloop.com/projects/refractor) does it on Stellar for any transaction ([decision](adr/0011-two-people-behind-the-owner.md)).
