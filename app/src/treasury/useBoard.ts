@@ -81,6 +81,7 @@ export function useBoard({ lang, tab, id, fromLedger, refusals, transfers = [], 
   const [s, setS] = useState<TreasuryState | null>(null);
   const [mine, setMine] = useState<number | null>(null);
   const [moves, setMoves] = useState<Move[] | null>(null);
+  const [whole, setWhole] = useState(true);
   const [busy, setBusy] = useState<Busy>(null);
   const [down, setDown] = useState(false);
   const [error, setError] = useState<{ at: Busy; text: string; unsure?: boolean } | null>(null);
@@ -149,8 +150,12 @@ export function useBoard({ lang, tab, id, fromLedger, refusals, transfers = [], 
   }, [id]);
   const loadMoves = useCallback(
     () =>
-      net.history(id, fromLedger).then(
-        (m) => alive.current && setMoves(m),
+      Promise.all([net.history(id, fromLedger), net.keepsAll(fromLedger)]).then(
+        ([m, all]) => {
+          if (!alive.current) return;
+          setMoves(m);
+          setWhole(all);
+        },
         () => {},
       ),
     [id, fromLedger],
@@ -506,6 +511,7 @@ export function useBoard({ lang, tab, id, fromLedger, refusals, transfers = [], 
     half,
     mine,
     moves,
+    whole,
     busy,
     down,
     away,

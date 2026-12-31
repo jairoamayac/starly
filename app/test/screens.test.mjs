@@ -311,6 +311,37 @@ test("the theft with a false bill: one move at a time, and only what the network
   assert.ok(says({ greedy: { tx: "aa", code: "OverCap" } }).includes(copy.COPY.en.refused.OverCap));
   assert.ok(!says({ greedy: { tx: "aa", code: "OverCap" } }).includes(t.greedyWhy));
 });
+test("when the network forgets the first days, the totals come from the contract and the screen says so", async () => {
+  const { Activity } = await vite.ssrLoadModule("/src/treasury/Activity.tsx");
+  const moves = [
+      { kind: "paid", amount: 95, at: "2027-01-02T10:00:00Z", tx: "b" },
+      { kind: "deposited", amount: 500, at: "2026-12-28T10:00:00Z", tx: "a" },
+    ],
+    show = (lang, moves, whole) =>
+      read(Activity, {
+        c: copy.COPY[lang],
+        lang,
+        s: { ...state(), principal: 405, earned: 0.13 },
+        items: [],
+        moves,
+        whole,
+        loading: false,
+        id,
+        share: null,
+      });
+  for (const lang of ["en", "es"]) {
+    const a = copy.COPY[lang].activity,
+      usd = copy.money(lang);
+    const all = show(lang, moves, true);
+    assert.ok(all.includes(`${a.put} ${usd(500)}`) && all.includes(`${a.taken} ${usd(95)}`));
+    assert.ok(!all.includes(a.week));
+    // The first deposit is gone from the list. Saying that nothing was put in would be false.
+    const cut = show(lang, moves.slice(0, 1), false);
+    assert.ok(cut.includes(`${a.net} ${usd(405)}`) && cut.includes(a.takenWeek) && cut.includes(a.week));
+    assert.ok(!cut.includes(`${a.put} ${usd(0)}`));
+  }
+});
+
 test("both languages say the same things, without the words of the trade", () => {
   const shape = (x) =>
     x && typeof x === "object" ? Object.fromEntries(Object.keys(x).map((k) => [k, shape(x[k])])) : typeof x;

@@ -74,6 +74,8 @@ export type Move = {
   maxFee?: number;
   maxPayment?: number;
 };
+/** How far back we read the record, in ledgers. Public nodes keep 120,960, seven days, and drop the oldest as we ask. */
+const KEPT = 118_000;
 /** Blend's published interest model applied to a reserve. */
 export function blendRate(reserve: any, bstopRate: number, status: number): Rate {
   const c = reserve.config;
@@ -225,10 +227,14 @@ export function createTreasury(cfg: TreasuryConfig) {
     };
   }
 
+  /** Whether the network still keeps the whole record of a treasury opened at that ledger. */
+  const keepsAll = async (fromLedger: number): Promise<boolean> =>
+    fromLedger >= (await again(() => server.getLatestLedger())).sequence - KEPT;
+
   /** The treasury's own record, newest first. The network keeps about a week of it. */
   async function history(id: string, fromLedger?: number): Promise<Move[]> {
     const { sequence } = await again(() => server.getLatestLedger());
-    const start = Math.max(fromLedger ?? 0, sequence - 100_000, 1);
+    const start = Math.max(fromLedger ?? 0, sequence - KEPT, 1);
     const starts: number[] = [];
     for (let l = start; l <= sequence; l += 10_000) starts.push(l);
     // What it pays on Stellar is recorded by the dollar itself, not by the treasury (see payDirect).
@@ -356,6 +362,7 @@ export function createTreasury(cfg: TreasuryConfig) {
     readsPrice,
     state,
     history,
+    keepsAll,
     paymentOf,
     rate,
     step,

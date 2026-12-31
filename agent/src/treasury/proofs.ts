@@ -1,7 +1,7 @@
 /**
  * Do not trust the README: npm run proofs
  *
- * Reads every transaction linked in it and in docs/transactions.md, and asks each network what happened. A row that says an
+ * Reads every transaction linked in it, in docs/thefts.md and in docs/transactions.md, and asks each network what happened. A row that says an
  * order was refused must have failed on the network, and every other row must have gone through.
  * It also asks Stellar which code each of our treasuries runs. No keys, about ten seconds.
  */
@@ -10,7 +10,9 @@ import { Address, rpc, xdr } from "@stellar/stellar-sdk";
 import { toHex } from "./core.ts";
 
 const cfg = JSON.parse(readFileSync("treasury.json", "utf8"));
-const lines = ["../README.md", "../docs/transactions.md"].flatMap((f) => readFileSync(f, "utf8").split("\n"));
+const lines = ["../README.md", "../docs/thefts.md", "../docs/transactions.md"].flatMap((f) =>
+  readFileSync(f, "utf8").split("\n"),
+);
 let ok = 0,
   bad = 0;
 const check = (name: string, good: boolean, extra = "") => {

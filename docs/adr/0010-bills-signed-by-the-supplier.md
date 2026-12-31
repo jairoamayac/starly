@@ -5,7 +5,7 @@
 
 ## Context
 
-The limits stop a thief from taking the money, and not from sending it to an approved supplier with made-up bills, up to the daily limit ([the test](../../README.md#we-stole-the-agents-key)). The contract knows who may be paid. It does not know if they asked for it.
+The limits stop a thief from taking the money, and not from sending it to an approved supplier with made-up bills, up to the daily limit ([the test](../thefts.md)). The contract knows who may be paid. It does not know if they asked for it.
 
 The treasury cannot be upgraded, and its code is the one that every transaction in the README ran.
 

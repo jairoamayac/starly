@@ -32,7 +32,26 @@ export function Board(props: Props) {
     onTaken,
   } = props;
   const b = useBoard(props);
-  const { c, usd, s, people, half, mine, moves, busy, down, away, last, way, setWay, now, moving, ownTrips, error } = b;
+  const {
+    c,
+    usd,
+    s,
+    people,
+    half,
+    mine,
+    moves,
+    whole,
+    busy,
+    down,
+    away,
+    last,
+    way,
+    setWay,
+    now,
+    moving,
+    ownTrips,
+    error,
+  } = b;
   const [leaving, setLeaving] = useState(false);
 
   if (!s)
@@ -451,6 +470,7 @@ export function Board(props: Props) {
             s={s}
             id={id}
             moves={moves ?? []}
+            whole={whole}
             loading={moves === null}
             items={record(c, lang, s, moves ?? [], refusals, transfers)}
             share={<Share c={c} url={shareLink(id, fromLedger)} />}

@@ -19,7 +19,7 @@ The [README](../README.md#what-is-real-and-what-is-simulated) has the ones that 
 - The agent signs a payment on Stellar for a day, because that signature is how the network knows a repeated bill. If the network refuses one, the signature is still good that day: approve that recipient within the day and anyone could send it again, once, inside the limits. So the API keeps the room of a payment that was sent and not seen paid.
 - A thief who takes the agent's key also gets the little XLM that the agent holds for network fees.
 - If a payment on Stellar was sent, never answered, and a day went by, the API refuses to send it again: nobody can say any more whether it was paid.
-- Putting money to work uses up the same daily limit as paying ([what that costs](../README.md#one-limit-and-what-it-costs)). Two separate limits are for the next contract.
+- Putting money to work uses up the same daily limit as paying. In a new demo of 500 dollars the agent invests 400, and until the limit starts again only 100 are left for new bills. So set it for **what you pay in a day, not for what you have**: with 5,000, a team with 60,000 needs two to three and a half weeks to have it all at work, because the agent also keeps room for a payment each day. Two separate limits are for the next contract.
 - `npm audit` warns about axios if you install our SDK, because the official Stellar SDK asks for an exact older version. In this repo the agent uses the corrected one.
 - The dollar price stops new moves. It does not protect money that is already lent out, and Blend can only return what is not lent at that moment.
 - BNB Chain is missing because CCTP does not carry USDC there.

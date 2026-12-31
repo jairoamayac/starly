@@ -139,12 +139,23 @@ export function record(
 const fits = (k: "all" | Kind, x: Item) =>
   k === "all" || (k === "agent" ? x.by === "agent" && x.ok : k === "owner" ? x.by === "owner" : x.kind === k);
 
+/**
+ * What went in and out. The network forgets the record after a week, so once part of it is gone
+ * the sums would be false: then we show what the contract remembers, what went in minus what left.
+ */
+export function totals(moves: Move[], principal: number, whole: boolean) {
+  const sum = (...kinds: Move["kind"][]) =>
+    moves.filter((m) => kinds.includes(m.kind)).reduce((n, m) => n + (m.amount ?? 0), 0);
+  return { put: whole ? sum("deposited", "collected") : principal, taken: sum("withdrawn", "paid") };
+}
+
 export function Activity({
   c,
   lang,
   s,
   items,
   moves,
+  whole,
   loading,
   id,
   share,
@@ -155,6 +166,8 @@ export function Activity({
   s: TreasuryState;
   items: Item[];
   moves: Move[];
+  /** Whether `moves` goes back to the first day. */
+  whole: boolean;
   loading: boolean;
   id: string;
   share: ReactNode;
@@ -164,7 +177,7 @@ export function Activity({
     a = c.activity;
   const [only, setOnly] = useState<"all" | Kind>("all");
   const count = (k: "all" | Kind) => items.filter((x) => fits(k, x)).length;
-  const sum = (k: Move["kind"]) => moves.filter((m) => m.kind === k).reduce((n, m) => n + (m.amount ?? 0), 0);
+  const { put, taken } = totals(moves, s.principal, whole);
   const shown = items.filter((x) => fits(only, x));
   const days = [...new Set(shown.map((x) => dayOf(lang, x.at)))];
   const signer = (x: Item) => ({ agent: a.agent, owner: a.owner, anyone: a.anyone })[x.by];
@@ -204,12 +217,12 @@ export function Activity({
       </div>
       <dl className="ub-figures">
         <div>
-          <dt>{a.put}</dt>
-          <dd>{usd(sum("deposited") + sum("collected"))}</dd>
+          <dt>{whole ? a.put : a.net}</dt>
+          <dd>{usd(put)}</dd>
         </div>
         <div>
-          <dt>{a.taken}</dt>
-          <dd>{usd(sum("withdrawn") + sum("paid"))}</dd>
+          <dt>{whole ? a.taken : a.takenWeek}</dt>
+          <dd>{usd(taken)}</dd>
         </div>
         <div className="gold">
           <dt>{a.earned}</dt>
@@ -220,6 +233,7 @@ export function Activity({
           <dd>{count("refused")}</dd>
         </div>
       </dl>
+      {!whole && <p className="ub-muted">{a.week}</p>}
       <div className="ub-filters" role="group" aria-label={a.title}>
         {(["all", "agent", "owner", "sent", "refused"] as const).map((k) => (
           <button key={k} aria-pressed={only === k} onClick={() => setOnly(k)}>

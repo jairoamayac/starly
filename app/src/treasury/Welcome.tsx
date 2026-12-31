@@ -10,7 +10,7 @@ import { cfg, file, type Rules } from "./store";
 const CODE = "https://github.com/truway-xyz/starly/blob/main/";
 /** Where each promise can be checked. */
 const PROOF = {
-  stop: `${CODE}README.md#we-stole-the-agents-key`,
+  stop: `${CODE}docs/thefts.md`,
   back: "https://stellar.expert/explorer/testnet/tx/45fc2c626429e87b47e9d95c8469a99486fac080519cd08ea1425587b28068d9",
   record: `${CODE}docs/transactions.md`,
 };
