@@ -5,7 +5,7 @@
   </picture></a>
 </p>
 
-<h3 align="center">An agent earns on a company's idle dollars and pays its bills.<br>A Stellar contract decides how much can leave and to whom, and can ask for the supplier's signature on each bill.</h3>
+<h3 align="center">A cross-chain treasury that lives on Stellar: an agent earns on a company's idle dollars and pays its bills on six networks.<br>A Stellar contract decides how much can leave and to whom, and can ask for the supplier's signature on each bill.</h3>
 
 <p align="center">
   <a href="https://jairoamayac.github.io/starly/"><b>Open the app</b></a> ·
@@ -20,7 +20,7 @@
 
 **For companies whose digital dollars wait between one bill and the next.** That money earns almost nothing, somebody sends each payment by hand, and nobody dares to give an agent the keys.
 
-Starly gives the agent the work and not the money. The agent puts idle dollars to earn on Blend and DeFindex, and pays bills on Stellar and five other networks. A Soroban contract holds the dollars and checks every order. The owner can also ask it to pay **only the bills that the supplier signed**, which is the part we did not find anywhere else [together with money that earns](#what-is-new).
+Starly gives the agent the work and not the money. The money lives on Stellar and earns there, on Blend and DeFindex, and the agent pays bills on Stellar, Base, Solana, Arc, Arbitrum and Avalanche. A Soroban contract holds the dollars and checks every order. The owner can also ask it to pay **only the bills that the supplier signed**, which is the part we did not find anywhere else [together with money that earns](#what-is-new).
 
 > Stellar testnet, not audited: do not use it with real funds. Built for Stellar Hacks: Full Orbit, and not submitted to any other hackathon.
 
@@ -50,7 +50,7 @@ cd starly/app && npm ci && npm run dev     # http://localhost:5173
 ```
 
 1. **Open a demo treasury.** In about half a minute your browser creates test accounts, deploys your own contract and deposits test dollars.
-2. **Put it to work.** The agent compares rates and moves money to the best place allowed. The one that pays most, the old version of Blend, starts switched off: [its safety reserve was drained](https://lumenloop.com/news/comet-blnd-usdc-lp-incident-post-mortem) in August.
+2. **Put it to work.** The agent compares Blend and a DeFindex vault, the two places a new treasury allows, and moves money to the one that pays more. [The risk of lending](docs/limits.md).
 3. **Let it pay a bill.** One press gives it a bill of 20 dollars. It pays on Base and you get the proof.
 4. **Try to break a rule.** Four forbidden orders, signed with the agent's key, as a thief would. The network rejects each one and gives you the link.
 5. **Be the thief again**, with the lock of signed bills on: a made-up bill is refused.
