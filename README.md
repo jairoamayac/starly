@@ -40,7 +40,7 @@ Starly lets the agent do both jobs: it puts the idle dollars to work and pays th
 | | What you can check | What is still missing |
 |---|---|---|
 | **Working product**, 30 | [Open a demo](https://jairoamayac.github.io/starly/) and follow the [steps](#how-to-run). Or do not trust this page: [a clean machine on GitHub](https://github.com/jairoamayac/starly/actions/runs/52924065385) did eleven full runs on testnet, ran the agent with no page open, pressed the whole app in a real browser and asked each network about every transaction we link | An audit and mainnet |
-| **Innovation**, 25 | A company's bill that is paid only with **the supplier's signature**, made with the wallet where they get paid, on Stellar or on four other networks, while the rest of the money earns. We did not find that anywhere, and [we say who did each part first](docs/prior-art.md) | No real supplier has signed a bill yet |
+| **Innovation**, 25 | A company's bill that is paid only with **the supplier's signature**, made with the wallet where they get paid, on Stellar or on four other networks, while the rest of the money earns. We did not find the two together anywhere, last searched on 31 December. Each part had been done before: suppliers already approved bills from their Stellar account in Clear to Pay, and [we say who did what first](docs/prior-art.md) | No real supplier has signed a bill yet |
 | **Market fit**, 25 | [Two companies willing to use it](#business-model-and-market), [the problem](#the-problem) with its sources, a price compared with the closest products, and [the numbers](docs/market.md) with the evidence against us | Nobody has moved real money with it or paid for it yet |
 | **Code quality**, 20 | Every rule of the contract has a test that breaks it, [thousands of random orders](contracts/policy-treasury/src/test.rs) cannot break any, a payment is [cut at every step](agent/src/treasury/trip.test.ts), and a test keeps the [design](docs/architecture.md) from drifting | [We start the testnet runs by hand](.github/workflows/testnet.yml). The code of our [first module](docs/bridge.md) is still here, apart |
 
@@ -119,7 +119,7 @@ Asking for a signature is not our idea. The five closest contracts on Stellar:
 | [Clear to Pay](https://github.com/joezzy-web3/ctp-stellar), in this event | One order at a time, with its money locked, on Stellar | The supplier, with their account on Stellar |
 | **Starly, with the lock on** | A company's bills, on Stellar and four other networks | **The supplier**, with the wallet they already have and where they get paid |
 
-The signature does not prove that the work was done. And what we did not find is only [a search, of 29 December 2026](docs/prior-art.md#a-bill-that-only-the-supplier-can-sign), not a proof.
+On Stellar that wallet has to be Varial or Hana today: of the ones our page offers, only those two can sign a bill. The signature does not prove that the work was done. And what we did not find is only [a search, last done on 31 December 2026](docs/prior-art.md#a-bill-that-only-the-supplier-can-sign), not a proof.
 
 ## Business model and market
 

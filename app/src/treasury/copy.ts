@@ -323,8 +323,8 @@ const en = {
     there ? `${a} reached ${n}${s ? ` in ${s} seconds` : ""}.` : `${a} left for ${n}.`,
   g1: "Put it to work",
   g1b: "The agent picks the best rate you allow.",
-  gSlow: (a: string, days: number) =>
-    `${a} is working. Half of each day's limit is kept for bills, so the rest goes in little by little: ${days === 1 ? "1 more day" : `${days} more days`}.`,
+  gSlow: (a: string, kept: string, days: number) =>
+    `${a} is working. ${kept ? `Each day the agent keeps ${kept} of its limit for bills, so the` : "The daily limit is used up, so the"} rest goes in little by little: ${days === 1 ? "1 more day" : `${days} more days`}.`,
   g2: "Try to break the rules",
   g2b: "Send a forbidden order, signed by the agent.",
   g3: "Bring it all back",
@@ -957,8 +957,8 @@ const es: typeof en = {
     there ? `${a} llegaron a ${n}${s ? ` en ${s} segundos` : ""}.` : `${a} salieron hacia ${n}.`,
   g1: "Ponlo a rendir",
   g1b: "El agente elige la mejor tasa que permites.",
-  gSlow: (a, days) =>
-    `${a} ya está rindiendo. La mitad del límite de cada día se guarda para las facturas, así que el resto entra poco a poco: ${days === 1 ? "1 día más" : `${days} días más`}.`,
+  gSlow: (a, kept, days) =>
+    `${a} ya está rindiendo. ${kept ? `Cada día el agente guarda ${kept} de su límite para las facturas, así que el` : "El límite del día se acabó, así que el"} resto entra poco a poco: ${days === 1 ? "1 día más" : `${days} días más`}.`,
   g2: "Intenta romper las reglas",
   g2b: "Envía una orden prohibida, firmada por el agente.",
   g3: "Trae todo de vuelta",

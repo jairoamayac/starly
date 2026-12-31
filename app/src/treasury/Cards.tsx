@@ -44,7 +44,7 @@ export function Guide({
   canPay: boolean;
   onPay: () => void;
   /** What is working and in how many days the rest will be, while the daily limit holds some of it back. */
-  slow?: { now: number; days: number };
+  slow?: { now: number; kept: number; days: number };
   /** Where the other forbidden orders are. */
   onOthers?: () => void;
   /** Whether the agent already needs the supplier's signature. */
@@ -129,7 +129,7 @@ export function Guide({
               <small>{c.stepN(i + 1)}</small>
               <b>{h}</b>
               {i === now && <p>{p}</p>}
-              {i === 0 && ok[0] && slow && <p>{c.gSlow(usd(slow.now), slow.days)}</p>}
+              {i === 0 && ok[0] && slow && <p>{c.gSlow(usd(slow.now), slow.kept ? usd(slow.kept) : "", slow.days)}</p>}
               {i === 1 && first && (
                 <p>
                   {c.gPaid(usd(first.amount), networkOf(first.net).name, first.stage === "arrived", first.seconds)}{" "}

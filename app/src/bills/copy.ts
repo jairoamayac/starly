@@ -120,7 +120,7 @@ const en = {
     noWallet:
       "There is no wallet in this browser. On a phone, open this same link inside your wallet's own browser, like the one in MetaMask.",
     noStellar:
-      "There is no wallet in this browser that can sign a bill on Stellar, like Varial or Hana. With the test one you see how it works.",
+      "To sign a bill on Stellar you need Varial or Hana in this browser. Albedo, LOBSTR, Rabet and xBull cannot do it yet. With the test one you see how it works.",
     with: (wallet: string) => `Sign with ${wallet}`,
     test: "Sign with a test wallet",
     testNote: "The test wallet is made here and stays in this browser. It only ever holds test money.",
@@ -295,7 +295,7 @@ const es: typeof en = {
     noWallet:
       "En este navegador no hay una billetera. En el celular, abre este mismo enlace dentro del navegador de tu billetera, como el de MetaMask.",
     noStellar:
-      "En este navegador no hay una billetera que pueda firmar una factura en Stellar, como Varial o Hana. Con la de prueba ves cómo funciona.",
+      "Para firmar una factura en Stellar necesitas Varial o Hana en este navegador. Albedo, LOBSTR, Rabet y xBull todavía no pueden. Con la de prueba ves cómo funciona.",
     with: (wallet) => `Firmar con ${wallet}`,
     test: "Firmar con una billetera de prueba",
     testNote: "La billetera de prueba se crea aquí y se queda en este navegador. Solo tiene dinero de prueba.",

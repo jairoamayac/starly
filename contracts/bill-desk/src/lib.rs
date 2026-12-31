@@ -15,7 +15,7 @@
 //!   here whoever gets paid gives it.
 //! * The supplier has to be someone the owner approved in the treasury. The desk asks it each time.
 //!
-//! There is no owner here and nothing to change: to stop using it, the owner turns the place off.
+//! There is no owner here and nothing to change: the owner stops it by pausing, or taking the money back.
 #![no_std]
 
 use soroban_sdk::{

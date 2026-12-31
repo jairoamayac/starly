@@ -69,9 +69,10 @@ export function Board(props: Props) {
   const two = !!people && people.needs > 1,
     safe = !!people && twoToMove(people);
   const working = s.total - s.idle >= 0.005 ? s.total - s.idle : 0; // ignore dust
-  // What is still free to work, and what each day's limit lets out for it: `decide` keeps the other half for bills.
+  // What is still free to work, what `decide` keeps of each day's limit for bills, and what is left of it to invest.
   const rest = s.idle - s.minIdle,
-    aDay = s.cap - (s.payees.some((p) => p.allowed) ? Math.min(s.maxPayment, s.cap / 2) : 0);
+    kept = s.payees.some((p) => p.allowed) ? Math.min(s.maxPayment, s.cap / 2) : 0,
+    aDay = s.cap - kept;
   const err = (...at: Busy[]) =>
     error &&
     at.includes(error.at) && (
@@ -173,7 +174,10 @@ export function Board(props: Props) {
                   attempts={attempts}
                   onOthers={() => onTab!("rules")}
                   slow={
-                    !s.paused && rest > working && aDay > 0 ? { now: working, days: Math.ceil(rest / aDay) } : undefined
+                    // Not until the money that just went in shows: "0 is working" would be false.
+                    !s.paused && working >= 0.01 && rest > working && aDay > 0
+                      ? { now: working, kept, days: Math.ceil(rest / aDay) }
+                      : undefined
                   }
                   canStart={plan.do !== "wait" || s.paused}
                   canPay={!!payee && !s.paused && !s.gate}

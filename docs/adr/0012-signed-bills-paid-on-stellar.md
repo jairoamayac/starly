@@ -26,7 +26,8 @@ The agent does it in two transactions: it puts on the desk what the bill needs, 
 - **Good**: The lock works on the network that this project is for. No code of ours checks a signature here: Stellar does, with the rules of each account. The treasury and the gate stay the same, byte for byte. The desk has no owner, and nothing in it can change.
 - **Good**: A stolen key can put money on the desk, up to the daily limit, and not take it out. The agent brings back what no signed bill took.
 - **Bad**: Two transactions for each bill, and one more order for the owner when they turn the lock on. A treasury that had the lock before has no desk: turning it off and on adds one.
-- **Bad**: The page reads only the signature of an account that signs with one key. The contract accepts any Stellar account, also one with several signers or a contract. And only some wallets can sign such an entry: of those in our list, Varial and Hana.
+- **Bad**: The page reads only the signature of an account that signs with one key. The desk accepts a normal Stellar account, also one with several signers, and refuses a supplier whose address is a contract, like a smart wallet: the treasury approves accounts by their key. And only some wallets can sign such an entry: of those in our list, Varial and Hana.
+- **Bad**: `pay` does not ask if the owner switched the desk off. Money already on it can still go to an approved supplier who signed. Pausing the treasury, or bringing the money back, does stop it.
 - Suppliers on Solana and purchases with x402 are still outside: with the lock on, the owner pays those.
 
 ## How we know it still holds
