@@ -1,5 +1,6 @@
 /** Dollars from the treasury to another network: the form, and the trip step by step. */
 import { useEffect, useState, type ReactNode } from "react";
+import { amountOf } from "./amount";
 import { NETWORKS, networkOf, throwaway, validAddress, type NetworkId } from "../../../agent/src/treasury/crosschain";
 import type { Copy } from "./copy";
 import { short } from "./copy";
@@ -45,7 +46,7 @@ export function Send({
   const to_ = networkOf(id),
     l = c.send;
   const top = Math.floor(ready * 100) / 100,
-    amount = Number(text);
+    amount = amountOf(text);
 
   useEffect(() => {
     let live = true;

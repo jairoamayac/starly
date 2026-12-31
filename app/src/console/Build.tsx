@@ -4,6 +4,7 @@
  * routes, so neither can promise something the other does not do.
  */
 import { useEffect, useRef, useState } from "react";
+import { amountOf } from "../treasury/amount";
 import spec from "../../../agent/openapi.json";
 import { REFUSALS } from "../../../agent/src/treasury/core";
 import { STELLAR, networkOf, throwaway, validAddress } from "../../../agent/src/treasury/crosschain";
@@ -71,8 +72,8 @@ export function Try({ c, lang, id, canMove, view, reload, onNew }: Ctx) {
         : people[Number(who)]
           ? { network: people[Number(who)].network as NetworkId, to: people[Number(who)].to }
           : { network: "base" as NetworkId, to: "0x…" };
-  const payment = { network: target.network, to: target.to, amount: Number(amount.replace(",", ".")), reference };
-  const holding = Number(hold.replace(",", ".")) || 0;
+  const payment = { network: target.network, to: target.to, amount: amountOf(amount), reference };
+  const holding = amountOf(hold) || 0;
   const moves = MOVES.includes(call),
     blocked = moves && !canMove;
   const line: Record<CallId, string> = {

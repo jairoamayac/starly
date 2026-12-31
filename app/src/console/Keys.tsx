@@ -4,6 +4,7 @@ import { CAN, type Can } from "../../../agent/src/treasury/keys";
 import { networkOf } from "../../../agent/src/treasury/crosschain";
 import { NETWORK_IDS, type NetworkId } from "../../../agent/src/treasury/sdk";
 import { NetworkLogo } from "../treasury/networks";
+import { typed } from "../treasury/amount";
 import { ask, home, onServer, type Key, type Usage as Used } from "./service";
 import { By, Copier, Field, Head, Part, Spin, Tile, ago, toLimit, useJob, useRead, type Ctx } from "./ui";
 
@@ -209,8 +210,9 @@ function Form({
   const [name, setName] = useState(from?.name ?? ""),
     [can, setCan] = useState<Can[]>(from?.can ?? PRESETS.pay);
   const [nets, setNets] = useState<NetworkId[]>(from?.networks ?? (has.length ? has : ["stellar"]));
-  const [max, setMax] = useState(from ? `${from.maxPayment ?? ""}` : "50"),
-    [daily, setDaily] = useState(from ? `${from.daily ?? ""}` : "200"),
+  const fill = (n?: number | null) => (n == null ? "" : typed(n));
+  const [max, setMax] = useState(from ? fill(from.maxPayment) : "50"),
+    [daily, setDaily] = useState(from ? fill(from.daily) : "200"),
     [minute, setMinute] = useState(`${from?.perMinute ?? 60}`);
   const [expiry, setExpiry] = useState(from ? "keep" : "never");
   const flip = <T,>(all: readonly T[], list: T[], v: T) =>

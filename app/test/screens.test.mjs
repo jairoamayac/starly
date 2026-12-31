@@ -45,6 +45,32 @@ before(async () => {
 });
 after(() => vite.close());
 
+test("an amount means the same typed in English or in Spanish", async () => {
+  const { amountOf, typed } = await vite.ssrLoadModule("/src/treasury/amount.ts");
+  for (const [text, n] of [
+    ["40", 40],
+    ["12.5", 12.5],
+    ["12,50", 12.5],
+    ["0.001", 0.001],
+    ["0,5", 0.5],
+    ["1,200", 1200],
+    ["1.200", 1200],
+    ["12,000", 12000],
+    ["1,200.50", 1200.5],
+    ["1.200,50", 1200.5],
+    ["$ 1,234,567", 1234567],
+    ["1234.567", 1234.567],
+  ])
+    assert.equal(amountOf(text), n, text);
+  for (const text of ["", "abc", "-5", "1,200,50", "1.2.3", "1e3", "12,0000,000", "0x10"])
+    assert.ok(Number.isNaN(amountOf(text)), text);
+  // A limit that nobody can read is refused. It must never travel as "no limit".
+  const { toLimit } = await vite.ssrLoadModule("/src/console/ui.tsx");
+  assert.deepEqual(["", "0", "1,200", "abc"].map(toLimit), [null, 0, 1200, "abc"]);
+  // What the page itself writes in a field reads back as the same number.
+  for (const n of [500, 0.995, 1.005, 100.125, 1234.5, 12.3456789]) assert.equal(amountOf(typed(n)), n);
+});
+
 /** What a person reads: the text of the screen, without the marks. */
 const read = (screen, props) =>
   html(react.createElement(screen, props))

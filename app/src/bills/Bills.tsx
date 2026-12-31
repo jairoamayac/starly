@@ -3,6 +3,7 @@
  * After that they can play the three parts: the supplier who signs, the agent and the thief.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { amountOf } from "../treasury/amount";
 import { Refused } from "../../../agent/src/treasury/core";
 import { Hop } from "../treasury/brand";
 import { COPY, money, reasonIn, type Lang } from "../treasury/copy";
@@ -147,7 +148,7 @@ export default function Bills({ lang }: { lang: Lang }) {
 
   const again = () => run("again", async () => patch({ again: await lab.scamAgain(now.current!) }));
 
-  const n = Number(amount.replace(",", ".")),
+  const n = amountOf(amount),
     fine = n >= 1 && n <= lab.MOST,
     bill = l?.bill,
     paid = bill && l.paid.find((p) => p.number === bill.number),

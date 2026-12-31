@@ -6,6 +6,7 @@ import { NETWORK_IDS, type NetworkId, type OwnerAction, type View } from "../../
 import { pct, reasonIn } from "../treasury/copy";
 import { cfg, noteOf } from "../treasury/store";
 import { NetworkLogo } from "../treasury/networks";
+import { typed } from "../treasury/amount";
 import { Bars, Calls, fortnight } from "./Keys";
 import { ask, home, rename, type Key, type Net, type Usage } from "./service";
 import { Texture } from "./Texture";
@@ -492,7 +493,7 @@ function Network({
       await saved();
     });
   const some = people.some((p) => p.allowed),
-    shown = (v: string | null, now?: number | null) => v ?? `${now ?? ""}`;
+    shown = (v: string | null, now?: number | null) => v ?? (now == null ? "" : typed(now));
   return (
     <li className={`ub-card ub-spot ${net?.on === false ? "is-off" : ""}`}>
       <div className="ub-between">

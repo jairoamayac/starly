@@ -126,8 +126,11 @@ const en = {
       "To sign a bill on Stellar you need Varial or Hana in this browser. Albedo, LOBSTR, Rabet and xBull cannot do it yet. With the test one you see how it works.",
     with: (wallet: string) => `Sign with ${wallet}`,
     email: "Sign with my email",
+    as: (email: string) => `Sign as ${email || "you"}`,
+    otherEmail: "Use another email",
+    seeMine: "See what I was paid",
     emailNote:
-      "You do not need a wallet: with your email we open the account where you get paid. A wallet is safer, because whoever reads your email could sign for you.",
+      "You do not need a wallet: with your email we open the account where you get paid. From here you send the money to another account on Stellar, not to a bank yet. A wallet is safer: whoever reads your email could sign for you.",
     test: "Sign with a test wallet",
     testNote: "The test wallet is made here and stays in this browser. It only ever holds test money.",
     no: "You said no in your wallet, so nothing was signed",
@@ -153,11 +156,12 @@ const en = {
   },
   /** For a supplier who signs with an email: their money, and the way out. */
   purse: {
-    h: "What you were paid",
-    account: (email: string) => `In the account of ${email || "your email"}:`,
+    h: "The money in your account",
+    account: (email: string) =>
+      `What you are paid on Stellar arrives here, in the account of ${email || "your email"}:`,
     to: "Send it to another account on Stellar",
     amount: "How much (empty: all)",
-    send: "Send it",
+    send: (a: string) => `Send ${a || "it"}`,
     sending: "Sending…",
     sent: (a: string, to: string) => `${a} went to ${to}.`,
     badTo: "Write another account on Stellar. It starts with G",
@@ -169,6 +173,9 @@ const en = {
   ask: {
     h: "Ask a supplier for a signed bill",
     lead: `Send them this link. They write the bill, sign it${hasEmail ? " with their email or their wallet" : ""}, and send you a link back.`,
+    leadOff: "Send them this link. They write the bill, sign it with their wallet and send you a link back.",
+    offNote: `${hasEmail ? "To let them sign with only an email" : "To pay them on Stellar"}, and to have the contract check each signature, the lock of signed bills has to be on:`,
+    offGo: "turn it on",
     company: "Your company's name, as they will read it",
     copy: "Copy the link for them",
     try: "Try it as the supplier",
@@ -182,6 +189,7 @@ const en = {
       `The signature is from ${who}, who you already approved. Nobody changed the bill on the way.`,
     fresh: (a: string) =>
       `It is the first bill signed by ${a}. Ask your supplier if that is their address, by phone or in person. You approve them once.`,
+    mail: "If they sign with an email, whoever gets into their mail could sign too. If the amount looks odd, call them.",
     double: (name: string, was: string, now: string) =>
       `Careful. You already approved ${name}, at ${was}. This bill comes from ${now}. A known name with a new address is how fake bills work. Call them, at the number you already had.`,
     sure: "I called, and it is them. Approve and pay",
@@ -319,8 +327,11 @@ const es: typeof en = {
       "Para firmar una factura en Stellar necesitas Varial o Hana en este navegador. Albedo, LOBSTR, Rabet y xBull todavía no pueden. Con la de prueba ves cómo funciona.",
     with: (wallet) => `Firmar con ${wallet}`,
     email: "Firmar con mi correo",
+    as: (email) => `Firmar como ${email || "tú"}`,
+    otherEmail: "Usar otro correo",
+    seeMine: "Ver lo que me pagaron",
     emailNote:
-      "No necesitas una billetera: con tu correo te abrimos la cuenta donde te pagan. Una billetera es más segura, porque quien lea tu correo podría firmar por ti.",
+      "No necesitas una billetera: con tu correo te abrimos la cuenta donde te pagan. Desde aquí envías el dinero a otra cuenta de Stellar, todavía no a un banco. Una billetera es más segura: quien lea tu correo podría firmar por ti.",
     test: "Firmar con una billetera de prueba",
     testNote: "La billetera de prueba se crea aquí y se queda en este navegador. Solo tiene dinero de prueba.",
     no: "Dijiste que no en tu billetera, así que no se firmó nada",
@@ -344,11 +355,11 @@ const es: typeof en = {
     elsewhereLead: "Abre el enlace donde la empresa tiene su tesorería, o pégalo allá, en Enviar.",
   },
   purse: {
-    h: "Lo que te pagaron",
-    account: (email) => `En la cuenta de ${email || "tu correo"}:`,
+    h: "El dinero de tu cuenta",
+    account: (email) => `Aquí llega lo que te pagan en Stellar, a la cuenta de ${email || "tu correo"}:`,
     to: "Enviarlo a otra cuenta de Stellar",
     amount: "Cuánto (vacío: todo)",
-    send: "Enviarlo",
+    send: (a) => `Enviar ${a}`.trim(),
     sending: "Enviando…",
     sent: (a, to) => `${a} llegaron a ${to}.`,
     badTo: "Escribe otra cuenta de Stellar. Empieza por G",
@@ -359,6 +370,9 @@ const es: typeof en = {
   ask: {
     h: "Pídele a un proveedor una factura firmada",
     lead: `Envíale este enlace. Escribe la factura, la firma${hasEmail ? " con su correo o su billetera" : ""} y te devuelve otro enlace.`,
+    leadOff: "Envíale este enlace. Escribe la factura, la firma con su billetera y te devuelve otro enlace.",
+    offNote: `${hasEmail ? "Para que pueda firmar solo con un correo" : "Para pagarle en Stellar"}, y para que el contrato revise cada firma, el candado de facturas firmadas tiene que estar encendido:`,
+    offGo: "encenderlo",
     company: "El nombre de tu empresa, como lo va a leer",
     copy: "Copiar el enlace para el proveedor",
     try: "Probarlo como el proveedor",
@@ -371,6 +385,7 @@ const es: typeof en = {
     known: (who) => `La firma es de ${who}, que ya aprobaste. Nadie cambió la factura en el camino.`,
     fresh: (a) =>
       `Es la primera factura que firma ${a}. Pregúntale a tu proveedor si esa es su dirección, por teléfono o en persona. Lo apruebas una sola vez.`,
+    mail: "Si firma con un correo, quien entre a ese correo también podría firmar. Si el monto te parece raro, llama a tu proveedor.",
     double: (name, was, now) =>
       `Cuidado. Ya aprobaste a ${name}, en ${was}. Esta factura viene de ${now}. Un nombre conocido con una dirección nueva es como funcionan las facturas falsas. Llama a tu proveedor, al número que ya tenías.`,
     sure: "Llamé y sí es mi proveedor. Aprobar y pagar",

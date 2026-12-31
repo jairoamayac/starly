@@ -1,10 +1,11 @@
 /** The company's side: ask a supplier for a signed bill, and hand the one that comes back to the agent. */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { askLink, readBill, signedBy } from "../../../agent/src/treasury/bill";
 import { addressOf, payeeKey } from "../../../agent/src/treasury/crosschain";
 import type { TreasuryState } from "../../../agent/src/treasury/core";
 import type { Bill } from "../../../agent/src/treasury/rules";
 import { Share } from "../treasury/Cards";
+import { hasEmail } from "../treasury/account";
 import { COPY, money, type Lang } from "../treasury/copy";
 import type { NewPayee } from "../treasury/Pay";
 import { BILLS } from "./copy";
@@ -26,6 +27,9 @@ export function Signed({
   onApprove,
   onPay,
   onDone,
+  onLock,
+  locking,
+  error,
   onRules,
 }: {
   lang: Lang;
@@ -41,6 +45,10 @@ export function Signed({
   onApprove: (p: NewPayee) => Promise<boolean>;
   onPay: (b: Bill) => void;
   onDone: () => void;
+  /** Turns the lock on from here: without it, a supplier has no place on Stellar where they get paid. */
+  onLock: () => void;
+  locking: boolean;
+  error?: ReactNode;
   onRules: () => void;
 }) {
   const c = BILLS[lang],
@@ -119,6 +127,7 @@ export function Signed({
               </label>
             </>
           )}
+          {got.bill.desk && hasEmail && <p className="ub-muted">{l.mail}</p>}
           <button
             className={`ub-btn full ${double ? "" : "gold"}`}
             disabled={busy || (payee ? !payee.allowed : !label)}
@@ -141,7 +150,7 @@ export function Signed({
       ) : (
         <>
           <h2>{l.h}</h2>
-          <p className="ub-muted">{l.lead}</p>
+          <p className="ub-muted">{s.gate && s.desk?.on ? l.lead : l.leadOff}</p>
           <label className="ub-field">
             <span>{l.company}</span>
             <div>
@@ -160,6 +169,15 @@ export function Signed({
               {l.try}
             </a>
           </div>
+          {!s.gate && (
+            <p className="ub-muted">
+              {l.offNote}{" "}
+              <button className="ub-inline" disabled={busy} onClick={onLock}>
+                {locking ? COPY[lang].saving : l.offGo}
+              </button>
+            </p>
+          )}
+          {error}
           <label className="ub-field">
             <span>{l.paste}</span>
             <div>

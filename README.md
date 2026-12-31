@@ -119,7 +119,7 @@ Asking for a signature is not our idea. The five closest contracts on Stellar:
 | [Clear to Pay](https://github.com/joezzy-web3/ctp-stellar), in this event | One order at a time, with its money locked, on Stellar | The supplier, with their account on Stellar |
 | **Starly, with the lock on** | A company's bills, on Stellar and four other networks | **The supplier**, with the wallet they already have and where they get paid |
 
-On Stellar the supplier does not need a wallet: they sign with an email, through Privy, and take the money out from the same page. It is easier and less safe, because whoever reads their mail could sign as them. Of the wallets that our page offers, only Varial and Hana can sign a bill today. The signature does not prove that the work was done. And what we did not find is only [a search, last done on 31 December 2026](docs/prior-art.md#a-bill-that-only-the-supplier-can-sign), not a proof.
+On Stellar the supplier does not need a wallet: they sign with an email, through Privy, and from the same page they send the money to another Stellar account that already accepts these dollars. Not to a bank yet, nor to an exchange that asks for a memo. It is easier and less safe, because whoever reads their mail could sign as them. It is also new, and [not tried yet with a real mailbox](#what-is-real-and-what-is-simulated). Of the wallets that our page offers, only Varial and Hana can sign a bill today. The signature does not prove that the work was done. And what we did not find is only [a search, last done on 31 December 2026](docs/prior-art.md#a-bill-that-only-the-supplier-can-sign), not a proof.
 
 ## Business model and market
 
@@ -205,7 +205,7 @@ Each treasury is a project in [the console](https://jairoamayac.github.io/starly
 | | |
 |---|---|
 | **Real, on testnet** | The contract, every move and refusal, Circle's CCTP and each delivery, Blend and DeFindex, the Reflector price, the x402.org facilitator, and a purchase from the Stellar Foundation's own x402 service |
-| **Simulated** | The money is test money, and its rates say nothing about mainnet. Suppliers and bills are examples. In `npm run x402:e2e` the service that sells is ours, so that it can misbehave |
+| **Simulated** | The money is test money, and its rates say nothing about mainnet. Suppliers and bills are examples. In our tests, the supplier who signs with an email uses a stand-in for Privy, and nobody has paid such a bill yet with a real mailbox. In `npm run x402:e2e` the service that sells is ours, so that it can misbehave |
 | **Only on testnet** | Blend's test dollar and Circle's test dollar are different tokens, so our [exchange](contracts/test-exchange) swaps them one to one inside the payment. On mainnet both are the same USDC and this step is off |
 
 **Limits today.** Not audited. One agent at a time. A demo keeps its throwaway keys in your browser. A treasury approves up to 16 recipients in its whole life, and the contract cannot be upgraded. The limits of an API key are checked by the API, not by the contract. The dollar price stops new moves, and does not protect money that is already lent out. [All of them](docs/limits.md), with how to get the same bytes from the code.

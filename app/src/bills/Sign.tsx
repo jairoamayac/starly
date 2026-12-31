@@ -3,6 +3,7 @@
  * goes back in another one. There is no server in between, and the page never sees their key.
  */
 import { useEffect, useMemo, useState } from "react";
+import { amountOf } from "../treasury/amount";
 import { SIGNERS, billLink, readAsk, readBill, type Sent } from "../../../agent/src/treasury/bill";
 import { STELLAR, type NetworkId } from "../../../agent/src/treasury/crosschain";
 import { billNumber } from "../../../agent/src/treasury/rules";
@@ -16,7 +17,7 @@ import { hasEmail } from "../treasury/account";
 import type { Wallet } from "../treasury/wallets";
 import { askWallet, connect, hasWallet, myTestWallet, signWithKey, whoSigned } from "./signer";
 import { Purse } from "./Purse";
-import { mine, ready, signBill } from "./stellar";
+import { comeIn, mine, ready, signBill } from "./stellar";
 import "./bills.css";
 
 const month = () => Math.floor(Date.now() / 1000) + 30 * 86_400;
@@ -42,7 +43,12 @@ export default function Sign({ lang, link }: { lang: Lang; link: string }) {
     [made, setMade] = useState<(Sent & { signer: string }) | null>(null),
     // Whoever signed with an email finds their money here when they open the company's link again.
     [me, setMe] = useState(mine.get);
-  const purse = me && <Purse key={me.address} lang={lang} who={me} onForget={() => setMe(null)} />;
+  const purse = me && <Purse key={me.address} lang={lang} who={me} onForget={() => setMe(null)} />,
+    forget = () =>
+      mine.forget().then(
+        () => setMe(null),
+        () => setMe(null),
+      );
 
   const home = net === "stellar";
   useEffect(() => {
@@ -82,7 +88,7 @@ export default function Sign({ lang, link }: { lang: Lang; link: string }) {
     );
 
   const company = ask.company || c.bill.company,
-    n = Math.round(Number(amount.replace(",", ".")) * 100) / 100,
+    n = Math.round(amountOf(amount) * 100) / 100,
     label = billNumber(number),
     network = nets.find((x) => x.id === net)!;
   /**
@@ -95,7 +101,7 @@ export default function Sign({ lang, link }: { lang: Lang; link: string }) {
       : hasWallet()
         ? [{ id: "own", name: c.supplier.own }]
         : [],
-    email: Way[] = home && hasEmail ? [{ id: "email", name: l.email, wallet: "email" }] : [],
+    email: Way[] = home && hasEmail ? [{ id: "email", name: me ? l.as(me.email) : l.email, wallet: "email" }] : [],
     test: Way = { id: "test", name: l.test },
     ways = here ? [...wallets, test, ...email] : [...wallets, ...email, test];
   const sign = async (how: string, wallet?: Way["wallet"]) => {
@@ -128,6 +134,16 @@ export default function Sign({ lang, link }: { lang: Lang; link: string }) {
       setError(code === 4001 || code === -4 ? l.no : message);
     } finally {
       setBusy(null);
+    }
+  };
+  /** They signed from another computer, and here they only want to see what they have. */
+  const seeMine = async () => {
+    setError("");
+    try {
+      await comeIn();
+      setMe(mine.get());
+    } catch (e) {
+      setError((e as Error).message); // empty: they closed the window
     }
   };
   const back = made && billLink(made);
@@ -225,9 +241,15 @@ export default function Sign({ lang, link }: { lang: Lang; link: string }) {
                   {busy === w.id ? c.supplier.signing : w.name}
                 </button>
               ))}
-              {!wallets.length && (
-                <p className="ub-muted">{!home ? l.noWallet : hasEmail ? l.emailNote : l.noStellar}</p>
+              {!!email.length && (
+                <p className="ub-muted">
+                  {l.emailNote}{" "}
+                  <button className="ub-inline" type="button" disabled={!!busy} onClick={me ? forget : seeMine}>
+                    {me ? l.otherEmail : l.seeMine}
+                  </button>
+                </p>
               )}
+              {!wallets.length && !email.length && <p className="ub-muted">{home ? l.noStellar : l.noWallet}</p>}
               <small>{l.testNote}</small>
             </form>
           )}

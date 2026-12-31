@@ -10,6 +10,7 @@ import {
   validAddress,
   type NetworkId,
 } from "../../../agent/src/treasury/crosschain";
+import { amountOf } from "./amount";
 import type { Payee, TreasuryState } from "../../../agent/src/treasury/core";
 import { billNumber, dayOf, daysLeft, earnsWaiting, sameBill, type Bill } from "../../../agent/src/treasury/rules";
 import { reasonIn, short, type Copy, type Lang } from "./copy";
@@ -82,7 +83,7 @@ export function Pay({
   const on = s.payees.filter((p) => p.allowed && networkByDomain(p.domain));
   const chosen = on.find((p) => payeeKey(p) === who) ?? on[0];
   const net = chosen && networkByDomain(chosen.domain);
-  const amount = Math.floor(Number(text) * 100) / 100;
+  const amount = Math.floor(amountOf(text) * 100) / 100;
   const days = daysLeft({ payOn }),
     wait = days > 0 && amount > 0 ? earnsWaiting(s, amount, days) : null;
   const reference = ref ?? `INV-${String(paid + bills.length + 1).padStart(3, "0")}`;

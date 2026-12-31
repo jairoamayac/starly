@@ -615,7 +615,22 @@ async function walk(device, { lang, width, height, theme }, part) {
         "document.querySelector('.ub-worst div:nth-child(2) dd').innerText.match(/[1-9]/)",
       );
       await shot("lock-off");
-      await press(".ub-lock .ub-btn.gold");
+      // The phone turns it on from where the bill is asked for. With it off, the page does not promise an email there.
+      if (device === "phone") {
+        await tab("Send", "Enviar");
+        say(
+          !(await see("/correo|email/.test(document.querySelector('.ub-asked h2 + p').innerText)")),
+          "with the lock off, nobody is told that a supplier can sign with an email",
+        );
+        await shot("ask-off");
+        await press(".ub-asked .ub-inline", T("turn it on", "encenderlo"));
+        await until(
+          "the lock turns on from there",
+          `${T("/with their email/", "/con su correo/")}.test(document.querySelector('.ub-asked h2 + p').innerText)`,
+          60,
+        );
+        await tab("Rules", "Reglas");
+      } else await press(".ub-lock .ub-btn.gold");
       await until(
         "with the lock on, the stolen key takes out nothing",
         "document.querySelector('.ub-lock.lilac') && !document.querySelector('.ub-worst div:nth-child(2) dd').innerText.match(/[1-9]/) && !document.querySelector('.ub-spin')",
@@ -728,6 +743,12 @@ async function walk(device, { lang, width, height, theme }, part) {
         const paidTo = await see(`${saved}.transfers[0].to`);
         await see(`location.href = ${JSON.stringify(ask)}`);
         await type(".ub-sign label:nth-of-type(1) input", "Taller Sur");
+        await type(".ub-sign .ub-fields label:nth-child(1) input", T("1,200", "1.200"));
+        await until(
+          "a thousand is a thousand",
+          "/1[.,]200[.,]00/.test(document.querySelector('.ub-bill').innerText)",
+          5,
+        );
         await type(".ub-sign .ub-fields label:nth-child(1) input", "20");
         await type(".ub-sign .ub-fields label:nth-child(2) input", "ts-1");
         await press(".ub-sign .ub-btn", T("Sign with my email", "Firmar con mi correo"));
@@ -744,7 +765,8 @@ async function walk(device, { lang, width, height, theme }, part) {
         );
         say(!(await see("!!document.querySelector('.ub-sign .ub-err')")), "and it is not an error");
         await press(".ub-sign .ub-btn", T("Sign with my email", "Firmar con mi correo"));
-        await signIn(`supplier-${Date.now()}@example.com`);
+        const email = `supplier-${Date.now()}@example.com`;
+        await signIn(email);
         await until("a supplier signs with an email, without a wallet", signedIt, 60);
         await shot("email-signed");
         await fits("with their money");
@@ -762,6 +784,22 @@ async function walk(device, { lang, width, height, theme }, part) {
           30,
         );
         await shot("purse");
+        // On another computer nothing is kept, and the same email finds the same money.
+        await press(".ub-sign .ub-inline", T("Use another email", "Usar otro correo"));
+        await until("the page forgets them", "!document.querySelector('.ub-purse')", 10);
+        await press(".ub-sign .ub-inline", T("See what I was paid", "Ver lo que me pagaron"));
+        await signIn(email);
+        await until(
+          "their email finds their money again",
+          "document.querySelector('.ub-purse strong')?.innerText.includes('20')",
+          30,
+        );
+        say(
+          (await see("[...document.querySelectorAll('.ub-sign .ub-btn')].map((x) => x.innerText).join()")).includes(
+            email,
+          ),
+          "and the button says who signs",
+        );
         await type(".ub-purse form label:nth-of-type(1) input", "GABC");
         await press(".ub-purse form .ub-btn");
         await until("a wrong account is not taken", "document.querySelector('.ub-purse .ub-err')", 10);

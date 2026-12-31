@@ -1,5 +1,6 @@
 /** The few pieces every page of the console is made of. */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { amountOf } from "../treasury/amount";
 import type { OwnerAction, View } from "../../../agent/src/treasury/sdk";
 import type { Lang } from "../treasury/copy";
 import type { Demo } from "../treasury/store";
@@ -172,8 +173,15 @@ export const Field = ({
     </div>
   </label>
 );
-/** An empty box means "no limit of this kind", which is not the same as zero. */
-export const toLimit = (s: string) => (s.trim() === "" ? null : Number(s.replace(",", ".")));
+/**
+ * An empty box means "no limit of this kind", which is not the same as zero. Something that is not a
+ * number goes as it was typed, and the API refuses it: as NaN it would travel as "no limit".
+ */
+export const toLimit = (s: string) => {
+  if (s.trim() === "") return null;
+  const n = amountOf(s);
+  return Number.isNaN(n) ? s : n;
+};
 
 /** Reads something of the project again each time `deps` change. */
 export function useRead<T>(path: string | null, every = 0): [T | null, () => Promise<void>, string | null] {

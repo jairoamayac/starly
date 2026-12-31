@@ -452,6 +452,9 @@ export function Board(props: Props) {
                   onApprove={b.approve}
                   onPay={b.pay}
                   onDone={() => onTaken?.()}
+                  onLock={() => b.lockBills(true)}
+                  locking={busy === "lock"}
+                  error={err("lock")}
                   onRules={() => onTab!("rules")}
                 />
               }

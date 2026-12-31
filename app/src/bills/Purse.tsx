@@ -1,9 +1,10 @@
 /**
- * What a supplier was paid, when they sign with an email. Their account is only reachable from
- * here, so this is also where they take the money out of it.
+ * The account of a supplier who signs with an email: what is in it, and the way out. This page is
+ * the only one that reaches it.
  */
 import { useEffect, useState, type FormEvent } from "react";
 import { StrKey } from "@stellar/stellar-sdk";
+import { amountOf } from "../treasury/amount";
 import { COPY, money, reasonIn, type Lang } from "../treasury/copy";
 import { BILLS } from "./copy";
 import { canReceive, mine, moveOut, paidSoFar, type Mine } from "./stellar";
@@ -32,10 +33,10 @@ export function Purse({ lang, who, onForget }: { lang: Lang; who: Mine; onForget
     };
   }, [who.address]);
 
+  const n = amount.trim() ? Math.round(amountOf(amount) * 100) / 100 : (has ?? 0);
   const send = async (e: FormEvent) => {
     e.preventDefault();
-    const there = to.trim(),
-      n = amount.trim() ? Math.round(Number(amount.replace(",", ".")) * 100) / 100 : (has ?? 0);
+    const there = to.trim();
     const no = (text: string) => setSaid({ ok: false, text });
     if (!StrKey.isValidEd25519PublicKey(there) || there === who.address) return no(l.badTo);
     if (!(n > 0 && n <= (has ?? 0))) return no(COPY[lang].badAmount(usd(has ?? 0)));
@@ -89,7 +90,7 @@ export function Purse({ lang, who, onForget }: { lang: Lang; who: Mine; onForget
           </label>
           <button className="ub-btn full" disabled={busy}>
             {busy && <i className="ub-spin" />}
-            {busy ? l.sending : l.send}
+            {busy ? l.sending : l.send(n > 0 ? usd(n) : "")}
           </button>
           <small>{l.memo}</small>
         </form>

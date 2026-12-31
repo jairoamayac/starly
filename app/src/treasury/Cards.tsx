@@ -1,5 +1,6 @@
 /** The pieces of a treasury's screen. Each one only shows what it is given. */
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { amountOf, typed } from "./amount";
 import { worstCase, type Holding, type TreasuryState } from "../../../agent/src/treasury/core";
 import { pct, type Copy, type Lang } from "./copy";
 import { networkOf } from "../../../agent/src/treasury/crosschain";
@@ -325,8 +326,8 @@ export function Limit({
   const [text, setText] = useState<string | null>(null);
   const [bad, setBad] = useState(false);
   const submit = () => {
-    const n = Number(text);
-    if (text!.trim() === "" || !(n >= 0 && n <= 1_000_000)) return setBad(true);
+    const n = amountOf(text!);
+    if (!(n >= 0 && n <= 1_000_000)) return setBad(true);
     setBad(false);
     onSave!(n);
   };
@@ -337,7 +338,7 @@ export function Limit({
         <div className="ub-between">
           <strong>{usd(value, d)}</strong>
           {onSave && (
-            <button className="ub-btn small" disabled={disabled} onClick={() => setText(String(value))}>
+            <button className="ub-btn small" disabled={disabled} onClick={() => setText(typed(value))}>
               {c.change}
             </button>
           )}
@@ -465,7 +466,7 @@ export function Cash({
   // Rounded down to cents, so "all" never asks for more than there is.
   const top = Math.floor((way === "out" ? ready : (mine ?? 0)) * 100) / 100;
   const submit = async () => {
-    const n = Number(text);
+    const n = amountOf(text);
     if (!(n > 0 && n <= top)) return setBad(true);
     setBad(false);
     if (await onMove(way, n)) setText("");

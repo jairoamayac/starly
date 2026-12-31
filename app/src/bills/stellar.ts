@@ -43,7 +43,7 @@ export const mine = {
       return null;
     }
   },
-  set: (m: Mine) => localStorage.setItem(MINE, JSON.stringify(m)),
+  set: ({ address, email }: Mine) => localStorage.setItem(MINE, JSON.stringify({ address, email })),
   forget: async () => {
     localStorage.removeItem(MINE);
     await (await door()).leave();
@@ -53,7 +53,10 @@ const signer = async (only?: string): Promise<Signer & Mine> => {
   const who = await byEmail(only);
   return { address: who.address, email: who.email, publicKey: () => who.address, sign: (hash) => who.sign(hash) };
 };
-export const paidSoFar = (address: string) => t.dollarsOf(address);
+/** From another computer: the same email opens the same account, without signing any bill. */
+export const comeIn = async () => mine.set(await signer());
+/** What is in their account. An email that never signed has none yet. */
+export const paidSoFar = async (address: string) => ((await t.accepts(address)) ? t.dollarsOf(address) : 0);
 export const canReceive = (address: string) => t.accepts(address);
 /** The supplier takes what they were paid to another account. */
 export const moveOut = async (from: string, to: string, amount: number) => t.give(await signer(from), to, amount);
@@ -65,11 +68,11 @@ export async function signBill(
   with_?: Wallet | "email",
 ): Promise<{ address: string; signature: string }> {
   if (with_ === "email") {
-    const who = await signer();
+    const who = await signer(mine.get()?.address);
     await accepts(who);
     const order = toSign(desk, who.address, b, cfg.passphrase, await ledger());
     const signature = written(order, await who.sign(hashOf(order), order.xdr));
-    mine.set({ address: who.address, email: who.email });
+    mine.set(who);
     return { address: who.address, signature };
   }
   if (!with_) {
