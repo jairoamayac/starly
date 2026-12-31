@@ -46,7 +46,7 @@ Send it twice and the second answer is `already_paid`. The first key pays up to 
 
 **What it guards, exactly.** The server does not start if the owner's key is in its own file, or if it is in the same folder and other computers can reach the server. It cannot see other folders. A bill that the agent paid is not paid again, even if its number comes back with other capitals, dashes or marks that nobody sees. A bill that you paid yourself, from the page, is unknown to your server until you tell it: `POST /v1/treasuries/ID/payments/mark-paid`, with the admin key.
 
-**Only bills that the supplier signed.** If the owner turned on [that lock](adr/0010-bills-signed-by-the-supplier.md), the treasury answers `"signedOnly": true`, and a payment also needs the `signature` and the `due` of the bill. Both come in the link that the supplier sends back: `readBill(link)` in [`bill.ts`](../agent/src/treasury/bill.ts) reads it. The contract pays whoever signed, so `to` has to be that address.
+**Only bills that the supplier signed.** If the owner turned on [that lock](adr/0010-bills-signed-by-the-supplier.md), the treasury answers `"signedOnly": true`, and a payment also needs the `signature` and the `due` of the bill. Both come in the link that the supplier sends back: `readBill(link)` in [`bill.ts`](../agent/src/treasury/bill.ts) reads it. The contract pays whoever signed, so `to` has to be that address. On Stellar the signature starts with `st:`, and the link also says whose it is ([how it works](adr/0012-signed-bills-paid-on-stellar.md)).
 
 The keys you create on the public page work only in that browser, to try them. Every route is described in [`openapi.json`](../agent/openapi.json), and a test keeps it equal to the server.
 

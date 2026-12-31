@@ -15,6 +15,7 @@ npm run orbit:e2e                                 # about 1 min
 npm run treasury:e2e                              # about 2 min
 npm run theft:e2e                                 # about 1.5 min, a thief with the agent's key
 npm run bill:e2e                                  # about 1.5 min, the same thief when only signed bills are paid
+npm run desk:e2e                                  # about 1.5 min, the same with a supplier who signs on Stellar
 npm run people:e2e                                # about 1.5 min, a thief with the owner's key, when two people have to agree
 npm run api:e2e                                   # about 2 min, the HTTP API with a key that has limits
 npm run ai:e2e -- obedient                        # about 1 min, an assistant that obeys the orders hidden in a bill
@@ -56,6 +57,7 @@ Over HTTP: `npm run api` starts the API for that treasury and saves two keys in 
 | `contracts/policy-treasury/src/lib.rs` | The contract: rules, payments and `__check_auth`. Its tests are in `test.rs` |
 | `contracts/policy-treasury/src/cctp.rs`, `oracle.rs` | Interfaces of Circle and Reflector |
 | `contracts/bill-gate`, `agent/src/treasury/bill.ts` | The lock of signed bills, off until the owner turns it on ([decision](docs/adr/0010-bills-signed-by-the-supplier.md)). `state().gate` says if it is on. In `app/src/bills`: `Sign.tsx` is the supplier's page, `Signed.tsx` the company's side, and `Bills.tsx` the page to try to cheat it |
+| `contracts/bill-desk`, `agent/src/treasury/desk.ts` | Where signed bills of suppliers on Stellar are paid ([decision](docs/adr/0012-signed-bills-paid-on-stellar.md)). To the treasury it is one more place, called `bills`. `state()` takes it out of `venues` and gives it apart, as `desk`. `app/src/bills/stellar.ts` is the supplier's side |
 | `agent/src/treasury/people.ts`, `app/src/people` | Two people behind the owner ([decision](docs/adr/0011-two-people-behind-the-owner.md)). `readOrder` says what an order does or refuses it, `Two.tsx` is the owner's side and `Approve.tsx` the second person's page |
 | `contracts/test-exchange`, `contracts/test-dollars` | Only for testnet |
 | `agent/src/treasury/rules.ts` | What to do and why. Pure functions, imports nothing |

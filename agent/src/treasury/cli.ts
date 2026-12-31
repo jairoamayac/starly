@@ -114,6 +114,8 @@ async function upload() {
   const kp = Keypair.random();
   await t.fund(kp.publicKey());
   cfg.wasmHash = await put("policy_treasury");
+  cfg.billGate = await put("bill_gate");
+  cfg.billDesk = await put("bill_desk");
   if (!cfg.cctp.exchange) {
     const d = await t.deployContract(kp, await put("test_exchange"), [cfg.asset.contract, cfg.cctp.usdc]);
     cfg.cctp.exchange = d.id;

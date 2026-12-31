@@ -2,9 +2,9 @@
  * Where a supplier signs a bill. The company sends them here with a link, and the signed bill
  * goes back in another one. There is no server in between, and the page never sees their key.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { SIGNERS, billLink, readAsk, readBill, type Sent } from "../../../agent/src/treasury/bill";
-import type { NetworkId } from "../../../agent/src/treasury/crosschain";
+import { STELLAR, type NetworkId } from "../../../agent/src/treasury/crosschain";
 import { billNumber } from "../../../agent/src/treasury/rules";
 import { Share } from "../treasury/Cards";
 import { COPY, money, type Lang } from "../treasury/copy";
@@ -12,7 +12,9 @@ import { NetworkLogo } from "../treasury/networks";
 import { cfg, projects } from "../treasury/store";
 import { BILLS } from "./copy";
 import { Paper, short } from "./Paper";
+import type { Wallet } from "../treasury/wallets";
 import { askWallet, connect, hasWallet, myTestWallet, signWithKey, whoSigned } from "./signer";
+import { ready, signBill } from "./stellar";
 import "./bills.css";
 
 const month = () => Math.floor(Date.now() / 1000) + 30 * 86_400;
@@ -29,10 +31,26 @@ export default function Sign({ lang, link }: { lang: Lang; link: string }) {
     [name, setName] = useState(here ? c.bill.studio : ""),
     [number, setNumber] = useState(here ? "INV-301" : ""),
     [amount, setAmount] = useState(here ? "40" : ""),
-    [net, setNet] = useState<NetworkId>(SIGNERS[0].id),
-    [busy, setBusy] = useState<"own" | "test" | null>(null),
+    // Only a treasury with a desk can pay a signed bill on Stellar, and its link says so.
+    nets = ask?.desk ? [STELLAR, ...SIGNERS] : SIGNERS,
+    [net, setNet] = useState<NetworkId>(nets[0].id),
+    [own, setHere] = useState<Wallet[]>([]),
+    [busy, setBusy] = useState<string | null>(null),
     [error, setError] = useState(""),
     [made, setMade] = useState<(Sent & { signer: string }) | null>(null);
+
+  const home = net === "stellar";
+  useEffect(() => {
+    let on = true;
+    if (home)
+      ready().then(
+        (w) => on && setHere(w),
+        () => {},
+      );
+    return () => {
+      on = false;
+    };
+  }, [home]);
 
   if (!ask)
     return (
@@ -61,24 +79,40 @@ export default function Sign({ lang, link }: { lang: Lang; link: string }) {
   const company = ask.company || c.bill.company,
     n = Math.round(Number(amount.replace(",", ".")) * 100) / 100,
     label = billNumber(number),
-    network = SIGNERS.find((x) => x.id === net)!;
-  const sign = async (how: "own" | "test") => {
+    network = nets.find((x) => x.id === net)!;
+  /** With what: the test wallet, the one of Ethereum-style networks, or one of Stellar's by its name. */
+  const ways: { id: string; name: string; wallet?: Wallet }[] = home
+    ? own.map((w) => ({ id: w.id, name: l.with(w.name), wallet: w }))
+    : hasWallet()
+      ? [{ id: "own", name: c.supplier.own }]
+      : [];
+  const sign = async (how: string, wallet?: Wallet) => {
     if (!name.trim()) return setError(l.badName);
     if (!label || new TextEncoder().encode(label).length > 64) return setError(COPY[lang].pay.badRef);
     if (!(n > 0 && n <= 1_000_000)) return setError(COPY[lang].pay.badAmount);
     setBusy(how);
     setError("");
     try {
-      const who = how === "own" ? await connect() : myTestWallet(),
-        b = { network, amount: n, number: label, due: month() };
-      const signature = who.key ? signWithKey(who.key, ask.treasury, b) : await askWallet(who.address, ask.treasury, b),
-        bill = { ...b, signature };
+      const b = { network, amount: n, number: label, due: month() };
+      let who: { address: string; key?: string }, bill: Sent["bill"];
+      if (home) {
+        const { address, signature } = await signBill(ask.desk!, b, wallet);
+        who = { address };
+        bill = { ...b, signature, by: address, desk: ask.desk };
+      } else {
+        who = how === "own" ? await connect() : myTestWallet();
+        bill = {
+          ...b,
+          signature: who.key ? signWithKey(who.key, ask.treasury, b) : await askWallet(who.address, ask.treasury, b),
+        };
+      }
       // A wallet that is a contract signs in another way, and the treasury could not tell who it is.
-      if (whoSigned(ask.treasury, bill) !== who.address) throw new Error(l.odd);
+      if (whoSigned(ask.treasury, bill) !== who.address) throw new Error(home ? l.oddStellar : l.odd);
       setMade({ treasury: ask.treasury, from: name.trim(), bill, signer: who.address });
     } catch (e) {
       const { message, code } = e as Error & { code?: unknown };
-      setError(code === 4001 ? l.no : message); // 4001 is how a wallet says that its owner said no
+      // 4001, and -4 on Stellar, is how a wallet says that its owner said no.
+      setError(code === 4001 || code === -4 ? l.no : message);
     } finally {
       setBusy(null);
     }
@@ -108,7 +142,7 @@ export default function Sign({ lang, link }: { lang: Lang; link: string }) {
               className="ub-sign"
               onSubmit={(e) => {
                 e.preventDefault();
-                sign(hasWallet() ? "own" : "test");
+                sign(ways[0]?.id ?? "test", ways[0]?.wallet);
               }}
             >
               <label className="ub-field">
@@ -148,8 +182,8 @@ export default function Sign({ lang, link }: { lang: Lang; link: string }) {
                 </label>
               </div>
               <span className="ub-label">{l.where}</span>
-              <div className="ub-nets four" role="radiogroup" aria-label={l.where}>
-                {SIGNERS.map((x) => (
+              <div className={`ub-nets ${ask.desk ? "" : "four"}`} role="radiogroup" aria-label={l.where}>
+                {nets.map((x) => (
                   <button
                     type="button"
                     key={x.id}
@@ -167,20 +201,25 @@ export default function Sign({ lang, link }: { lang: Lang; link: string }) {
                   {error}
                 </p>
               )}
-              {hasWallet() ? (
-                <button className="ub-btn gold full" disabled={!!busy}>
-                  {busy === "own" ? c.supplier.signing : c.supplier.own}
+              {ways.map((w, i) => (
+                <button
+                  key={w.id}
+                  type={i ? "button" : "submit"}
+                  className={`ub-btn full ${i ? "" : "gold"}`}
+                  disabled={!!busy}
+                  onClick={i ? () => sign(w.id, w.wallet) : undefined}
+                >
+                  {busy === w.id ? c.supplier.signing : w.name}
                 </button>
-              ) : (
-                <p className="ub-muted">{l.noWallet}</p>
-              )}
+              ))}
+              {!ways.length && <p className="ub-muted">{home ? l.noStellar : l.noWallet}</p>}
               <button
-                type={hasWallet() ? "button" : "submit"}
-                className={`ub-btn full ${hasWallet() ? "" : "gold"}`}
+                type={ways.length ? "button" : "submit"}
+                className={`ub-btn full ${ways.length ? "" : "gold"}`}
                 disabled={!!busy}
-                onClick={hasWallet() ? () => sign("test") : undefined}
+                onClick={ways.length ? () => sign("test") : undefined}
               >
-                {l.test}
+                {busy === "test" ? c.supplier.signing : l.test}
               </button>
               <small>{l.testNote}</small>
             </form>

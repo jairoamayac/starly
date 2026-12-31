@@ -1,0 +1,146 @@
+{
+  "at": "2026-12-31T07:19:03.877Z",
+  "wasmHash": "f76011e90917459fb93de80d09ee5be50836f129fb55852feb2d125f826521b9",
+  "billGate": "179b788fcb35e9221b18711bee6a0f690f1bf15ad854d984b492a67cf690a2e8",
+  "billDesk": "5da9c0ce0fba9d2209a6aa7cc7ee1fc4f069a33fb6cecd95980b42e385d4fb8f",
+  "treasury": "CD4U7EH6FMVBH3M3FR4GJRH7YSP5YES3NSUJG2BLNKMFYZD6F3JXJSZO",
+  "gate": "CBPQUZLXZUHQOJM3ETTCPRLTSVEQM5ZYUQGVBTY5KFPPVANV6DZSJ4XM",
+  "desk": "CDTPCCJ6CUHI5ZEA6XNRVALKTCHRID2SDRRFZE73DCU6663H23QL4G4Q",
+  "log": [
+    {
+      "step": "Create the treasury",
+      "ok": true,
+      "result": "CD4U7EH6FMVBH3M3FR4GJRH7YSP5YES3NSUJG2BLNKMFYZD6F3JXJSZO",
+      "tx": "87482c2f3a4445966643dead2a4a4d72ba4ea16b6da5719dc1f186ce45f42f40"
+    },
+    {
+      "step": "Before, a thief could send out",
+      "ok": true,
+      "result": "up to the daily limit"
+    },
+    {
+      "step": "Create its desk",
+      "ok": true,
+      "result": "CDTPCCJ6CUHI5ZEA6XNRVALKTCHRID2SDRRFZE73DCU6663H23QL4G4Q",
+      "tx": "8a7c879082cbab7aff89cdc82190f74f18fc40c56b1c9cc53445290781032bd8"
+    },
+    {
+      "step": "The owner allows it as one more place",
+      "ok": true,
+      "result": "bills",
+      "tx": "5369187f9a1a73cc801fa6888819c6c77aabe0419615069eb2c840e25f5e57b6"
+    },
+    {
+      "step": "The owner names the gate as the agent",
+      "ok": true,
+      "result": "CBPQUZLXZUHQOJM3ETTCPRLTSVEQM5ZYUQGVBTY5KFPPVANV6DZSJ4XM",
+      "tx": "ff98a79d389c6a7b2548fcfed31569637ff8c550803f6b707217f325556b927c"
+    },
+    {
+      "step": "Now, with the agent's key alone",
+      "ok": true,
+      "result": "0"
+    },
+    {
+      "step": "The agent still puts idle money to work",
+      "ok": true,
+      "result": "400 in Blend v2.1",
+      "tx": "44d04121858e9b467d434356c98aa43365641c4a342cbb487a1f5f22344fbe76"
+    },
+    {
+      "step": "Without a signature the agent does not even try",
+      "ok": true,
+      "result": "The supplier has not signed that bill"
+    },
+    {
+      "step": "Nor with one that was made for another amount",
+      "ok": true,
+      "result": "That signature is not of this bill"
+    },
+    {
+      "step": "The supplier authorizes a bill of 60 and the agent pays it",
+      "ok": true,
+      "result": "GCNI754RCK3ZZ27CPFINY4DB5XRFZHWPDOKCOU2D6ACOHCYVLWX3AU3W",
+      "tx": "dbb720788bb79b471400752f186a5a60b9b00a074fadf0c5783293a70311bc7c"
+    },
+    {
+      "step": "The dollars are in the supplier's account",
+      "ok": true,
+      "result": "60"
+    },
+    {
+      "step": "The bill is marked as paid",
+      "ok": true,
+      "result": "INV-501"
+    },
+    {
+      "step": "The thief moves to the desk 30 of the money at hand",
+      "ok": true,
+      "result": "it still belongs to the treasury",
+      "tx": "19339a45903d8fc429cca683692cfe695132fc7ca36dad721fdbddfc2411283d"
+    },
+    {
+      "step": "Go around the desk, straight from the treasury",
+      "ok": true,
+      "result": "refused, NotAPayment",
+      "tx": "358a4fa4c4516290d9f8a7a88bca9307c8504f1f690c0b0da53ac0881b81d376"
+    },
+    {
+      "step": "Invent a bill and sign it with their own account",
+      "ok": true,
+      "result": "refused, SupplierNotApproved",
+      "tx": "9df0e55a9ffc725b03e792e77e21bc507c4acbc724e72e23d4da4d078bf3e188"
+    },
+    {
+      "step": "Raise a real bill from 40 to 100",
+      "ok": true,
+      "result": "refused, NotOwner",
+      "tx": "dd11d5230b1cccf472d76816be416385a43fe62268db860824e1598c065cda13"
+    },
+    {
+      "step": "Hand in the paid bill again, signed again",
+      "ok": true,
+      "result": "refused, BillAlreadyPaid",
+      "tx": "0b4bf96e254f78905f8e0a8cdfb0d942998e3a4ccaaf28057c28e5616200debb"
+    },
+    {
+      "step": "Use a bill whose last day went by",
+      "ok": true,
+      "result": "refused, BillExpired",
+      "tx": "fa26e96d8c8a225e465f02520416cb19aac696367fd6a2e920487389db4da3be"
+    },
+    {
+      "step": "Use a bill that the supplier signed for another desk",
+      "ok": true,
+      "result": "refused, NotOwner",
+      "tx": "a9cee67cbe0c6e8277827c58c24a3b9309d314fe1827d7f23b4a84c21f0af33f"
+    },
+    {
+      "step": "The thief got",
+      "ok": true,
+      "result": "0"
+    },
+    {
+      "step": "The agent brings back what no signed bill took",
+      "ok": true,
+      "result": "No signed bill took it",
+      "tx": "483978e8490e1d92cd161dd9ec22468b2a488262154d36856bd935beed65fe61"
+    },
+    {
+      "step": "What left is the one bill that the supplier signed",
+      "ok": true,
+      "result": "60.00 of 500"
+    },
+    {
+      "step": "And it is not counted as a loss",
+      "ok": true,
+      "result": "earned 0.0000"
+    },
+    {
+      "step": "The record says who, how much and which bill",
+      "ok": true,
+      "result": "",
+      "tx": "dbb720788bb79b471400752f186a5a60b9b00a074fadf0c5783293a70311bc7c"
+    }
+  ]
+}

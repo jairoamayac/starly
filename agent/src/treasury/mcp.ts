@@ -33,7 +33,7 @@ const payment = z.strictObject({
   reference: z.string().min(1).max(64).describe("The number of the bill, like INV-001"),
   signature: z
     .string()
-    .regex(/^0x[0-9a-fA-F]{130}$/)
+    .regex(/^(0x[0-9a-fA-F]{130}|st:-?[0-9]{1,19}:[0-9]{1,10}:[0-9a-f]{128})$/)
     .optional()
     .describe("Only if the treasury says signedOnly: the supplier's signature, from the link they sent"),
   due: z.number().int().positive().optional().describe("With a signature: the last second it can be paid"),

@@ -1,0 +1,23 @@
+[package]
+name = "bill-desk"
+description = "Experimental: where a Starly treasury pays the bills of suppliers on Stellar, only if the supplier signed them."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+# "hazmat-address" only turns the supplier's address into the 32 bytes that the owner approved.
+soroban-sdk = { workspace = true, features = ["hazmat-address"] }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+policy-treasury = { path = "../policy-treasury" }
+bill-gate = { path = "../bill-gate" }
+ed25519-dalek = "2.2.0"

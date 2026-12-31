@@ -26,7 +26,7 @@ The company and the supplier pass the bill in two links: one says which treasury
 ## Consequences
 
 - **Good**: With the agent's key alone, nothing goes out. The treasury's code stays the same, and all its rules still apply after the signature. The gate has no owner and nothing to change: the owner takes it away with `set_agent`.
-- **Bad**: The supplier has to sign each bill. It only works for people with their own Ethereum-style wallet, on Base, Arbitrum, Arc and Avalanche: not for wallets that are contracts, addresses of an exchange, Solana, Stellar or x402.
+- **Bad**: The supplier has to sign each bill. This contract only works for people with their own Ethereum-style wallet, on Base, Arbitrum, Arc and Avalanche: not for wallets that are contracts, addresses of an exchange, Solana or x402. Suppliers on Stellar came two days later, with a second contract ([ADR 12](0012-signed-bills-paid-on-stellar.md)).
 - With the lock on, a new agent needs a new gate, so the API refuses to change the agent until the owner turns it off.
 - A supplier who helps the thief can sign false bills, up to the limits. And the thief can still use up the daily limit by moving money between allowed places, which stops payments until the owner pauses the agent.
 

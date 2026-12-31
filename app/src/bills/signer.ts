@@ -4,8 +4,9 @@
  */
 import { secp256k1 } from "@noble/curves/secp256k1";
 import { keccak_256 } from "@noble/hashes/sha3";
-import { typedBill, type BillToPay, type SignedBill } from "../../../agent/src/treasury/bill";
+import { signedSlip, typedBill, type BillToPay, type SignedBill } from "../../../agent/src/treasury/bill";
 import { fromHex, toHex } from "../../../agent/src/treasury/core";
+import { cfg } from "../treasury/store";
 
 /** `key` is only there for the ones made here. */
 export type Supplier = { address: string; key?: string };
@@ -50,6 +51,8 @@ export function signWithKey(key: string, treasury: string, b: BillToPay): string
 }
 /** The address that signed exactly this. If anything was changed on the way, it is a stranger's. */
 export function whoSigned(treasury: string, b: SignedBill): string | null {
+  // A signature on Stellar does not say whose it is: the bill does, and here it is checked.
+  if (b.network.kind === "stellar") return b.by && b.desk && signedSlip(b.desk, b.by, b, cfg.passphrase) ? b.by : null;
   try {
     const s = fromHex(b.signature.slice(2)),
       open = secp256k1.Signature.fromCompact(s.slice(0, 64))

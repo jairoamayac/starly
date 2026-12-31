@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        run: [proofs, theft:e2e, bill:e2e, pay:e2e, x402:e2e, orbit:e2e, api:e2e, ai:e2e -- obedient, signin:e2e, people:e2e, treasury:e2e]
+        run: [proofs, theft:e2e, bill:e2e, desk:e2e, pay:e2e, x402:e2e, orbit:e2e, api:e2e, ai:e2e -- obedient, signin:e2e, people:e2e, treasury:e2e]
     defaults:
       run:
         working-directory: agent

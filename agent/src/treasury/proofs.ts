@@ -72,7 +72,7 @@ const arrivals = EVM.flatMap(([re, node]) => find(re).map((h) => ({ h, node })))
 const solana = find(/explorer\.solana\.com\/tx\/(\w+)/g);
 const treasuries = [
   ...new Set(
-    ["pay", "x402", "orbit", "theft", "bill"].flatMap(
+    ["pay", "x402", "orbit", "theft", "bill", "desk"].flatMap(
       (n) =>
         JSON.stringify(JSON.parse(readFileSync(`artifacts/${n}-e2e.json`, "utf8"))).match(/"treasury":"(C\w{55})"/g) ??
         [],

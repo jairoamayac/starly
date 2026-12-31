@@ -16,6 +16,13 @@ export function reasonIn(lang: "en" | "es", r: string): string {
     [/^Bill (.+) from (.+)$/, "Factura $1 de $2"],
     [/^The owner never approved that recipient$/, "El dueño nunca aprobó a ese destinatario"],
     [/^The supplier has not signed that bill$/, "El proveedor no ha firmado esa factura"],
+    [/^That signature is not of this bill$/, "Esa firma no es de esta factura"],
+    [/^No signed bill took it$/, "Ninguna factura firmada lo usó"],
+    [/^Bill (.+), signed by the supplier$/, "Factura $1, firmada por el proveedor"],
+    [
+      /^Suppliers on Stellar cannot sign for this treasury yet\. Turning the lock off and on adds it$/,
+      "Los proveedores de Stellar todavía no pueden firmar para esta tesorería. Apagar y encender el candado lo agrega",
+    ],
     [/^The last day to pay that bill went by$/, "Ya pasó el último día para pagar esa factura"],
     [
       /^This treasury only pays signed bills\. Turn that off in its rules first$/,

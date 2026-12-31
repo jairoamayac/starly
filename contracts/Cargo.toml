@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["bill-gate", "bridge-router", "policy-treasury", "test-dollars", "test-exchange"]
+members = ["bill-desk", "bill-gate", "bridge-router", "policy-treasury", "test-dollars", "test-exchange"]
 
 [workspace.package]
 version = "0.1.0"

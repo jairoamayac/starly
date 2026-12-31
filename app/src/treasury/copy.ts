@@ -536,10 +536,16 @@ const en = {
     off: "Without this, whoever steals the agent's key can pay the people you approved with made-up bills, up to your limit. With it, nothing goes out without the supplier's signature.",
     on: "The agent can only pay a bill that its supplier signed. Its key alone takes nothing out.",
     needs:
-      "Your supplier signs with a wallet of their own on Base, Arbitrum, Arc or Avalanche. For the rest, turn this off or pay by hand. It is new and nobody has audited it.",
+      "Your supplier signs with a wallet of their own on Stellar, Base, Arbitrum, Arc or Avalanche. For the rest, turn this off or pay by hand. It is new and nobody has audited it.",
     turnOn: "Turn it on",
     turnOff: "Turn it off",
     form: "Your treasury only pays signed bills. Ask your supplier for one with the link.",
+    desk: {
+      allocated: "Set aside for a signed bill",
+      recalled: "Back from a bill that was not paid",
+      on: "Suppliers on Stellar can sign",
+      off: "Suppliers on Stellar can no longer sign",
+    },
   },
   pausedPay: "The agent is paused, so bills will wait.",
   pay: {
@@ -1165,10 +1171,16 @@ const es: typeof en = {
     off: "Sin esto, quien robe la llave del agente puede pagarles a las personas que aprobaste con facturas inventadas, hasta tu límite. Con esto, nada sale sin la firma del proveedor.",
     on: "El agente solo puede pagar una factura que su proveedor firmó. Su llave sola no saca nada.",
     needs:
-      "Tu proveedor firma con una billetera propia en Base, Arbitrum, Arc o Avalanche. Para los demás, apaga esto o paga a mano. Es nuevo y nadie lo ha auditado.",
+      "Tu proveedor firma con una billetera propia en Stellar, Base, Arbitrum, Arc o Avalanche. Para los demás, apaga esto o paga a mano. Es nuevo y nadie lo ha auditado.",
     turnOn: "Encenderlo",
     turnOff: "Apagarlo",
     form: "Tu tesorería solo paga facturas firmadas. Pídele una a tu proveedor con el enlace.",
+    desk: {
+      allocated: "Apartado para una factura firmada",
+      recalled: "De vuelta de una factura que no se pagó",
+      on: "Los proveedores de Stellar pueden firmar",
+      off: "Los proveedores de Stellar ya no pueden firmar",
+    },
   },
   pausedPay: "El agente está en pausa, así que las facturas esperan.",
   pay: {

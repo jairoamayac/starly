@@ -7,7 +7,7 @@
  */
 import { Asset, Keypair, Operation } from "@stellar/stellar-sdk";
 import { createTreasury, signatureOf, type Signer } from "../../../agent/src/treasury/core";
-import { createGate, lock } from "../../../agent/src/treasury/bill";
+import { createGate, lock, openDesk } from "../../../agent/src/treasury/bill";
 import { createCrosschain } from "../../../agent/src/treasury/crosschain";
 import { comeBack as back, openDemo as open, takeOver as take } from "../../../agent/src/treasury/demo";
 import { createPayer } from "../../../agent/src/treasury/pay";
@@ -43,14 +43,16 @@ export const comeBack = async (who: string): Promise<Demo[]> =>
 export const takeOver = (d: Demo, owner: Signer) => take(t, owner, d.id);
 
 /** Only signed bills, or any bill inside the rules. Either way the same agent keeps working. */
-export const setLock = (d: Demo, owner: Signer, on: boolean): Promise<unknown> => {
+export async function setLock(d: Demo, owner: Signer, on: boolean): Promise<unknown> {
   const agent = Keypair.fromSecret(d.agent);
-  return on ? lock(t, owner, agent, d.id) : t.setAgent(owner, d.id, agent.publicKey());
-};
+  if (!on) return t.setAgent(owner, d.id, agent.publicKey());
+  // First where suppliers on Stellar get paid. If the second order fails, the next try finds it made.
+  await openDesk(t, owner, agent, d.id);
+  return lock(t, owner, agent, d.id);
+}
 
 /** An account on Stellar that accepts the treasury's dollar, for trying a payment. */
-export async function testAccount(): Promise<string> {
-  const kp = Keypair.random();
+export async function testAccount(kp = Keypair.random()): Promise<string> {
   await t.fund(kp.publicKey());
   await t.send(kp, Operation.changeTrust({ asset: new Asset(cfg.asset.code, cfg.asset.issuer) }));
   return kp.publicKey();

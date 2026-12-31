@@ -81,6 +81,7 @@ The rules are checked twice on purpose. `rules.ts` checks so that the agent can 
 9. [An AI asks through a key with limits, and never holds the agent's](adr/0009-an-ai-with-a-limited-key.md)
 10. [A lock: pay only the bills that the supplier signed](adr/0010-bills-signed-by-the-supplier.md)
 11. [Two people behind the owner, with Stellar's own signatures](adr/0011-two-people-behind-the-owner.md)
+12. [Signed bills for suppliers on Stellar, paid at a desk](adr/0012-signed-bills-paid-on-stellar.md)
 
 ## Known risks
 

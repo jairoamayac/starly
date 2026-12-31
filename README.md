@@ -39,8 +39,8 @@ Starly lets the agent do both jobs: it puts the idle dollars to work and pays th
 
 | | What you can check | What is still missing |
 |---|---|---|
-| **Working product**, 30 | [Open a demo](https://jairoamayac.github.io/starly/) and follow the [steps](#how-to-run). Or do not trust this page: [a clean machine on GitHub](https://github.com/jairoamayac/starly/actions/runs/52856394485) did ten full runs on testnet, ran the agent with no page open, pressed the whole app in a real browser and asked each network about every transaction we link | An audit and mainnet |
-| **Innovation**, 25 | A company's bill that is paid only with **the supplier's signature**, made with the wallet where they get paid on another network, while the rest of the money earns. We did not find that anywhere, and [we say who did each part first](docs/prior-art.md) | No real supplier has signed a bill yet |
+| **Working product**, 30 | [Open a demo](https://jairoamayac.github.io/starly/) and follow the [steps](#how-to-run). Or do not trust this page: [a clean machine on GitHub](https://github.com/jairoamayac/starly/actions/runs/52856394485) did eleven full runs on testnet, ran the agent with no page open, pressed the whole app in a real browser and asked each network about every transaction we link | An audit and mainnet |
+| **Innovation**, 25 | A company's bill that is paid only with **the supplier's signature**, made with the wallet where they get paid, on Stellar or on four other networks, while the rest of the money earns. We did not find that anywhere, and [we say who did each part first](docs/prior-art.md) | No real supplier has signed a bill yet |
 | **Market fit**, 25 | [Two companies willing to use it](#business-model-and-market), [the problem](#the-problem) with its sources, a price compared with the closest products, and [the numbers](docs/market.md) with the evidence against us | Nobody has moved real money with it or paid for it yet |
 | **Code quality**, 20 | Every rule of the contract has a test that breaks it, [thousands of random orders](contracts/policy-treasury/src/test.rs) cannot break any, a payment is [cut at every step](agent/src/treasury/trip.test.ts), and a test keeps the [design](docs/architecture.md) from drifting | [We start the testnet runs by hand](.github/workflows/testnet.yml). The code of our [first module](docs/bridge.md) is still here, apart |
 
@@ -70,6 +70,7 @@ cd starly/app && npm ci && npm run dev     # http://localhost:5173
 npm run proofs          # asks each network about every transaction we link
 npm run theft:e2e       # a thief with the agent's key against the rules
 npm run bill:e2e        # the same thief, when only bills signed by the supplier are paid
+npm run desk:e2e        # the same, with a supplier who signs on Stellar
 npm run people:e2e      # a thief with the owner's key, when two people have to agree
 npm run treasury -- create && npm run treasury -- agent     # your own treasury, reviewed once a minute
 ```
@@ -116,7 +117,7 @@ Asking for a signature is not our idea. The five closest contracts on Stellar:
 | [Pakta](https://github.com/devmondoss/pakta), which also checks the order and the receipt | A company's bills, on Stellar | Its own checker, not the supplier |
 | [CounterSign](https://github.com/OlsOls4/countersign), in this event | A company's invoices, on Stellar | The supplier, with a new key made for this |
 | [Clear to Pay](https://github.com/joezzy-web3/ctp-stellar), in this event | One order at a time, with its money locked, on Stellar | The supplier, with their account on Stellar |
-| **Starly, with the lock on** | A company's bills, on four other networks | **The supplier**, with the wallet they already have and where they get paid |
+| **Starly, with the lock on** | A company's bills, on Stellar and four other networks | **The supplier**, with the wallet they already have and where they get paid |
 
 The signature does not prove that the work was done. And what we did not find is only [a search, of 29 December 2026](docs/prior-art.md#a-bill-that-only-the-supplier-can-sign), not a proof.
 
@@ -181,10 +182,10 @@ And then the owner's. Each theft is a program that you can run again, and [every
 | The thief has | What they tried | What happened |
 |---|---|---|
 | The agent's key | Take the money out, pay themselves, approve themselves, go over a limit, go on after a pause | The app had said that 250 of 500 dollars could leave. **Exactly 250 left, all to a supplier the owner had approved, with made-up bills. The thief got 0** |
-| The agent's key, with the lock of signed bills on | Six tricks, such as a bill they invented | Only the 60 dollars that the supplier had signed left |
+| The agent's key, with the lock of signed bills on | Six tricks, such as a bill they invented, and six more with a supplier on Stellar | Each time, only the 60 dollars that the supplier had signed left |
 | The owner's key, when two people have to agree | Take everything out, raise the limits, approve themselves, put their own agent, be the only owner, block the treasury for ever | Stellar turned the six away. **The 500 dollars stayed** |
 
-**Only bills that the supplier signed.** The company sends a link. The supplier writes the bill, signs it with a wallet like MetaMask and sends a link back, with no account. A [small contract](contracts/bill-gate/src/lib.rs) reads from the signature who made the bill, and that is the only address it asks to pay. It works for wallets on Base, Arbitrum, Arc and Avalanche, and a supplier who helps the thief can still sign false bills, up to the limits.
+**Only bills that the supplier signed.** The company sends a link. The supplier writes the bill, signs it with a wallet like MetaMask and sends a link back, with no account. A [small contract](contracts/bill-gate/src/lib.rs) reads from the signature who made the bill, and that is the only address it asks to pay. On Stellar the supplier authorizes that exact payment with their own account, and [the network itself checks it](docs/adr/0012-signed-bills-paid-on-stellar.md). It works for wallets on Stellar, Base, Arbitrum, Arc and Avalanche, and a supplier who helps the thief can still sign false bills, up to the limits.
 
 **Two people.** One asks for a change and copies a link. The other sees what changes, read from inside the order they are going to sign. Stellar itself asks for the two signatures, so this needs no new contract. Pausing also takes two, and real money needs three people, any two of them.
 
@@ -192,7 +193,7 @@ And then the owner's. Each theft is a program that you can run again, and [every
 
 ## For developers
 
-Each treasury is a project in [the console](https://jairoamayac.github.io/starly/#console): one key per app, with its own permissions, networks, limits and expiry date, its calls and refusals, and what moving a limit earns and exposes. The **contract** keeps the treasury's limits, and nobody can skip them. The **API** checks each key's own limits, inside those. If someone takes your server, they get past the second fence and not the first.
+Each treasury is a project in [the console](https://jairoamayac.github.io/starly/#console): one key per app, with its own permissions, networks, limits and expiry date, its calls and refusals, and what moving a limit earns and exposes. The **contract** keeps the treasury's limits, and nobody can skip them. The **API** checks each key's own limits, inside those. If someone takes your server, they get past the second fence and not the first. For an app that needs a limit nobody can skip, [give it a treasury of its own](docs/limits.md).
 
 - **[Read a treasury from your code](docs/developers.md#read-a-treasury-from-your-code)**, without a key.
 - **[Run the HTTP API](docs/developers.md#run-the-http-api)** next to your backend. There is [no server of ours](docs/adr/0007-keys-as-a-second-fence.md), so your keys stay with you. Every route is in [`openapi.json`](agent/openapi.json).
@@ -211,7 +212,7 @@ Each treasury is a project in [the console](https://jairoamayac.github.io/starly
 
 **What is new.** Everything here was written during the hackathon, which opened on 14 December 2026: a first module for cash in and out (20 December, apart in its own `bridge` folders, [docs](docs/bridge.md)) and the treasury, agent, payments and app (28 December), which is what we present.
 
-**Next, in this order.** An audit, mainnet with small amounts, and a contract with two separate limits, signed bills for every supplier, and a pause that one person can order alone.
+**Next, in this order.** An audit, mainnet with small amounts, a contract with two separate limits and a pause that one person can order alone, signed bills on Solana, and [a place for companies that do not want to lend](docs/limits.md): a fund of government debt.
 
 ## Contracts and transactions
 
@@ -228,10 +229,11 @@ Each treasury is a project in [the console](https://jairoamayac.github.io/starly
 | Blend v2.1 pool | [`CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q`](https://stellar.expert/explorer/testnet/contract/CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q) |
 | DeFindex vault, [made with its own factory](docs/limits.md) | [`CAMXGOFQKT6GDDGZHJTSOETWZA5QMNPIHQIQSDQOGS2UFNLR7DWY72B4`](https://stellar.expert/explorer/testnet/contract/CAMXGOFQKT6GDDGZHJTSOETWZA5QMNPIHQIQSDQOGS2UFNLR7DWY72B4) |
 | The lock of signed bills (WASM hash) | `179b788fcb35e9221b18711bee6a0f690f1bf15ad854d984b492a67cf690a2e8` |
+| Its desk for suppliers on Stellar (WASM hash) | `5da9c0ce0fba9d2209a6aa7cc7ee1fc4f069a33fb6cecd95980b42e385d4fb8f` |
 
 </details>
 
-[Every transaction](docs/transactions.md) comes from full runs on 28 and 29 December 2026 with that exact code, except the two of the real AI, from 30 December, and `npm run proofs` asks each network about all of them. For example, [the agent pays a supplier on Base](https://stellar.expert/explorer/testnet/tx/00ad40b6c2232325504b434e04506df1209e70cec3cf5ec76e6911a3b045cd04).
+[Every transaction](docs/transactions.md) comes from full runs on 28, 29 and 31 December 2026 with that exact code, except the two of the real AI, from 30 December, and `npm run proofs` asks each network about all of them. For example, [the agent pays a supplier on Base](https://stellar.expert/explorer/testnet/tx/00ad40b6c2232325504b434e04506df1209e70cec3cf5ec76e6911a3b045cd04).
 
 ## Credits
 

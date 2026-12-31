@@ -6,6 +6,7 @@
  */
 import { Contract, Keypair, StrKey, scValToNative, xdr, type rpc } from "@stellar/stellar-sdk";
 import type { TreasuryConfig } from "./config.ts";
+import { DESK, createDesk } from "./desk.ts";
 import { createDirect } from "./direct.ts";
 import { again, createNetwork, type Noted, type Signer } from "./network.ts";
 import { createOpening } from "./opening.ts";
@@ -157,24 +158,43 @@ export function createTreasury(cfg: TreasuryConfig) {
     );
 
   /**
-   * If a treasury's agent is our bill gate, the key that the gate listens to. The network says
-   * what code a contract runs and what it was made with, and neither can change.
+   * What a contract was made with, if it runs that code of ours and serves this treasury. The
+   * network says it, and neither can change.
    */
-  const gates = new Map<string, string | null>();
-  async function behindGate(agent: string, id: string): Promise<string | null> {
-    if (!StrKey.isValidContract(agent)) return null;
-    if (!gates.has(agent)) {
-      const { entries } = await again(() => server.getLedgerEntries(new Contract(agent).getFootprint())),
-        made = (entries[0]?.val as any)?.contractData.val.instance,
-        with_ = new Map((made?.storage ?? []).map((e: any) => [String(scValToNative(e.key)), scValToNative(e.val)]));
-      const ours = made?.executable.wasmHash && toHex(made.executable.wasmHash.value) === cfg.billGate;
-      gates.set(agent, ours && with_.get("Treasury") === id ? String(with_.get("Agent")) : null);
+  const made = new Map<string, { code: string; with: Map<string, any> }>();
+  async function ours(contract: string, code: string, id: string): Promise<Map<string, any> | null> {
+    if (!StrKey.isValidContract(contract)) return null;
+    if (!made.has(contract)) {
+      const { entries } = await again(() => server.getLedgerEntries(new Contract(contract).getFootprint())),
+        found = (entries[0]?.val as any)?.contractData.val.instance;
+      // One made a second ago may not be in every node yet, so its absence is not remembered.
+      if (!found?.executable.wasmHash) return null;
+      made.set(contract, {
+        code: toHex(found.executable.wasmHash.value),
+        with: new Map((found.storage ?? []).map((e: any) => [String(scValToNative(e.key)), scValToNative(e.val)])),
+      });
     }
-    return gates.get(agent)!;
+    const it = made.get(contract)!;
+    return it.code === code && it.with.get("Treasury") === id ? it.with : null;
   }
+  /** If a treasury's agent is our bill gate, the key that the gate listens to. */
+  const behindGate = async (agent: string, id: string): Promise<string | null> =>
+    (await ours(agent, cfg.billGate, id))?.get("Agent") ?? null;
+  /** The desk of signed bills, if the owner put one among its places. */
+  type Places = Record<string, { kind: [VenueKind]; address: string; allowed: boolean }>;
+  async function deskIn(places: Places, id: string): Promise<{ address: string; on: boolean } | null> {
+    const v = places[DESK];
+    return v && (await ours(v.address, cfg.billDesk, id)) ? { address: v.address, on: v.allowed } : null;
+  }
+  /** Whether that is one of our desks, made for this treasury. */
+  const isDesk = async (address: string, id: string) => !!(await ours(address, cfg.billDesk, id));
+  const deskOf = async (id: string) => deskIn((await read(id, "state")).venues, id);
   async function state(id: string): Promise<TreasuryState> {
     const s = await read(id, "state");
-    const onchain = s.venues as Record<string, { kind: [VenueKind]; address: string; allowed: boolean }>;
+    const { ...onchain } = s.venues as Places;
+    // The desk is not a place to earn: it has its own line, and what it holds and paid is counted apart.
+    const at = await deskIn(onchain, id);
+    if (at) delete onchain[DESK];
     // Places in the contract first, then known ones the owner never allowed.
     const list: VenueInfo[] = [
       ...Object.entries(onchain).map(([vid, v]) => {
@@ -193,9 +213,14 @@ export function createTreasury(cfg: TreasuryConfig) {
       }),
     );
     const pays = !!s.cctp;
-    const [price, behind] = await Promise.all([pays ? priceOf(s.oracle) : null, behindGate(s.agent, id)]);
+    const [price, behind, waiting, paid] = await Promise.all([
+      pays ? priceOf(s.oracle) : null,
+      behindGate(s.agent, id),
+      at ? read(at.address, "balance", addr(id)).then(fromUnits) : 0,
+      at ? read(at.address, "paid").then(fromUnits) : 0,
+    ]);
     const idle = fromUnits(s.idle);
-    const total = idle + venues.reduce((a, v) => a + v.value, 0);
+    const total = idle + waiting + venues.reduce((a, v) => a + v.value, 0);
     const cap = fromUnits(s.policy.cap);
     const used = fromUnits(s.window.used);
     return {
@@ -203,6 +228,7 @@ export function createTreasury(cfg: TreasuryConfig) {
       owner: s.owner,
       agent: behind ?? s.agent,
       ...(behind && { gate: s.agent as string }),
+      ...(at && { desk: { ...at, waiting } }),
       cap,
       used,
       left: Math.max(0, cap - used),
@@ -224,7 +250,7 @@ export function createTreasury(cfg: TreasuryConfig) {
       idle,
       principal: fromUnits(s.principal),
       total,
-      earned: total - fromUnits(s.principal),
+      earned: total + paid - fromUnits(s.principal),
       venues,
     };
   }
@@ -235,7 +261,7 @@ export function createTreasury(cfg: TreasuryConfig) {
 
   /** The treasury's own record, newest first. The network keeps about a week of it. */
   async function history(id: string, fromLedger?: number): Promise<Move[]> {
-    const { sequence } = await again(() => server.getLatestLedger());
+    const [{ sequence }, desk] = await Promise.all([again(() => server.getLatestLedger()), deskOf(id)]);
     const start = Math.max(fromLedger ?? 0, sequence - KEPT, 1);
     const starts: number[] = [];
     for (let l = start; l <= sequence; l += 10_000) starts.push(l);
@@ -244,6 +270,8 @@ export function createTreasury(cfg: TreasuryConfig) {
     const filters = [
       { type: "contract", contractIds: [id] },
       { type: "contract", contractIds: [cfg.asset.contract], topics: [out] },
+      // And what it pays with a signed bill there, by its desk.
+      ...(desk ? [{ type: "contract", contractIds: [desk.address] }] : []),
     ];
     const pages = await Promise.all(
       starts.map((l) =>
@@ -257,10 +285,23 @@ export function createTreasury(cfg: TreasuryConfig) {
     );
     const seen = new Set<string>();
     const all = pages.flat().filter((e) => !seen.has(e.id) && !!seen.add(e.id));
-    const ours = new Set(all.filter((e) => String(e.contractId) === id).map((e) => e.txHash));
+    const own = new Set(all.filter((e) => String(e.contractId) === id).map((e) => e.txHash));
     return all
-      .filter((e) => String(e.contractId) === id || !ours.has(e.txHash))
+      .filter((e) => String(e.contractId) !== cfg.asset.contract || !own.has(e.txHash))
       .map((e): Move => {
+        if (String(e.contractId) === desk?.address) {
+          const v = scValToNative(e.value);
+          return {
+            kind: "paid",
+            at: e.ledgerClosedAt,
+            tx: e.txHash,
+            amount: fromUnits(v.amount),
+            domain: 27,
+            wallet: toHex(StrKey.decodeEd25519PublicKey(String(scValToNative(e.topic[1])))),
+            reference: String(v.number),
+            maxFee: 0,
+          };
+        }
         if (String(e.contractId) !== id) {
           const [, , to] = e.topic.map((t) => scValToNative(t));
           const v = scValToNative(e.value);
@@ -357,6 +398,9 @@ export function createTreasury(cfg: TreasuryConfig) {
     ...direct,
     ...createOpening(cfg, net),
     ...createPeople(net, cfg),
+    ...createDesk(net),
+    deskOf,
+    isDesk,
     policyVal,
     venueVal,
     holdsDollars,

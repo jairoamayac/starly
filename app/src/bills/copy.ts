@@ -107,7 +107,7 @@ const en = {
   limits: "What it cannot do yet",
   limit: [
     "A supplier who helps the thief can sign false bills, up to the limits.",
-    "The supplier needs a wallet of their own on Base, Arbitrum, Arc or Avalanche. An address in an exchange cannot sign.",
+    "The supplier needs a wallet of their own on Stellar, Base, Arbitrum, Arc or Avalanche. An address in an exchange cannot sign, and on Solana it does not work yet.",
     "It is not audited. In the app it is off until the owner turns it on.",
   ],
   /** What the supplier reads when the company's link brings them here. */
@@ -119,10 +119,14 @@ const en = {
     badName: "Write your name",
     noWallet:
       "There is no wallet in this browser. On a phone, open this same link inside your wallet's own browser, like the one in MetaMask.",
+    noStellar:
+      "There is no wallet in this browser that can sign a bill on Stellar, like Varial or Hana. With the test one you see how it works.",
+    with: (wallet: string) => `Sign with ${wallet}`,
     test: "Sign with a test wallet",
     testNote: "The test wallet is made here and stays in this browser. It only ever holds test money.",
     no: "You said no in your wallet, so nothing was signed",
     odd: "That wallet cannot sign bills. Use one with a key of its own, like MetaMask",
+    oddStellar: "That account cannot sign bills with one key alone. Use one that only you sign for",
     done: "Signed. Now send it back.",
     doneLead: (company: string) =>
       `This link carries your bill and your signature. Send it to ${company} the way you usually write to them.`,
@@ -279,7 +283,7 @@ const es: typeof en = {
   limits: "Lo que todavía no puede hacer",
   limit: [
     "Un proveedor que ayude al ladrón puede firmar facturas falsas, hasta los límites.",
-    "El proveedor necesita una billetera propia en Base, Arbitrum, Arc o Avalanche. Una dirección en un exchange no puede firmar.",
+    "El proveedor necesita una billetera propia en Stellar, Base, Arbitrum, Arc o Avalanche. Una dirección en un exchange no puede firmar, y en Solana todavía no funciona.",
     "No está auditado. En la app está apagado hasta que el dueño lo encienda.",
   ],
   sign: {
@@ -290,10 +294,14 @@ const es: typeof en = {
     badName: "Escribe tu nombre",
     noWallet:
       "En este navegador no hay una billetera. En el celular, abre este mismo enlace dentro del navegador de tu billetera, como el de MetaMask.",
+    noStellar:
+      "En este navegador no hay una billetera que pueda firmar una factura en Stellar, como Varial o Hana. Con la de prueba ves cómo funciona.",
+    with: (wallet) => `Firmar con ${wallet}`,
     test: "Firmar con una billetera de prueba",
     testNote: "La billetera de prueba se crea aquí y se queda en este navegador. Solo tiene dinero de prueba.",
     no: "Dijiste que no en tu billetera, así que no se firmó nada",
     odd: "Esa billetera no puede firmar facturas. Usa una con llave propia, como MetaMask",
+    oddStellar: "Esa cuenta no puede firmar facturas con una sola llave. Usa una en la que solo firmes tú",
     done: "Firmada. Ahora devuélvela.",
     doneLead: (company) => `Este enlace lleva tu factura y tu firma. Envíaselo a ${company} por donde siempre hablan.`,
     copy: "Copiar el enlace",

@@ -39,6 +39,7 @@ export function rowsOf(
   usd: (n: number, d?: number) => string,
   /** The key that a lock of ours listens to, when the new agent is one. */
   behind?: string | null,
+  desk = false,
 ): Row[] {
   const f = c.f,
     who = (domain: number, wallet: string) => {
@@ -83,7 +84,10 @@ export function rowsOf(
     case "set_venue": {
       const v = s?.venues.find((x) => x.id === r.venue);
       return [
-        { k: f.place, now: v?.address === r.address && v.kind === r.kind ? v.name : `${r.kind}, ${r.address}` },
+        {
+          k: f.place,
+          now: desk ? c.desk : v?.address === r.address && v.kind === r.kind ? v.name : `${r.kind}, ${r.address}`,
+        },
         { k: f.state, was: v && on(v.allowed), now: on(r.allowed) },
       ];
     }
@@ -134,6 +138,7 @@ export default function Approve({ lang, link }: { lang: Lang; link: string }) {
   const [s, setS] = useState<TreasuryState | null>(null),
     [people, setPeople] = useState<People | null>(null),
     [behind, setBehind] = useState<string | null>(null),
+    [desk, setDesk] = useState(false),
     [state, setState] = useState<"reading" | "ready" | "signing" | "done" | "already" | "late" | "odd" | "stays">(
       "reading",
     ),
@@ -147,15 +152,18 @@ export default function Approve({ lang, link }: { lang: Lang; link: string }) {
     const look = async () => {
       // A contract in the agent's place has to be the lock, made for this treasury. The network says so.
       const contract = r.does === "set_agent" && r.agent.startsWith("C") ? r.agent : null;
-      const [all, lock, there, sent] = await Promise.all([
+      const [all, lock, there, sent, ours] = await Promise.all([
         net.peopleOf(r.owner),
         contract && net.behindGate(contract, r.treasury!),
         r.treasury ? net.state(r.treasury) : null,
         net.server.getTransaction(r.hash).catch(() => null),
+        // Only if it is the one with our code, made for this treasury. Any other place is a stranger's.
+        r.does === "set_venue" && net.isDesk(r.address, r.treasury!),
       ]);
       if (!on) return;
       setPeople(all);
       setBehind(lock);
+      setDesk(ours);
       setS(there);
       setState(
         sent?.status === "SUCCESS"
@@ -192,7 +200,7 @@ export default function Approve({ lang, link }: { lang: Lang; link: string }) {
     late = state === "ready" && minutes <= 0,
     ready = (state === "ready" && !late) || state === "signing",
     done = state === "done" || state === "already";
-  const stranger = r.does === "set_venue" && r.allowed && !known(r),
+  const stranger = r.does === "set_venue" && r.allowed && !desk && !known(r),
     twin = r.does === "approve_payee" ? namesake(r.name, r, s?.payees ?? []) : undefined,
     warn = twin
       ? c.warn.double(twin.name, addressOf(twin))
@@ -271,7 +279,7 @@ export default function Approve({ lang, link }: { lang: Lang; link: string }) {
             </header>
             <h2>{c.title[r.does]}</h2>
             <dl>
-              {rowsOf(r, s, c, usd, behind).map((x) => (
+              {rowsOf(r, s, c, usd, behind, desk).map((x) => (
                 <div key={x.k}>
                   <dt>{x.k}</dt>
                   <dd>

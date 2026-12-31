@@ -13,7 +13,7 @@ import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { availableParallelism, tmpdir } from "node:os";
 import { extname, join } from "node:path";
-import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Keypair, TransactionBuilder, hash } from "@stellar/stellar-sdk";
 
 const here = new URL(".", import.meta.url).pathname,
   dir = mkdtempSync(join(tmpdir(), "starly-walk-"));
@@ -125,6 +125,12 @@ async function walk(device, { lang, width, height, theme }, part) {
   const wallet = { key: Keypair.random(), asked: 0, no: false, slow: 0 };
   const answer = (q) => {
     if (q.type === "REQUEST_CONNECTION_STATUS") return { isConnected: true };
+    // A supplier's bill on Stellar: the wallet signs the call it was shown, and sends nothing.
+    if (q.type === "SUBMIT_AUTH_ENTRY")
+      return {
+        signedAuthEntry: Buffer.from(wallet.key.sign(hash(Buffer.from(q.entryXdr, "base64")))).toString("base64"),
+        signerAddress: wallet.key.publicKey(),
+      };
     if (q.type !== "SUBMIT_TRANSACTION") return { publicKey: wallet.key.publicKey() };
     wallet.asked++;
     if (wallet.no) return { apiError: { code: -4, message: "The user rejected this request." } };
@@ -651,17 +657,23 @@ async function walk(device, { lang, width, height, theme }, part) {
         "the link opens a page for the supplier",
         "document.querySelector('.ub-sign') && document.querySelector('h1').innerText.includes('Walk & Co')",
       );
+      // On the phone they get paid on Stellar, which is what the page offers first. On the computer, on Base.
+      const home = device === "phone";
+      say(
+        (await see("document.querySelector('.ub-nets [aria-checked=true]').innerText")).trim() === "Stellar",
+        "and they can get paid on Stellar",
+      );
+      if (!home) await press(".ub-nets button", "Base");
       await type(".ub-sign label:nth-of-type(1) input", "Studio Norte");
       await type(".ub-sign .ub-fields label:nth-child(1) input", "45");
       await type(".ub-sign .ub-fields label:nth-child(2) input", "sn - 7");
       await shot("sign");
       await fits("on the supplier's page");
-      await press(".ub-sign .ub-btn.gold");
-      await until(
-        "they sign it",
-        "document.querySelector('.ub-bill.signed') && document.querySelector('a.ub-btn[href^=\"#signed\"]')",
-        20,
-      );
+      const signedIt =
+        "document.querySelector('.ub-bill.signed') && document.querySelector('a.ub-btn[href^=\"#signed\"]')";
+      if (home) await press(".ub-sign .ub-btn", "billetera de prueba");
+      else await press(".ub-sign .ub-btn.gold");
+      await until("they sign it", signedIt, 60);
       await shot("signed");
       const back = await see("document.querySelector('a.ub-btn[href^=\"#signed\"]').href");
       if (device === "computer")
@@ -673,13 +685,23 @@ async function walk(device, { lang, width, height, theme }, part) {
         );
       const who = "document.querySelector('.ub-asked .ub-bill small')?.innerText";
       await see(`location.href = ${JSON.stringify(back.replace("amount=45", "amount=95"))}`);
-      await until("the company can open it", who, 30);
-      const forged = await see(who);
-      await see(`location.href = ${JSON.stringify(back)}`);
-      await until(
-        "a bill that was changed on the way shows another signer",
-        `${who} && ${who} !== ${JSON.stringify(forged)}`,
-      );
+      if (home) {
+        await until(
+          "a bill that was changed on the way is not taken",
+          "document.querySelector('.ub-asked .ub-err')",
+          30,
+        );
+        await see(`location.href = ${JSON.stringify(back)}`);
+        await until("the company can open the real one", who);
+      } else {
+        await until("the company can open it", who, 30);
+        const forged = await see(who);
+        await see(`location.href = ${JSON.stringify(back)}`);
+        await until(
+          "a bill that was changed on the way shows another signer",
+          `${who} && ${who} !== ${JSON.stringify(forged)}`,
+        );
+      }
       await shot("came");
       await fits("with the signed bill");
       await press(".ub-asked .ub-btn.gold");
@@ -688,12 +710,32 @@ async function walk(device, { lang, width, height, theme }, part) {
         `${saved}.transfers?.[0]?.agent?.reference === "SN-7" && !document.querySelector('.ub-spin')`,
         120,
       );
-      await until("and it reaches the supplier on Base", `${saved}.transfers[0].stage === "arrived"`, 180);
+      await until(
+        `and it reaches the supplier on ${home ? "Stellar" : "Base"}`,
+        `${saved}.transfers[0].stage === "arrived"`,
+        180,
+      );
       say((await see("location.hash")) === "#treasury", "the signed link is gone from the address");
       await type(".ub-asked label:nth-of-type(2) input", back);
       await until("the same bill does not go twice", "document.querySelector('.ub-asked .ub-err')", 10);
+      if (!home) {
+        // Another supplier, on Stellar, with the wallet they already have. It is new, so the page opens its account.
+        await see(`location.href = ${JSON.stringify(ask)}`);
+        await type(".ub-sign label:nth-of-type(1) input", "Taller Sur");
+        await type(".ub-sign .ub-fields label:nth-child(1) input", "20");
+        await type(".ub-sign .ub-fields label:nth-child(2) input", "ts-1");
+        await press(".ub-sign .ub-btn.gold", "Varial");
+        await until("a supplier on Stellar signs with their own wallet", signedIt, 60);
+        await see("document.querySelector('a.ub-btn[href^=\"#signed\"]').click()");
+        await press(".ub-asked .ub-btn.gold");
+        await until(
+          "and they are paid on Stellar",
+          `${saved}.transfers?.[0]?.agent?.reference === "TS-1" && ${saved}.transfers[0].stage === "arrived" && !document.querySelector('.ub-spin')`,
+          120,
+        );
+      }
       await tab("Rules", "Reglas");
-      await press(".ub-lock .ub-btn");
+      await press(".ub-lock .ub-btn", T("Turn it off", "Apagarlo"));
       await until(
         "the owner can turn it off",
         "!document.querySelector('.ub-lock.lilac') && !document.querySelector('.ub-spin')",
@@ -849,6 +891,7 @@ async function walk(device, { lang, width, height, theme }, part) {
     say(!errors.length, "no errors in the page", errors.join(" | "));
   } catch (e) {
     if (e.message !== "stopped") say(false, e.message);
+    await shot("stopped").catch(() => {});
   }
   socket.close();
   chrome.kill();

@@ -31,7 +31,9 @@ The company sends a link. The supplier opens it, writes the bill, signs it with 
 
 `npm run bill:e2e` gives the agent's key to the same thief. With the lock on, the supplier's bill of 60 dollars [was paid](https://stellar.expert/explorer/testnet/tx/da914c76530ba301c6fcb943d48a3526f9422a1a5ee01a01e3fd9f0c7359d6d5) and arrived on Base, a bill that the thief invented [was refused](https://stellar.expert/explorer/testnet/tx/2f2f9560998e69fd8d2ff6df54ff9991b20c06addb08bd53fac3fe37c448e196), and so were [five other tricks](transactions.md). **Only those 60 left.**
 
-**What it does not do.** It starts off, and nobody has audited it. It only works for suppliers with their own wallet on Base, Arbitrum, Arc or Avalanche. And a supplier who helps the thief can still sign false bills, up to the limits ([decision](adr/0010-bills-signed-by-the-supplier.md)).
+**And suppliers on Stellar.** There the network itself can ask for a signature. The money of the bill goes to [a small desk](../contracts/bill-desk/src/lib.rs) that belongs to the treasury, and it only leaves with an authorization that the supplier signs with their own account, for that desk, amount, number and day. `npm run desk:e2e` repeats the theft there. The thief managed to put 30 dollars on the desk and could not take them out: [their six orders were refused](transactions.md), and the agent brought the 30 back ([decision](adr/0012-signed-bills-paid-on-stellar.md)).
+
+**What it does not do.** It starts off, and nobody has audited it. It only works for suppliers with their own wallet on Stellar, Base, Arbitrum, Arc or Avalanche. And a supplier who helps the thief can still sign false bills, up to the limits ([decision](adr/0010-bills-signed-by-the-supplier.md)).
 
 ## Then we stole the owner's key
 

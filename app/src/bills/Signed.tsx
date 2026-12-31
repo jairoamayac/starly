@@ -56,7 +56,7 @@ export function Signed({
   const link = pasted || incoming || "",
     got = useMemo(() => readBill(link), [link]),
     signer = useMemo(() => got && whoSigned(got.treasury, got.bill), [got]);
-  const ours = got?.treasury === s.id,
+  const ours = got?.treasury === s.id && (!got.bill.desk || got.bill.desk === s.desk?.address),
     bill = got && signer && ours ? signedBy(signer, got.bill) : null,
     payee = bill && s.payees.find((p) => payeeKey(p) === payeeKey(bill)),
     paid = !!bill && wasPaid(bill),
@@ -77,7 +77,11 @@ export function Signed({
     close();
   };
   const bad = !link ? "" : !got || !signer ? l.bad : !ours ? l.other : late ? l.late : paid ? l.paid : "";
-  const open = askLink({ treasury: s.id, company: name.trim() });
+  const open = askLink({
+    treasury: s.id,
+    company: name.trim(),
+    ...(s.gate && s.desk?.on && { desk: s.desk.address }),
+  });
 
   return (
     <section className={`ub-card ub-asked ${s.gate || got ? "first" : ""}`} ref={box}>

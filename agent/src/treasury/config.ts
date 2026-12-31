@@ -9,6 +9,8 @@ export type TreasuryConfig = {
   wasmHash: string;
   /** The lock of signed bills: contracts/bill-gate. */
   billGate: string;
+  /** Where that lock pays suppliers on Stellar: contracts/bill-desk. */
+  billDesk: string;
   asset: { code: string; issuer: string; contract: string };
   xlm: string;
   swapRouter: string;

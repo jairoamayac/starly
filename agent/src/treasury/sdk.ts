@@ -30,7 +30,7 @@ import {
   type Arrival,
   type NetworkId,
 } from "./crosschain.ts";
-import { SIGNATURE } from "./bill.ts";
+import { looksSigned } from "./bill.ts";
 import { openDemo, type SetupStep } from "./demo.ts";
 import { createPayer } from "./pay.ts";
 import { outlook, type Change, type Outlook } from "./risk.ts";
@@ -120,8 +120,8 @@ export function billOf(p: Payment): Bill {
     throw new BadRequest(`${net.name} takes up to 6 decimals`);
   const reference = label("reference", typeof p.reference === "string" ? billNumber(p.reference) : p.reference);
   if (p.signature === undefined && p.due === undefined) return { ...key, amount, reference };
-  if (typeof p.signature !== "string" || !SIGNATURE.test(p.signature) || !Number.isSafeInteger(p.due))
-    throw new BadRequest("A signed bill needs its signature (0x and 130 more) and due, in seconds");
+  if (typeof p.signature !== "string" || !looksSigned(net, p.signature) || !Number.isSafeInteger(p.due))
+    throw new BadRequest(`A signed bill needs its signature, as it is made on ${net.name}, and due, in seconds`);
   return { ...key, amount, reference, signature: p.signature, due: p.due! };
 }
 const LIMITS = ["cap", "periodSeconds", "minIdle", "maxPayment", "maxFee", "minPrice"];

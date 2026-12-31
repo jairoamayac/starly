@@ -261,8 +261,8 @@
                   },
                   "signature": {
                     "type": "string",
-                    "pattern": "^0x[0-9a-fA-F]{130}$",
-                    "description": "Only for a treasury with signedOnly: the supplier's signature, from the link they sent. The contract pays whoever signed, so `to` has to be that address"
+                    "pattern": "^(0x[0-9a-fA-F]{130}|st:-?[0-9]{1,19}:[0-9]{1,10}:[0-9a-f]{128})$",
+                    "description": "Only for a treasury with signedOnly: the supplier's signature, from the link they sent: `0x…`, or `st:…` for a supplier on Stellar. The contract pays whoever signed, so `to` has to be that address"
                   },
                   "due": {
                     "type": "integer",
@@ -397,8 +397,8 @@
                   },
                   "signature": {
                     "type": "string",
-                    "pattern": "^0x[0-9a-fA-F]{130}$",
-                    "description": "Only for a treasury with signedOnly: the supplier's signature, from the link they sent. The contract pays whoever signed, so `to` has to be that address"
+                    "pattern": "^(0x[0-9a-fA-F]{130}|st:-?[0-9]{1,19}:[0-9]{1,10}:[0-9a-f]{128})$",
+                    "description": "Only for a treasury with signedOnly: the supplier's signature, from the link they sent: `0x…`, or `st:…` for a supplier on Stellar. The contract pays whoever signed, so `to` has to be that address"
                   },
                   "due": {
                     "type": "integer",

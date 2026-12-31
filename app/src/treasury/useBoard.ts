@@ -16,6 +16,7 @@ import {
 import { addressOf, networkByDomain, networkOf, payeeKey, walletBytes } from "../../../agent/src/treasury/crosschain";
 import { decidePay, held } from "../../../agent/src/treasury/pay";
 import { sameBill, type Bill, type Payee } from "../../../agent/src/treasury/rules";
+import { DESK } from "../../../agent/src/treasury/bill";
 import { travel } from "../../../agent/src/treasury/trip";
 import { COPY, money, planText, reasonIn, type Lang } from "./copy";
 import { signWithKey, testSupplier } from "../bills/signer";
@@ -250,6 +251,8 @@ export function useBoard({ lang, tab, id, fromLedger, refusals, transfers = [], 
         const out = Math.min(v.value, v.rate?.available ?? v.value);
         if (out >= 0.0001) await net.ownerRecall(owner(), id, v.id, out, "Owner brings it back");
       }
+      if (now.desk && now.desk.waiting >= 0.0001)
+        await net.ownerRecall(owner(), id, DESK, now.desk.waiting, "Owner brings it back");
       patch(() => ({ returned: true }));
     });
   const attempt = (rule: Rule) =>

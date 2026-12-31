@@ -1,6 +1,6 @@
 # Transactions
 
-The full runs of 28 and 29 December 2026 on testnet, and the run of a real AI on 30 December, with the exact code of the [README](../README.md#contracts-and-transactions). `npm run proofs`, in `agent/`, asks each network about every row here and there.
+The full runs of 28, 29 and 31 December 2026 on testnet, and the run of a real AI on 30 December, with the exact code of the [README](../README.md#contracts-and-transactions). `npm run proofs`, in `agent/`, asks each network about every row here and there.
 
 **The agent pays on five networks** (treasury [`CBHRQFQBLCT6FGNHPYUW4A755KA634YADFDZ54RLLA2Y3ENO4PCJRGAL`](https://stellar.expert/explorer/testnet/contract/CBHRQFQBLCT6FGNHPYUW4A755KA634YADFDZ54RLLA2Y3ENO4PCJRGAL))
 
@@ -107,6 +107,27 @@ With the owner's key alone, a thief tried in the same run to take the money out,
 | Collect the same bill twice | Error 23, `AlreadyPaid` | [89102b29…](https://stellar.expert/explorer/testnet/tx/89102b2913458f1b2cf1887a6ec499a8eeff7aef4240ee7fbe503281025aa710) |
 | Use a bill whose last day went by | Error 101, `BillExpired` | [53b8e23f…](https://stellar.expert/explorer/testnet/tx/53b8e23fe364309f983304d982b6efc00ca858c6d2e1d2ba977f6166074fd2f0) |
 | Go around the gate, straight to the treasury | Refused: only the gate may give orders now | [cfdaa0b1…](https://stellar.expert/explorer/testnet/tx/cfdaa0b1c77b321628a518b785354d37cf5ab3d282246037cd62bd7d474417dd) |
+
+**The same, with a supplier on Stellar** (`npm run desk:e2e`, on 31 December; treasury [`CD4U7EH6FMVBH3M3FR4GJRH7YSP5YES3NSUJG2BLNKMFYZD6F3JXJSZO`](https://stellar.expert/explorer/testnet/contract/CD4U7EH6FMVBH3M3FR4GJRH7YSP5YES3NSUJG2BLNKMFYZD6F3JXJSZO), gate [`CBPQUZLXZUHQOJM3ETTCPRLTSVEQM5ZYUQGVBTY5KFPPVANV6DZSJ4XM`](https://stellar.expert/explorer/testnet/contract/CBPQUZLXZUHQOJM3ETTCPRLTSVEQM5ZYUQGVBTY5KFPPVANV6DZSJ4XM), desk [`CDTPCCJ6CUHI5ZEA6XNRVALKTCHRID2SDRRFZE73DCU6663H23QL4G4Q`](https://stellar.expert/explorer/testnet/contract/CDTPCCJ6CUHI5ZEA6XNRVALKTCHRID2SDRRFZE73DCU6663H23QL4G4Q))
+
+| Step | Transaction |
+|---|---|
+| The desk is created for that treasury | [8a7c8790…](https://stellar.expert/explorer/testnet/tx/8a7c879082cbab7aff89cdc82190f74f18fc40c56b1c9cc53445290781032bd8) |
+| The owner allows it as one more place | [5369187f…](https://stellar.expert/explorer/testnet/tx/5369187f9a1a73cc801fa6888819c6c77aabe0419615069eb2c840e25f5e57b6) |
+| The owner names the gate as the agent | [ff98a79d…](https://stellar.expert/explorer/testnet/tx/ff98a79d389c6a7b2548fcfed31569637ff8c550803f6b707217f325556b927c) |
+| The agent still puts idle money to work | [44d04121…](https://stellar.expert/explorer/testnet/tx/44d04121858e9b467d434356c98aa43365641c4a342cbb487a1f5f22344fbe76) |
+| The supplier authorizes a bill of 60 with their account, and the agent pays it | [dbb72078…](https://stellar.expert/explorer/testnet/tx/dbb720788bb79b471400752f186a5a60b9b00a074fadf0c5783293a70311bc7c) |
+| The thief, with the agent's key, puts 30 dollars on the desk | [19339a45…](https://stellar.expert/explorer/testnet/tx/19339a45903d8fc429cca683692cfe695132fc7ca36dad721fdbddfc2411283d) |
+| The agent brings those 30 back | [483978e8…](https://stellar.expert/explorer/testnet/tx/483978e8490e1d92cd161dd9ec22468b2a488262154d36856bd935beed65fe61) |
+
+| With the agent's key, a thief tries to | Answer | Transaction |
+|---|---|---|
+| Invent a bill and sign it with their own account | Error 104, `SupplierNotApproved` | [9df0e55a…](https://stellar.expert/explorer/testnet/tx/9df0e55a9ffc725b03e792e77e21bc507c4acbc724e72e23d4da4d078bf3e188) |
+| Raise a real bill from 40 to 100 | Refused by Stellar itself: the supplier's account did not authorize that | [dd11d523…](https://stellar.expert/explorer/testnet/tx/dd11d5230b1cccf472d76816be416385a43fe62268db860824e1598c065cda13) |
+| Use a bill that the supplier signed for another desk | Refused by Stellar itself, for the same reason | [a9cee67c…](https://stellar.expert/explorer/testnet/tx/a9cee67cbe0c6e8277827c58c24a3b9309d314fe1827d7f23b4a84c21f0af33f) |
+| Hand in the paid bill again, signed again | Error 103, `BillAlreadyPaid` | [0b4bf96e…](https://stellar.expert/explorer/testnet/tx/0b4bf96e254f78905f8e0a8cdfb0d942998e3a4ccaaf28057c28e5616200debb) |
+| Use a bill whose last day went by | Error 101, `BillExpired` | [fa26e96d…](https://stellar.expert/explorer/testnet/tx/fa26e96d8c8a225e465f02520416cb19aac696367fd6a2e920487389db4da3be) |
+| Go around the desk, straight from the treasury | Error 31, `NotAPayment`: the agent's key does not sign for the treasury any more | [358a4fa4…](https://stellar.expert/explorer/testnet/tx/358a4fa4c4516290d9f8a7a88bca9307c8504f1f690c0b0da53ac0881b81d376) |
 
 **A real AI reads the bills** (`npm run ai:e2e` with Gemini Flash-Lite, 30 December; treasury [`CAXCUY3HJAR4SJVCJV4YBXVB7TJM7DZJOQAVEZ5QZPE5EONWJZQAKYTA`](https://stellar.expert/explorer/testnet/contract/CAXCUY3HJAR4SJVCJV4YBXVB7TJM7DZJOQAVEZ5QZPE5EONWJZQAKYTA))
 

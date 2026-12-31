@@ -5,6 +5,7 @@
   "friendbot": "https://friendbot.stellar.org",
   "wasmHash": "f76011e90917459fb93de80d09ee5be50836f129fb55852feb2d125f826521b9",
   "billGate": "179b788fcb35e9221b18711bee6a0f690f1bf15ad854d984b492a67cf690a2e8",
+  "billDesk": "5da9c0ce0fba9d2209a6aa7cc7ee1fc4f069a33fb6cecd95980b42e385d4fb8f",
   "asset": {
     "code": "USDC",
     "issuer": "GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56",

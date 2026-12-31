@@ -22,6 +22,8 @@ const ALL: ModuleInterface[] = [
 /** These open a window of their own, and browsers only allow that right after a click. */
 const WINDOWS = ["albedo", "xbull"];
 export type Wallet = { id: string; name: string; icon: string; url: string; here: boolean; opensWindow: boolean };
+/** These can also approve one call to a contract without sending it, as a supplier who signs a bill does. */
+const APPROVE = ["varial", "hana"];
 const shown = (m: ModuleInterface, here: boolean): Wallet => ({
   id: m.productId,
   name: m.productName,
@@ -44,6 +46,8 @@ export async function list(): Promise<Wallet[]> {
   );
   return all.sort((a, b) => Number(b.here) - Number(a.here));
 }
+/** The ones here with which a supplier can sign a bill. */
+export const signers = async () => (await list()).filter((w) => w.here && APPROVE.includes(w.id));
 export const walletOf = (id: string): Wallet => shown(of(id), true);
 
 /**
@@ -67,3 +71,6 @@ export const sign = async (
   networkPassphrase: string,
 ): Promise<string> =>
   (await patiently(() => of(id).signTransaction(transaction, { address, networkPassphrase }))).signedTxXdr;
+/** The wallet shows the call, and what comes back is only a signature, in base64. */
+export const approve = async (id: string, address: string, call: string, networkPassphrase: string): Promise<string> =>
+  (await patiently(() => of(id).signAuthEntry(call, { address, networkPassphrase }))).signedAuthEntry;

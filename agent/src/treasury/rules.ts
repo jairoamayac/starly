@@ -49,6 +49,11 @@ export type TreasuryState = {
    * (contracts/bill-gate), when the owner put it between the agent and the treasury.
    */
   gate?: string;
+  /**
+   * Where signed bills of suppliers on Stellar are paid (contracts/bill-desk). `waiting` is money
+   * that is there and was not paid: it still belongs to the treasury.
+   */
+  desk?: { address: string; on: boolean; waiting: number };
   cap: number;
   used: number;
   left: number;
@@ -73,7 +78,7 @@ export type TreasuryState = {
 /** What `worstCase` looks at. */
 export type Exposed = Pick<
   TreasuryState,
-  "paused" | "pays" | "gate" | "maxPayment" | "minIdle" | "cap" | "left" | "idle" | "total"
+  "paused" | "pays" | "gate" | "desk" | "maxPayment" | "minIdle" | "cap" | "left" | "idle" | "total"
 > & {
   payees: { allowed: boolean }[];
   venues: { value: number; rate: { available: number } | null }[];
@@ -88,7 +93,8 @@ export type Exposed = Pick<
  */
 export function worstCase(s: Exposed): { out: number; next: number; stays: number; people: number } {
   const people = s.payees.filter((p) => p.allowed).length;
-  const reach = s.idle + s.venues.reduce((n, v) => n + Math.min(v.value, v.rate?.available ?? v.value), 0);
+  const reach =
+    s.idle + (s.desk?.waiting ?? 0) + s.venues.reduce((n, v) => n + Math.min(v.value, v.rate?.available ?? v.value), 0);
   const most = (limit: number, money: number) =>
     s.paused || !s.pays || s.gate || !people || s.maxPayment <= 0 ? 0 : Math.max(0, Math.min(limit, money - s.minIdle));
   const out = most(s.left, reach),
@@ -136,6 +142,16 @@ export function priceProblem(s: TreasuryState): { code: string; reason: string }
  */
 export function decide(s: TreasuryState, hold = 0): Plan {
   if (s.paused) return { do: "wait", code: "paused", reason: "Paused by the owner" };
+  // What a signed bill did not take, because it was refused or somebody closed the page halfway.
+  if (s.desk && s.desk.waiting >= 0.01)
+    return {
+      do: "recall",
+      venue: "bills",
+      name: "Signed bills",
+      amount: s.desk.waiting,
+      code: "not_used",
+      reason: "No signed bill took it",
+    };
   // A place is a candidate if the owner allows it, it is open, it pays, and money can leave it.
   const ok = (v: Holding) => v.allowed && !!v.rate && v.rate.open && v.rate.aprPct > 0 && v.rate.utilizationPct < 95;
   const best = s.venues.filter(ok).sort((a, b) => b.rate!.aprPct - a.rate!.aprPct)[0];
@@ -236,11 +252,22 @@ export type PayPlan =
 const cents = (n: number) => (Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`);
 const clean = (n: number) => Math.round(n * 1e7) / 1e7;
 
+const HOME = 27;
+/** With the lock on, a bill on Stellar goes through the desk, and only if the owner has one. */
+export const byDesk = (s: TreasuryState, b: { domain: number }) => !!s.gate && !!s.desk?.on && b.domain === HOME;
+/** What still has to go to the desk for that bill. */
+export const toDesk = (s: TreasuryState, b: { amount: number }) => clean(Math.max(0, b.amount - s.desk!.waiting));
+
 /** `fee` is what Circle asks right now to deliver it. */
 export function decidePay(s: TreasuryState, b: Bill, fee: number): PayPlan {
   const wait = (code: string, reason: string): PayPlan => ({ do: "wait", code, reason });
   if (s.paused) return wait("paused", "Paused by the owner");
   if (s.gate && !b.signature) return wait("not_signed", "The supplier has not signed that bill");
+  if (s.gate && b.domain === HOME && !s.desk?.on)
+    return wait(
+      "no_desk",
+      "Suppliers on Stellar cannot sign for this treasury yet. Turning the lock off and on adds it",
+    );
   if (s.gate && b.due! * 1000 <= Date.now()) return wait("expired", "The last day to pay that bill went by");
   const payee = s.payees.find((p) => payeeKey(p) === payeeKey(b));
   if (!payee) return wait("not_approved", "The owner never approved that recipient");
@@ -252,12 +279,13 @@ export function decidePay(s: TreasuryState, b: Bill, fee: number): PayPlan {
   if (daysLeft(b)) return wait("scheduled", `It is for ${b.payOn}, so it waits until that day`);
   if (fee > s.maxFee) return wait("fee", `Delivery costs ${cents(fee)} now and the limit is ${cents(s.maxFee)}`);
   if (fee >= b.amount) return wait("small", `Delivery costs ${cents(fee)}, more than the payment itself`);
-  if (b.amount > s.left)
+  const out = byDesk(s, b) ? toDesk(s, b) : b.amount;
+  if (out > s.left)
     return wait("cap_used", `Only ${cents(s.left)} of the daily limit is left. It goes out when the limit resets`);
   const price = priceProblem(s);
   if (price) return { do: "wait", ...price };
 
-  const missing = clean(b.amount + s.minIdle - s.idle);
+  const missing = out > 0 ? clean(out + s.minIdle - s.idle) : 0;
   if (missing <= 0)
     return {
       do: "pay",
@@ -267,7 +295,8 @@ export function decidePay(s: TreasuryState, b: Bill, fee: number): PayPlan {
       fee,
       reason: `Bill ${b.reference} from ${payee.name}`,
     };
-  const { from, short } = gather(s, missing);
+  // What is on the desk already counted: bringing it back would only be to send it again.
+  const { from, short } = gather({ ...s, desk: undefined }, missing);
   if (short > 0)
     return wait(
       "short",
@@ -285,7 +314,8 @@ export function gather(
   s: TreasuryState,
   missing: number,
 ): { from: { venue: string; name: string; amount: number }[]; short: number } {
-  const places = s.venues
+  const desk = { id: "bills", name: "Signed bills", allowed: false, value: s.desk?.waiting ?? 0, rate: null };
+  const places = [desk, ...s.venues]
     .map((v) => ({ v, out: Math.min(v.value, v.rate?.available ?? v.value) }))
     .filter((x) => x.out >= 0.01)
     .sort((a, b) => Number(a.v.allowed) - Number(b.v.allowed) || (a.v.rate?.aprPct ?? 0) - (b.v.rate?.aprPct ?? 0));
@@ -310,7 +340,7 @@ export function earnsWaiting(s: TreasuryState, amount: number, days: number): { 
   for (const f of gather(s, amount + s.minIdle - s.idle).from) {
     const part = Math.min(f.amount, amount - working);
     working = clean(working + part);
-    earns += (part * (s.venues.find((v) => v.id === f.venue)!.rate?.aprPct ?? 0) * days) / 36_500;
+    earns += (part * (s.venues.find((v) => v.id === f.venue)?.rate?.aprPct ?? 0) * days) / 36_500;
   }
   return { working, earns };
 }

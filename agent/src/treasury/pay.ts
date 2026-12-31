@@ -9,7 +9,18 @@
 import { Contract, Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { Refused, fromHex, toUnits, type Noted, type Sent, type Signer, type Treasury } from "./core.ts";
 import { createGate } from "./bill.ts";
-import { REPLACED, decidePay, gather, payeeKey, type Bill, type PayPlan, type TreasuryState } from "./rules.ts";
+import { DESK, signedSlip, type Slip } from "./desk.ts";
+import {
+  REPLACED,
+  byDesk,
+  decidePay,
+  gather,
+  payeeKey,
+  type Bill,
+  type PayPlan,
+  type TreasuryState,
+  toDesk,
+} from "./rules.ts";
 import {
   STELLAR,
   accountBytes,
@@ -48,15 +59,26 @@ export function createPayer(t: Treasury, x: Crosschain) {
     t.call(owner, id, "approve_payee", ...payeeArgs(net, address, name));
   const setPayee = (owner: Signer, id: string, p: { domain: number; wallet: string }, allowed: boolean) =>
     t.call(owner, id, "set_payee", ...to(p), xdr.ScVal.scvBool(allowed));
-  const isPaid = (id: string, b: Bill): Promise<boolean> =>
-    b.domain === STELLAR.domain
-      ? t.paidDirect(id, addressOf(b), b.reference)
-      : t.read(id, "is_paid", ...to(b), str(b.reference));
+  async function isPaid(id: string, b: Bill): Promise<boolean> {
+    if (b.domain !== STELLAR.domain) return t.read(id, "is_paid", ...to(b), str(b.reference));
+    const [direct, desk] = await Promise.all([t.paidDirect(id, addressOf(b), b.reference), t.deskOf(id)]);
+    return direct || (!!desk && (await t.paidAtDesk(desk.address, addressOf(b), b.reference)));
+  }
+  /** The same bill as the supplier on Stellar signed it. */
+  const slip = (b: Bill): Slip & { signature: string } => ({
+    amount: b.amount,
+    number: b.reference,
+    due: b.due!,
+    signature: b.signature!,
+  });
   const feeFor = (b: Bill) => x.fee(networkByDomain(b.domain)!);
 
   /** What the rules say about a bill, and whether who gets it can take it. Used to ask and to pay. */
   async function planOf(s: TreasuryState, b: Bill, fee: number): Promise<PayPlan> {
     const plan = decidePay(s, b, fee);
+    // The network would refuse it, but only after the money went to the desk for nothing.
+    if (plan.do !== "wait" && byDesk(s, b) && !signedSlip(s.desk!.address, addressOf(b), slip(b), t.cfg.passphrase))
+      return { do: "wait", code: "not_signed", reason: "That signature is not of this bill" };
     if (plan.do === "wait" || b.domain !== STELLAR.domain || (await t.accepts(addressOf(b)))) return plan;
     return { do: "wait", code: "cannot_receive", reason: "That account does not accept the treasury's dollar yet" };
   }
@@ -72,6 +94,15 @@ export function createPayer(t: Treasury, x: Crosschain) {
     const [s, fee] = await Promise.all([t.state(id), feeFor(b)]);
     const plan = s.agent === agent.publicKey() ? await planOf(s, b, fee) : REPLACED;
     if (plan.do === "wait") return { plan, done: false };
+    if (plan.do === "pay" && byDesk(s, b)) {
+      const amount = toDesk(s, b),
+        reason = `Bill ${b.reference}, signed by the supplier`;
+      if (amount > 0)
+        await t.agentMove(agent, s.gate!, { ...plan, do: "allocate", venue: DESK, name: DESK, amount, reason });
+      const sentAt = Date.now();
+      const { hash } = await t.payAtDesk(agent, s.desk!.address, addressOf(b), slip(b));
+      return { plan, hash, sentAt, done: true };
+    }
     if (plan.do === "pay" && s.gate) {
       const { amount, reference: number, signature, due } = b as Required<Bill>,
         sentAt = Date.now();

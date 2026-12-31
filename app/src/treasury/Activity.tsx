@@ -1,5 +1,6 @@
 /** The record: what moved, who signed it, why, and the proof of each thing. */
 import { useState, type ReactNode } from "react";
+import { DESK } from "../../../agent/src/treasury/bill";
 import { addressOf, networkByDomain, networkOf } from "../../../agent/src/treasury/crosschain";
 import type { Move, TreasuryState } from "../../../agent/src/treasury/core";
 import { dayOf, hour, money, reasonIn, short, type Copy, type Lang } from "./copy";
@@ -53,7 +54,8 @@ export function record(
       .filter((m) => !((m.kind === "withdrawn" || m.kind === "paid") && trips.has(m.tx)))
       .map((m, i): Item => {
         const byAgent = m.kind === "allocated" || (m.kind === "recalled" && m.reason !== "Owner brings it back");
-        const place = name(m.venue);
+        const place = name(m.venue),
+          desk = m.venue === DESK && s.desk ? c.lock.desk : undefined;
         if (m.kind === "paid")
           return {
             key: `${m.tx}-${i}`,
@@ -82,7 +84,7 @@ export function record(
           tone: m.kind,
           amount: m.amount,
           sign: m.kind === "deposited" || m.kind === "collected" ? "+" : m.kind === "withdrawn" ? "−" : undefined,
-          where: place || undefined,
+          where: desk ? undefined : place || undefined,
           title:
             m.kind === "paused_set"
               ? m.paused
@@ -90,13 +92,15 @@ export function record(
                 : c.pausedOff
               : m.kind === "payee_set"
                 ? `${m.allowed ? c.pay.approved : c.pay.switchedOff}: ${m.name}, ${net_(m.domain)}`
-                : m.kind === "venue_set"
-                  ? `${m.allowed ? c.venueOn : c.venueOff}: ${place}`
-                  : m.kind === "allocated" || m.kind === "recalled"
-                    ? `${c.moves[m.kind]} ${place}`
-                    : m.kind === "agent_set"
-                      ? handOver(m)
-                      : (c.moves[m.kind] ?? m.kind),
+                : desk && (m.kind === "venue_set" || m.kind === "allocated" || m.kind === "recalled")
+                  ? desk[m.kind === "venue_set" ? (m.allowed ? "on" : "off") : m.kind]
+                  : m.kind === "venue_set"
+                    ? `${m.allowed ? c.venueOn : c.venueOff}: ${place}`
+                    : m.kind === "allocated" || m.kind === "recalled"
+                      ? `${c.moves[m.kind]} ${place}`
+                      : m.kind === "agent_set"
+                        ? handOver(m)
+                        : (c.moves[m.kind] ?? m.kind),
           why:
             m.kind === "policy_set"
               ? c.ruleChange(usd(m.cap ?? 0, 0), usd(m.minIdle ?? 0, 0))
