@@ -24,7 +24,7 @@ To make a new picture or a scene for a video, add a shot in `src/treasury/world/
 
 ## Keeping it fast
 
-- The page opens with text, one font file and a picture. Scrolling, 3D and texture load after that, in that order (`Story.tsx`).
+- The page opens with text, one font file and a picture. Scrolling and 3D load after that, and only with a real graphics card: without one the scene froze the page for seconds, so each chapter shows its picture instead (`Story.tsx`).
 - The Stellar SDK loads when someone nears the rates or opens a treasury. Keep it out of `store.ts`, which the first screen uses; anything that needs it goes in `session.ts`.
 - `World.tsx` names the pieces of three.js it uses in `extend`. A new kind of element has to be added there or it will not draw.
 - The scene lowers its resolution on devices that cannot keep up, and stops drawing when it is off screen.

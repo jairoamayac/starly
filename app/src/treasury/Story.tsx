@@ -11,7 +11,6 @@ import { file } from "./store";
 import { SKY, type Story as Route } from "./world/path";
 
 const World = lazy(() => import("./world/World"));
-const Grain = lazy(() => import("@paper-design/shaders-react").then((m) => ({ default: m.GrainGradient })));
 const PICTURES = ["starly", "sleep", "work", "stop", "send"];
 const NIGHT = [1, 4]; // chapters with a dark sky
 /** Waits for a quiet moment, so nothing here ever delays a tap or the first paint. */
@@ -32,10 +31,18 @@ class Quiet extends Component<{ children: ReactNode }, { off: boolean }> {
   }
 }
 
-function can3D() {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+/** What can be known without waiting. Asking the graphics card itself takes a third of a second. */
+const may3D = () => "WebGL2RenderingContext" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** Without a real graphics card, drawing the scene freezes the page for seconds. The pictures are better. */
+function has3D() {
   try {
-    return !!document.createElement("canvas").getContext("webgl2");
+    const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
+    if (!gl) return false;
+    // Some browsers draw with the processor and do not say so, but the name of the "card" does.
+    const card = gl.getExtension("WEBGL_debug_renderer_info"),
+      name = card ? String(gl.getParameter(card.UNMASKED_RENDERER_WEBGL)) : "";
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
   } catch {
     return false;
   }
@@ -43,7 +50,7 @@ function can3D() {
 
 export function Story({ lang, first, end }: { lang: Lang; first: ReactNode; end: ReactNode }) {
   const c = COPY[lang];
-  const [live] = useState(can3D);
+  const [live, setLive] = useState(may3D);
   const [near, setNear] = useState(true);
   const [ready, setReady] = useState(false);
   const [now, setNow] = useState(0);
@@ -51,18 +58,17 @@ export function Story({ lang, first, end }: { lang: Lang; first: ReactNode; end:
   const sky = useRef<HTMLDivElement>(null);
   const story = useRef<Route>({ t: 0 });
   const motion = useRef<ReturnType<typeof follow> | null>(null);
-  const [step, setStep] = useState(0);
-  const [phone] = useState(() => matchMedia(PHONE).matches);
+  const [step, setStep] = useState(false);
 
-  // One thing at a time, each after the page has answered: scrolling, then 3D, then texture.
+  // The page answers first. Then scrolling and 3D, if there is something to draw it with.
   useEffect(() => {
     if (!live) return;
     let on = true;
-    const rest = async (next: number) => {
-      await calm();
-      if (on) setStep(next);
-    };
-    rest(1).then(() => rest(2));
+    calm().then(() => {
+      if (!on) return;
+      if (has3D()) setStep(true);
+      else setLive(false);
+    });
     return () => {
       on = false;
     };
@@ -80,7 +86,7 @@ export function Story({ lang, first, end }: { lang: Lang; first: ReactNode; end:
       motion.current?.stop();
       motion.current = null;
     };
-  }, [live, lang, step > 0]);
+  }, [live, lang, step]);
 
   const jump = (i: number) => {
     const p = root.current!.querySelectorAll<HTMLElement>(".ub-chapter")[i];
@@ -94,30 +100,13 @@ export function Story({ lang, first, end }: { lang: Lang; first: ReactNode; end:
       {live && (
         <div className="ub-stage">
           <div ref={sky} className="ub-sky" style={{ backgroundColor: SKY[0] }} />
-          {step > 1 && ready && (
-            <Quiet>
-              <Suspense fallback={null}>
-                <Grain
-                  className="ub-grain"
-                  colorBack="#00000000"
-                  colors={["#ffffff", "#ffffff66", "#00000055"]}
-                  shape="corners"
-                  softness={0.9}
-                  intensity={0.35}
-                  noise={0.55}
-                  speed={near && !phone ? 0.6 : 0}
-                  minPixelRatio={1}
-                  maxPixelCount={phone ? 250_000 : 500_000}
-                />
-              </Suspense>
-            </Quiet>
-          )}
+          <div className="ub-grain" />
           <picture className={`ub-poster ${ready || now ? "gone" : ""}`}>
             <source media={PHONE} srcSet={file("art/poster-tall.webp")} />
             <img src={file("art/poster-wide.webp")} alt="" fetchPriority="high" />
           </picture>
           <div className={`ub-world ${ready ? "on" : ""}`}>
-            {step > 0 && (
+            {step && (
               <Quiet>
                 <Suspense fallback={null}>
                   <World story={story} active={near} onReady={() => setReady(true)} />
