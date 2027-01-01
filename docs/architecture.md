@@ -13,6 +13,7 @@ flowchart TB
   up -- "pays on other networks through" --> c[Circle CCTP]
   c --> sup([Suppliers])
   st --> sup
+  sup -. "sign each bill, if the owner asks for it" .-> up
   up -- "buys from" --> x[x402 services]
   apps([Other apps and agents]) -- "API key or SDK" --> up
 ```
@@ -34,6 +35,7 @@ flowchart LR
     rules["rules.ts and trip.ts: what to do, why, and how far it got. They import nothing"]
     gate["gateway.ts: every route. keys.ts and risk.ts: what each key may do, and what each limit exposes"]
     ports["core.ts, network.ts, people.ts, addresses.ts, crosschain.ts, pay.ts, x402.ts: talk to the networks"]
+    bills["bill.ts and desk.ts: what the supplier signs, and how it reaches the contracts"]
   end
   app -. "only when someone signs in" .-> door["wallets.ts and account/: a wallet or Privy keeps the owner's key and returns signatures"]
   app --> ports
@@ -42,16 +44,44 @@ flowchart LR
   gate -- "sdk.ts" --> ports
   cli --> ports
   ports --> rules
+  ports --> bills
   ports -- "signed orders" --> contract["policy-treasury: holds the money, has the last word"]
+  bills -- "signed bills, with the lock on" --> locks["bill-gate and bill-desk: no supplier's signature, no payment"]
+  locks --> contract
 ```
 
 The rules are checked twice on purpose. `rules.ts` checks so that the agent can explain why it waits. The contract checks because the agent may be lying. API keys add one more check, `keys.ts`, which can only be stricter: whoever gets past it still meets the contract.
+
+## The three contracts
+
+The treasury works alone. When the owner asks for signed bills, two small contracts stand around it, and the treasury's code does not change.
+
+```mermaid
+flowchart LR
+  A[Agent] -- "every order" --> G["bill-gate: takes the agent's place"]
+  S([Supplier on an EVM network]) -- "signs the bill with their wallet" --> G
+  G -- "pay whoever signed" --> T["policy-treasury: limits, approved people, pause"]
+  T -- "burn, through Circle" --> N[Base, Arbitrum, Arc, Avalanche]
+  N --> S
+  T -- "puts the money of a bill" --> D["bill-desk: one more allowed place"]
+  K([Supplier on Stellar]) -- "authorizes that exact payment" --> D
+  D -- "pays" --> K
+```
+
+| Contract | Its one job | Who can change it | Tests |
+|---|---|---|---|
+| [`policy-treasury`](../contracts/policy-treasury/src/lib.rs) | Hold the money and check every order against the owner's limits | The owner changes the limits. Nobody can change the code | 39 |
+| [`bill-gate`](../contracts/bill-gate/src/lib.rs) | Read from the signature who made a bill, and ask the treasury to pay that address and no other | Nobody. The owner takes it away by naming another agent | 10 |
+| [`bill-desk`](../contracts/bill-desk/src/lib.rs) | Keep the money of a bill until its supplier on Stellar authorizes that payment | Nobody. The owner stops it by pausing, or by taking the money back | 10 |
+
+Each one can only be stricter than the one before. A signed bill still meets the daily limit, the list of approved people and the pause. Why it is built this way: [ADR 10](adr/0010-bills-signed-by-the-supplier.md) and [ADR 12](adr/0012-signed-bills-paid-on-stellar.md).
 
 ## What it has to withstand
 
 | When this happens | It must | How it is checked |
 |---|---|---|
 | Someone steals the agent's key | Lose nothing to a stranger, and never more than the calculated worst case | `npm run theft:e2e`: 250 calculated, 250 left, 0 stolen |
+| That thief makes up bills from an approved supplier | With the lock on, pay only what the supplier signed. With it off, never more than the daily limit | `npm run bill:e2e` and `npm run desk:e2e` |
 | The agent is given the same bill twice | Pay it once | Contract test and a refused transaction with `AlreadyPaid` |
 | The answer gets lost after the owner pays | Pay it once | `verdict` test, and the connection cut in the real app |
 | Someone steals an API key | Pay only the people, networks and amounts of that key, until it is revoked | `api.test.ts` and `npm run api:e2e` |
@@ -89,6 +119,7 @@ The rules are checked twice on purpose. `rules.ts` checks so that the agent can 
 |---|---|---|
 | A bug in a contract that cannot be patched | Tests that break every rule, and the owner can always withdraw | An audit, before mainnet |
 | The owner's key | One is enough until the owner asks for a second person ([ADR 11](adr/0011-two-people-behind-the-owner.md)). In a demo it stays in the browser. Who signs in keeps it in their wallet or with Privy | Asking for two from the first real dollar |
+| A supplier who helps the thief, or whoever gets into their mailbox, can sign false bills | The limits still hold, and that is all that does: whoever has the mailbox has that account too. The page says that a wallet is safer than an email | Asking the owner for a yes above an amount |
 | A treasury can approve 16 recipients in its life | The README and the contract say so | Letting the owner remove one, in the next contract |
 | The API keeps its keys in one file | It is written aside and renamed, and one process uses it | A database, when somebody needs two servers |
 | What happens after a button is only tested on testnet | What the screens do (`useBoard.ts`) is apart from how they look (`Board.tsx`, `Cards.tsx`). The money logic and what each screen says have tests, and `npm run walk` presses the buttons in a real Chrome | Unit tests of `useBoard.ts`, without a network |
