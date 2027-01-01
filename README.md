@@ -83,8 +83,8 @@ cd starly/app && npm ci && npm run dev     # http://localhost:5173
 
 | | |
 |---|---|
-| **Working product** | An audit and mainnet. An email that signs has only been tried with a stand-in for Privy, not with a real mailbox |
-| **Innovation** | No real supplier has signed a bill yet |
+| **Working product** | An audit and mainnet. An email that signs has been tried [only once with a real mailbox](https://stellar.expert/explorer/testnet/tx/9c4376f6d9c83f6b3f4a71d64165c1cc9e95ff6fd8c80f708c163ed2a742b64b) |
+| **Innovation** | No real supplier has signed a bill yet: the person who used that mailbox is close to us |
 | **Market fit** | Nobody has paid for it or moved real money with it |
 | **Code quality** | [We start the testnet runs by hand](.github/workflows/testnet.yml). The code of our [first module](docs/bridge.md) is still here, apart |
 
@@ -176,7 +176,7 @@ Each treasury is a project in [the console](https://jairoamayac.github.io/starly
 | | |
 |---|---|
 | **Real, on testnet** | The contract, every move and refusal, Circle's CCTP and each delivery, Blend and DeFindex, the Reflector price, the x402.org facilitator, and a purchase from the Stellar Foundation's own x402 service |
-| **Simulated** | The money is test money, and its rates say nothing about mainnet. Suppliers and bills are examples. In our tests, the supplier who signs with an email uses a stand-in for Privy, and nobody has paid such a bill yet with a real mailbox. In `npm run x402:e2e` the service that sells is ours, so that it can misbehave |
+| **Simulated** | The money is test money, and its rates say nothing about mainnet. Suppliers and bills are examples. In our automatic tests, the supplier who signs with an email uses a stand-in for Privy. With a real mailbox it was done once, on the published page: the code arrived, a person close to us typed it, and [the agent paid their example bill](https://stellar.expert/explorer/testnet/tx/9c4376f6d9c83f6b3f4a71d64165c1cc9e95ff6fd8c80f708c163ed2a742b64b). In `npm run x402:e2e` the service that sells is ours, so that it can misbehave |
 | **Only on testnet** | Blend's test dollar and Circle's test dollar are different tokens, so our [exchange](contracts/test-exchange) swaps them one to one inside the payment. On mainnet both are the same USDC and this step is off |
 
 **Limits today.** Testnet only, and no audit. It does not send money to banks. A demo keeps its throwaway keys in your browser, and its agent works while the page is open or [your server or a clock](docs/always-on.md) runs it. The number on the first screen is for one period: when the daily limit starts again, it can all leave again, until the owner pauses the agent. One agent at a time, and up to 16 recipients in a treasury's whole life. The price of the dollar stops new moves, and does not protect money already lent out. [All of them](docs/limits.md).
@@ -204,7 +204,7 @@ Each treasury is a project in [the console](https://jairoamayac.github.io/starly
 
 </details>
 
-[Every transaction](docs/transactions.md) comes from full runs on 28, 29 and 31 December 2026 with that exact code, except the two of the real AI, from 30 December, and `npm run proofs` asks each network about all of them. For example, [the agent pays a supplier on Base](https://stellar.expert/explorer/testnet/tx/00ad40b6c2232325504b434e04506df1209e70cec3cf5ec76e6911a3b045cd04).
+[Every transaction](docs/transactions.md) comes from full runs on 28, 29 and 31 December 2026 with that exact code, except the two of the real AI, from 30 December, and [the bill signed with a real mailbox](docs/transactions.md#a-bill-signed-with-a-real-mailbox), from 1 January 2027, and `npm run proofs` asks each network about all of them. For example, [the agent pays a supplier on Base](https://stellar.expert/explorer/testnet/tx/00ad40b6c2232325504b434e04506df1209e70cec3cf5ec76e6911a3b045cd04).
 
 ## Credits
 

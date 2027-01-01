@@ -1,6 +1,6 @@
 # Transactions
 
-The full runs of 28, 29 and 31 December 2026 on testnet, and the run of a real AI on 30 December, with the exact code of the [README](../README.md#contracts-and-transactions). `npm run proofs`, in `agent/`, asks each network about every row here and there.
+The full runs of 28, 29 and 31 December 2026 on testnet, the run of a real AI on 30 December, and [a bill signed with a real mailbox](#a-bill-signed-with-a-real-mailbox) on 1 January 2027, with the exact code of the [README](../README.md#contracts-and-transactions). `npm run proofs`, in `agent/`, asks each network about every row here and there.
 
 **The agent pays on five networks** (treasury [`CBHRQFQBLCT6FGNHPYUW4A755KA634YADFDZ54RLLA2Y3ENO4PCJRGAL`](https://stellar.expert/explorer/testnet/contract/CBHRQFQBLCT6FGNHPYUW4A755KA634YADFDZ54RLLA2Y3ENO4PCJRGAL))
 
@@ -146,3 +146,17 @@ The third bill, of 90 dollars, is over the 60 that its key may pay at once. It d
 | The vault | [162c8bb3…](https://stellar.expert/explorer/testnet/tx/162c8bb39c6f85575c00f9f38752e9bfaf6dc299970c0a053454ee93de7fd84e) |
 | First deposit, 400 | [ef7d3634…](https://stellar.expert/explorer/testnet/tx/ef7d36346ae34ea8d6ae4dac8c6b4497dfc4464eb33e18bf3767728f47aac259) |
 | 360 of them go to work | [43d8ee92…](https://stellar.expert/explorer/testnet/tx/43d8ee927b4b34409e3bc56a0b6658ed6d39499596838b066e71129bc2367ebb) |
+
+## A bill signed with a real mailbox
+
+On [the published page](https://jairoamayac.github.io/starly/), once, between 23:50 on 31 December 2026 and 00:20 on 1 January 2027 (UTC). Privy sent the code to a real inbox, and a person close to us, who is not in the team, typed it. We wrote the example bill and approved it as the company, so this proves that the path works, not that a supplier wants it. Treasury [`CBQCKNIHBTEF3GZZXWMA2HHPQI7W4YCAAJFTASI35RHDPTXGIPSHUQTG`](https://stellar.expert/explorer/testnet/contract/CBQCKNIHBTEF3GZZXWMA2HHPQI7W4YCAAJFTASI35RHDPTXGIPSHUQTG).
+
+| Step | Transaction |
+|---|---|
+| The owner allows the desk as one more place | [408192f9…](https://stellar.expert/explorer/testnet/tx/408192f9a0c6e3598526e1d785c2f587f66e4158e1ce261d87f2733ba1a4720a) |
+| The owner names the gate as the agent: from here, only signed bills | [076cc84a…](https://stellar.expert/explorer/testnet/tx/076cc84abf4c27be9715884b86e078aeec71bb6502be342f8a85f3e4a12bf270) |
+| The code is typed, and Stellar's test faucet opens the supplier's account | [b12e5775…](https://stellar.expert/explorer/testnet/tx/b12e57756b0c12f1b8b046f5d5f4efaa261e11f15321988d7c886110f333bfc5) |
+| The supplier's account, whose key Privy keeps, signs that it accepts these dollars | [004affbb…](https://stellar.expert/explorer/testnet/tx/004affbb6c5725255150b4f9e38e60250d975971df13a9a391abcfc3e6bd159e) |
+| The owner approves the supplier | [752dcc93…](https://stellar.expert/explorer/testnet/tx/752dcc9396aaa29bd498cf56fbfbb3ab7786dba801af36f644c85d3f63034cbb) |
+| The agent puts 40 dollars on the desk | [2c61c389…](https://stellar.expert/explorer/testnet/tx/2c61c38902dac475dd75703a1d979e20e10c6afbbcb2616fc916a1f63b3c9521) |
+| The bill `MAILBOX-1`, signed from that mailbox, is paid: 40 dollars | [9c4376f6…](https://stellar.expert/explorer/testnet/tx/9c4376f6d9c83f6b3f4a71d64165c1cc9e95ff6fd8c80f708c163ed2a742b64b) |

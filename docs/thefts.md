@@ -44,7 +44,7 @@ Only for suppliers on Stellar. The email itself signs nothing:
 3. That account authorizes one exact payment: this company, this amount, this bill number, until this day. Stellar checks it and accepts it once.
 4. The money arrives in that account. From the same page they send it to another Stellar account that already accepts these dollars, not to a bank yet, nor to an exchange that asks for a memo.
 
-So whoever steals the agent's key still cannot sign, but whoever gets into the supplier's mailbox can. A wallet is safer, and the page tells both sides. It is also new, and [not tried yet with a real mailbox](../README.md#what-is-real-and-what-is-simulated).
+So whoever steals the agent's key still cannot sign, but whoever gets into the supplier's mailbox can. A wallet is safer, and the page tells both sides. It is also new: with a real mailbox it has been done [only once](transactions.md#a-bill-signed-with-a-real-mailbox), by a person close to us.
 
 Of the Stellar wallets that our page offers, only Varial and Hana can sign a bill today.
 
